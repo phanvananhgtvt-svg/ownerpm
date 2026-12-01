@@ -392,7 +392,7 @@
         <button id="btn-reset-demo" type="button" class="w-full text-xs text-slate-400 hover:text-rose-300 py-1 px-3 rounded-lg transition text-center">
           Khôi phục dữ liệu mẫu
         </button>
-        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.9.52 • Zoom / Vừa khung mọi bảng biểu &amp; Hiển thị đợt chưa xuất hóa đơn trong Công nợ đang trình</div>
+        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.9.54 • Tính thời gian chờ &amp; số ngày còn lại theo ngày thực tế hôm nay từ Ngày XHĐ</div>
       </div>
     </aside>
 
@@ -1520,10 +1520,11 @@
                 <thead>
                   <tr class="border-b border-slate-200 text-slate-500 uppercase bg-slate-50/70">
                     <th class="py-2.5 px-2.5 font-semibold">Hợp đồng</th>
+                    <th class="py-2.5 px-2.5 font-semibold">Đợt thanh toán</th>
                     <th class="py-2.5 px-2.5 font-semibold text-center">Hạn HĐ</th>
                     <th class="py-2.5 px-2.5 font-semibold text-center text-emerald-700">Đúng / Nhanh</th>
                     <th class="py-2.5 px-2.5 font-semibold text-center text-rose-700">Trễ hạn</th>
-                    <th class="py-2.5 px-2.5 font-semibold text-right">Đang chờ quá hạn</th>
+                    <th class="py-2.5 px-2.5 font-semibold text-right">Thời gian còn lại / Quá hạn</th>
                   </tr>
                 </thead>
                 <tbody id="payment-delay-summary-body" class="divide-y divide-slate-100"></tbody>
@@ -3009,10 +3010,16 @@
           .replace(/"/g, '&quot;');
       }
 
+      function getTodayIso() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+      function getTodayMs() { return iso(getTodayIso()); }
+
       function getDefaultData() {
         return {
           activeProjectId: 'p_daugiau3',
-          reportDate: '2026-11-18',
+          reportDate: getTodayIso(),
           projects: [
             {
               id: 'p_daugiau3',
@@ -3432,7 +3439,7 @@
         }
         return p;
       }
-      function getReportMs() { return iso(state.reportDate || '2026-11-18'); }
+      function getReportMs() { return iso(state.reportDate || getTodayIso()); }
 
       // WBS & Roll-up Math
       function isLeafTask(tasks, t) {
@@ -4522,18 +4529,19 @@
         const submittedAmt = Number(typeof subDebtObj === 'object' ? subDebtObj.total : subDebtObj) || 0;
         const submittedCnt = Number(typeof subDebtObj === 'object' ? subDebtObj.count : 0) || 0;
 
-        // Overdue payment rounds count & amount
+        // Overdue payment rounds count & amount (always measured against real today!)
+        const payRefMs = typeof getTodayMs === 'function' ? getTodayMs() : atMs;
         let overduePayCnt = 0, overduePayAmt = 0;
         (p.contracts || []).forEach(c => {
           const term = Number(c.payTermDays) > 0 ? Number(c.payTermDays) : 15;
           if ((Number(c.adv) || 0) > 0 && c.advInvDate && !c.advDate) {
-            const d = calcPayDelay(c.advInvDate, '', term, atMs);
+            const d = calcPayDelay(c.advInvDate, '', term, payRefMs);
             if (d.pendingOver > 0) { overduePayCnt++; overduePayAmt += Number(c.adv) || 0; }
           }
           (c.rounds || []).forEach(r => {
             const rm = getRoundPaidAndSubmitted(r);
             if (!rm.isFullyPaid && r.invDate) {
-              const d = calcPayDelay(r.invDate, '', term, atMs);
+              const d = calcPayDelay(r.invDate, '', term, payRefMs);
               if (d.pendingOver > 0) { overduePayCnt++; overduePayAmt += rm.remaining; }
             }
           });
@@ -4588,7 +4596,7 @@
         const kpiEl = document.getElementById('co-ov-kpis');
         if (!cardsEl || !kpiEl) return;
         const allowed = getAllowedProjects();
-        const refDate = state.reportDate || new Date().toISOString().slice(0, 10);
+        const refDate = getTodayIso();
         const fiscalSel = document.getElementById('co-ov-fiscal');
         const fKey = window._coOvFiscal || 'all';
         if (fiscalSel) {
@@ -6063,34 +6071,42 @@
 
       // Finance Tab (Contracts + Payment Rounds with Invoice Date & Payment Date)
       function calcContractPayStats(proj, atMs) {
-        const refMs = atMs || getReportMs();
+        const refMs = atMs || (typeof getTodayMs === 'function' ? getTodayMs() : getReportMs());
         const contractStats = [];
         const submittedList = [];
         (proj.contracts || []).forEach(c => {
           const term = Number(c.payTermDays) > 0 ? Number(c.payTermDays) : 15;
           let onTimeCnt = 0, earlyDaysSum = 0, lateCnt = 0, lateDaysSum = 0, maxLate = 0, overPendingCnt = 0, maxOverPending = 0;
           const items = [];
+          const roundDetails = [];
           if ((Number(c.adv) || 0) > 0 && (c.advInvDate || c.advDate || !c.advDate)) {
-            items.push({ label: 'Tạm ứng HĐ', amount: Number(c.adv) || 0, invDate: c.advInvDate || '', payDate: c.advDate || '' });
+            items.push({ shortLabel: 'Tạm ứng', label: 'Tạm ứng HĐ', amount: Number(c.adv) || 0, invDate: c.advInvDate || '', payDate: c.advDate || '' });
           }
           (c.rounds || []).forEach((r, rIdx) => {
-            const lbl = /^đợt\s*\d+/i.test(String(r.label || '').trim()) ? r.label : `Đợt ${rIdx + 1} — ${r.label || ''}`;
+            const rawLbl = String(r.label || '').trim();
+            const shortLabel = /^đợt\s*\d+/i.test(rawLbl) ? rawLbl.match(/^đợt\s*\d+/i)[0] : `Đợt ${rIdx + 1}`;
+            const lbl = /^đợt\s*\d+/i.test(rawLbl) ? rawLbl : `Đợt ${rIdx + 1} — ${rawLbl}`;
             const rm = getRoundPaidAndSubmitted(r);
             if (rm.hasSplits) {
-              if (rm.isFullyPaid) items.push({ label: lbl, amount: rm.paid, invDate: r.invDate || '', payDate: rm.lastPayDate });
-              else items.push({ label: rm.isPartiallyPaid ? `${lbl} (Còn lại / ${fmtTy(rm.total)})` : lbl, amount: rm.remaining, invDate: r.invDate || '', payDate: '' });
+              if (rm.isFullyPaid) items.push({ shortLabel, label: lbl, amount: rm.paid, invDate: r.invDate || '', payDate: rm.lastPayDate });
+              else items.push({ shortLabel, label: rm.isPartiallyPaid ? `${lbl} (Còn lại / ${fmtTy(rm.total)})` : lbl, amount: rm.remaining, invDate: r.invDate || '', payDate: '' });
             } else {
-              items.push({ label: lbl, amount: Number(r.amount) || 0, invDate: r.invDate || '', payDate: r.payDate || '' });
+              items.push({ shortLabel, label: lbl, amount: Number(r.amount) || 0, invDate: r.invDate || '', payDate: r.payDate || '' });
             }
           });
           items.forEach(it => {
             if (!it.invDate) {
+              if (it.payDate) {
+                roundDetails.push({ shortLabel: it.shortLabel, label: it.label, amount: it.amount, status: 'paid_ontime', daysLeft: null, over: 0, actualDays: null });
+                return;
+              }
               // Vẫn hiển thị các đợt chưa thanh toán dù chưa xuất hóa đơn (note rõ "Chưa xuất hóa đơn")
-              if (!it.payDate && (Number(it.amount) || 0) > 0) {
+              if ((Number(it.amount) || 0) > 0) {
                 submittedList.push({
-                  code: c.code, name: c.name || '', contractor: c.contractor, label: it.label, invDate: '',
-                  amount: it.amount, term, waitDays: 0, over: 0, noInvoice: true
+                  code: c.code, name: c.name || '', contractor: c.contractor, shortLabel: it.shortLabel, label: it.label, invDate: '',
+                  amount: it.amount, term, waitDays: 0, daysLeft: null, over: 0, noInvoice: true
                 });
+                roundDetails.push({ shortLabel: it.shortLabel, label: it.label, amount: it.amount, status: 'unbilled', daysLeft: null, over: 0, actualDays: null });
               }
               return;
             }
@@ -6100,25 +6116,36 @@
               if (actual <= term) {
                 onTimeCnt++;
                 earlyDaysSum += (term - actual);
+                roundDetails.push({ shortLabel: it.shortLabel, label: it.label, amount: it.amount, status: 'paid_ontime', daysLeft: null, over: 0, actualDays: actual, earlyDays: term - actual });
               } else {
                 const ld = actual - term;
                 lateCnt++;
                 lateDaysSum += ld;
                 if (ld > maxLate) maxLate = ld;
+                roundDetails.push({ shortLabel: it.shortLabel, label: it.label, amount: it.amount, status: 'paid_late', daysLeft: null, over: 0, actualDays: actual, lateDays: ld });
               }
             } else {
               const waitDays = Math.max(0, Math.round((refMs - invMs) / DAY));
+              const dueDate = typeof addDaysIso === 'function' ? addDaysIso(it.invDate, term) : '';
+              const daysLeft = term - waitDays;
               const over = Math.max(0, waitDays - term);
               if (over > 0) { overPendingCnt++; if (over > maxOverPending) maxOverPending = over; }
               submittedList.push({
-                code: c.code, name: c.name || '', contractor: c.contractor, label: it.label, invDate: it.invDate,
-                amount: it.amount, term, waitDays, over, noInvoice: false
+                code: c.code, name: c.name || '', contractor: c.contractor, shortLabel: it.shortLabel, label: it.label, invDate: it.invDate, dueDate,
+                amount: it.amount, term, waitDays, daysLeft, over, noInvoice: false
+              });
+              roundDetails.push({
+                shortLabel: it.shortLabel, label: it.label, amount: it.amount, invDate: it.invDate, dueDate,
+                status: over > 0 ? 'pending_over' : 'pending_ontime',
+                waitDays, daysLeft, over, actualDays: waitDays
               });
             }
           });
           contractStats.push({
             code: c.code, name: c.name, contractor: c.contractor, term,
-            onTimeCnt, earlyDaysSum, lateCnt, lateDaysSum, maxLate, overPendingCnt, maxOverPending
+            onTimeCnt, earlyDaysSum, lateCnt, lateDaysSum, maxLate, overPendingCnt, maxOverPending,
+            roundDetails,
+            pendingRounds: roundDetails.filter(r => r.status === 'pending_over' || r.status === 'pending_ontime' || r.status === 'unbilled')
           });
         });
         return { contractStats, submittedList };
@@ -6126,33 +6153,38 @@
 
       function calcPayDelay(invDate, payDate, termDays, atMs) {
         const term = Number(termDays) > 0 ? Number(termDays) : 15;
-        if (!invDate) return { actualDays: null, lateDays: 0, pendingOver: 0, html: '<span class="text-slate-400 text-[11px]">Chưa có ngày XHĐ</span>' };
+        if (!invDate) return { actualDays: null, lateDays: 0, pendingOver: 0, daysLeft: null, html: '<span class="text-slate-400 text-[11px]">Chưa có ngày XHĐ</span>' };
         const invMs = iso(invDate);
+        const dueDate = typeof addDaysIso === 'function' ? addDaysIso(invDate, term) : '';
         if (payDate) {
           const actualDays = Math.max(0, Math.round((iso(payDate) - invMs) / DAY));
           const lateDays = Math.max(0, actualDays - term);
           if (lateDays > 0) {
             return {
-              actualDays, lateDays, pendingOver: 0,
+              actualDays, lateDays, pendingOver: 0, daysLeft: 0,
               html: `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">⚠ Trễ ${lateDays} ngày</span><div class="text-[10px] text-slate-500 mt-0.5">${actualDays} / ${term} ngày HĐ</div>`
             };
           }
           return {
-            actualDays, lateDays: 0, pendingOver: 0,
+            actualDays, lateDays: 0, pendingOver: 0, daysLeft: 0,
             html: `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">✓ Đúng hạn</span><div class="text-[10px] text-slate-500 mt-0.5">${actualDays} / ${term} ngày HĐ</div>`
           };
         }
-        const pendingDays = Math.max(0, Math.round(((atMs || getReportMs()) - invMs) / DAY));
+        const refMs = atMs || (typeof getTodayMs === 'function' ? getTodayMs() : getReportMs());
+        const pendingDays = Math.max(0, Math.round((refMs - invMs) / DAY));
+        const daysLeft = term - pendingDays;
         const pendingOver = Math.max(0, pendingDays - term);
+        const dueTxt = (dueDate && typeof fmtDateVN === 'function') ? ` • Hạn ${fmtDateVN(dueDate)}` : '';
         if (pendingOver > 0) {
           return {
-            actualDays: pendingDays, lateDays: 0, pendingOver,
-            html: `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800">🔥 Quá hạn ${pendingOver} ngày</span><div class="text-[10px] text-rose-600 mt-0.5">Chờ ${pendingDays} / ${term} ngày HĐ</div>`
+            actualDays: pendingDays, lateDays: 0, pendingOver, daysLeft,
+            html: `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800">🔥 Quá hạn +${pendingOver} ngày</span><div class="text-[10px] text-rose-600 mt-0.5">Chờ ${pendingDays}/${term}n${dueTxt}</div>`
           };
         }
+        const urgentCls = daysLeft <= 3 ? 'bg-amber-100 text-amber-900' : 'bg-sky-50 text-sky-800';
         return {
-          actualDays: pendingDays, lateDays: 0, pendingOver: 0,
-          html: `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700">⏳ Đang chờ (${pendingDays}/${term}n)</span>`
+          actualDays: pendingDays, lateDays: 0, pendingOver: 0, daysLeft,
+          html: `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${urgentCls}">⏳ ${daysLeft === 0 ? 'Đến hạn hôm nay' : `Còn ${daysLeft} ngày`}</span><div class="text-[10px] text-slate-500 mt-0.5">Chờ ${pendingDays}/${term}n${dueTxt}</div>`
         };
       }
 
@@ -7689,7 +7721,7 @@
                 <td class="py-2.5 px-3 text-right"><input type="text" inputmode="numeric" value="${fmtVndInput(c.adv || 0)}" data-adv-field="adv" data-adv-cid="${esc(c.id)}" class="w-28 text-right text-xs font-semibold text-slate-900 border border-slate-300 rounded-lg px-2 py-1 bg-white" /></td>
                 <td class="py-2.5 px-3"><input type="date" value="${esc(c.advInvDate || '')}" data-adv-field="advInvDate" data-adv-cid="${esc(c.id)}" class="text-xs border border-slate-300 rounded-lg px-2 py-1 bg-white" /></td>
                 <td class="py-2.5 px-3"><input type="date" value="${esc(c.advDate || '')}" data-adv-field="advDate" data-adv-cid="${esc(c.id)}" class="text-xs border border-slate-300 rounded-lg px-2 py-1 bg-white" /></td>
-                <td class="py-2.5 px-3">${calcPayDelay(c.advInvDate, c.advDate, c.payTermDays, getReportMs()).html}</td>
+                <td class="py-2.5 px-3">${calcPayDelay(c.advInvDate, c.advDate, c.payTermDays, getTodayMs()).html}</td>
                 <td class="py-2.5 px-3">${statusBadge(advSt)}</td>
                 <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1.5">
                   <button type="button" data-action="create-adv-form" data-cid="${esc(c.id)}" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200" title="Mở biểu mẫu Đề nghị Tạm ứng (BMKT_02)">${linkedAdvPay ? '📝 Sửa BMKT_02' : '📝 Tạo BMKT_02'}</button>
@@ -7720,7 +7752,7 @@
                 <td class="py-2.5 px-3 text-right"><input type="text" inputmode="numeric" value="${fmtVndInput(r.amount)}" data-round-cid="${esc(c.id)}" data-round-id="${esc(r.id)}" data-round-field="amount" class="w-28 text-right text-xs font-semibold text-brand-700 border border-slate-300 rounded-lg px-2 py-1 bg-white" /></td>
                 <td class="py-2.5 px-3"><input type="date" value="${esc(r.invDate || '')}" data-round-cid="${esc(c.id)}" data-round-id="${esc(r.id)}" data-round-field="invDate" class="text-xs border border-slate-300 rounded-lg px-2 py-1 bg-white" /></td>
                 <td class="py-2.5 px-3">${rm.hasSplits ? `<span class="text-[11px] font-medium text-indigo-700">${rm.isFullyPaid ? fmtDateVN(rm.lastPayDate) : 'Theo từng lần chi ↓'}</span>` : `<input type="date" value="${esc(r.payDate || '')}" data-round-cid="${esc(c.id)}" data-round-id="${esc(r.id)}" data-round-field="payDate" class="text-xs border border-slate-300 rounded-lg px-2 py-1 bg-white" />`}</td>
-                <td class="py-2.5 px-3">${(() => { const d = calcPayDelay(r.invDate, effPayDate, c.payTermDays, getReportMs()); r.lateDays = d.lateDays; return d.html; })()}</td>
+                <td class="py-2.5 px-3">${(() => { const d = calcPayDelay(r.invDate, effPayDate, c.payTermDays, getTodayMs()); r.lateDays = d.lateDays; return d.html; })()}</td>
                 <td class="py-2.5 px-3">${statusBadge(st)}</td>
                 <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1.5">
                   ${!rm.isFullyPaid ? `<button type="button" data-action="split-round" data-cid="${esc(c.id)}" data-id="${esc(r.id)}" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200" title="Chia nhỏ thanh toán nhiều lần trong đợt này">✂ Chia nhỏ TT</button>` : ''}
@@ -7755,26 +7787,63 @@
         </tr>` : '';
         document.getElementById('payment-rounds-body').innerHTML = roundRows.length ? (roundTopSumRow + roundRows.join('')) : `<tr><td colspan="9" class="py-6 text-center text-slate-400 text-sm">Không có đợt thanh toán nào khớp bộ lọc.</td></tr>`;
 
-        const payStats = calcContractPayStats(finSlice, getReportMs());
+        const payStats = calcContractPayStats(finSlice, getTodayMs());
         const delaySumBody = document.getElementById('payment-delay-summary-body');
         if (delaySumBody) {
+          const sumRoundsAll = payStats.contractStats.reduce((s, x) => s + ((x.roundDetails || []).length), 0);
           const sumOnT = payStats.contractStats.reduce((s, x) => s + (x.onTimeCnt || 0), 0);
           const sumLate = payStats.contractStats.reduce((s, x) => s + (x.lateCnt || 0), 0);
           const sumOver = payStats.contractStats.reduce((s, x) => s + (x.overPendingCnt || 0), 0);
+          const sumPendingAll = payStats.contractStats.reduce((s, x) => s + ((x.pendingRounds || []).length), 0);
           const delayTopSum = payStats.contractStats.length ? `<tr class="bg-amber-50/95 border-b-2 border-amber-400 font-extrabold text-slate-900">
-            <td class="py-2 px-2.5" colspan="2">Σ TỔNG CỘNG (${payStats.contractStats.length} HĐ)</td>
+            <td class="py-2 px-2.5">Σ TỔNG CỘNG (${payStats.contractStats.length} HĐ)</td>
+            <td class="py-2 px-2.5">${sumRoundsAll} đợt</td>
+            <td class="py-2 px-2.5 text-center">—</td>
             <td class="py-2 px-2.5 text-center text-emerald-700">${sumOnT} đợt</td>
             <td class="py-2 px-2.5 text-center ${sumLate > 0 ? 'text-rose-700' : 'text-slate-500'}">${sumLate} đợt</td>
-            <td class="py-2 px-2.5 text-right ${sumOver > 0 ? 'text-rose-700' : 'text-emerald-700'}">${sumOver > 0 ? `${sumOver} đợt quá hạn` : '0 quá hạn'}</td>
+            <td class="py-2 px-2.5 text-right ${sumOver > 0 ? 'text-rose-700' : (sumPendingAll > 0 ? 'text-amber-700' : 'text-emerald-700')}">${sumOver > 0 ? `${sumOver} quá hạn` : (sumPendingAll > 0 ? `${sumPendingAll} đợt đang chờ` : '0 quá hạn')}</td>
           </tr>` : '';
-          delaySumBody.innerHTML = payStats.contractStats.length ? (delayTopSum + payStats.contractStats.map(s => `
-            <tr class="hover:bg-slate-50">
-              <td class="py-2 px-2.5"><div class="font-semibold text-slate-800">${esc(s.code)}</div><div class="text-[11px] text-slate-500 truncate max-w-[140px]">${esc(s.contractor)}</div></td>
-              <td class="py-2 px-2.5 text-center font-medium text-slate-700">${s.term}n</td>
-              <td class="py-2 px-2.5 text-center">${s.onTimeCnt > 0 ? `<span class="font-semibold text-emerald-700">${s.onTimeCnt} đợt</span><div class="text-[10px] text-emerald-600">Nhanh ${s.earlyDaysSum}n</div>` : '<span class="text-slate-400">—</span>'}</td>
-              <td class="py-2 px-2.5 text-center">${s.lateCnt > 0 ? `<span class="font-semibold text-rose-700">${s.lateCnt} đợt</span><div class="text-[10px] text-rose-600">Trễ ${s.lateDaysSum}n (max ${s.maxLate}n)</div>` : '<span class="text-slate-400">0</span>'}</td>
-              <td class="py-2 px-2.5 text-right">${s.overPendingCnt > 0 ? `<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-semibold">${s.overPendingCnt} đợt (+${s.maxOverPending}n)</span>` : '<span class="text-emerald-600 font-medium">Không</span>'}</td>
-            </tr>`).join('')) : `<tr><td colspan="5" class="py-4 text-center text-slate-400">Chưa có dữ liệu hợp đồng.</td></tr>`;
+          delaySumBody.innerHTML = payStats.contractStats.length ? (delayTopSum + payStats.contractStats.map(s => {
+            const rds = s.roundDetails || [];
+            const pends = s.pendingRounds || [];
+            const rdsHtml = rds.length ? `<div class="flex flex-wrap gap-1">${rds.map(rd => {
+              const cls = rd.status === 'pending_over'
+                ? 'bg-rose-100 text-rose-800 border-rose-200 font-bold'
+                : (rd.status === 'pending_ontime'
+                  ? 'bg-sky-50 text-sky-800 border-sky-200 font-semibold'
+                  : (rd.status === 'unbilled'
+                    ? 'bg-amber-50 text-amber-800 border-amber-200 font-medium'
+                    : (rd.status === 'paid_late'
+                      ? 'bg-rose-50 text-rose-700 border-rose-200'
+                      : 'bg-emerald-50 text-emerald-700 border-emerald-200')));
+              return `<span class="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap ${cls}" title="${esc(rd.label)}">${esc(rd.shortLabel)}</span>`;
+            }).join('')}</div>` : '<span class="text-slate-400">—</span>';
+
+            let remHtml = '<span class="text-slate-400">Chưa có đợt</span>';
+            if (pends.length > 0) {
+              remHtml = `<div class="flex flex-col items-end gap-1">${pends.map(rd => {
+                if (rd.status === 'pending_over') {
+                  return `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-semibold whitespace-nowrap">🔥 ${esc(rd.shortLabel)}: Quá hạn +${rd.over} ngày</span>`;
+                }
+                if (rd.status === 'pending_ontime') {
+                  const isUrgent = rd.daysLeft <= 3;
+                  return `<span class="px-1.5 py-0.5 rounded ${isUrgent ? 'bg-amber-100 text-amber-900 font-bold' : 'bg-sky-50 text-sky-800 font-semibold'} whitespace-nowrap">⏳ ${esc(rd.shortLabel)}: ${rd.daysLeft === 0 ? 'Đến hạn hôm nay' : `Còn ${rd.daysLeft} ngày`}</span>`;
+                }
+                return `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-medium whitespace-nowrap">📝 ${esc(rd.shortLabel)}: Chưa XHĐ</span>`;
+              }).join('')}</div>`;
+            } else if (rds.length > 0) {
+              remHtml = '<span class="text-emerald-600 font-semibold whitespace-nowrap">✓ Đã TT xong</span>';
+            }
+
+            return `<tr class="hover:bg-slate-50">
+              <td class="py-2 px-2.5"><div class="font-semibold text-slate-800">${esc(s.code)}</div><div class="text-[11px] text-slate-500 truncate max-w-[160px]" title="${esc(s.name || s.contractor)}">${esc(s.name || s.contractor)}</div></td>
+              <td class="py-2 px-2.5">${rdsHtml}</td>
+              <td class="py-2 px-2.5 text-center font-medium text-slate-700 whitespace-nowrap">${s.term}n</td>
+              <td class="py-2 px-2.5 text-center whitespace-nowrap">${s.onTimeCnt > 0 ? `<span class="font-semibold text-emerald-700">${s.onTimeCnt} đợt</span><div class="text-[10px] text-emerald-600">Nhanh ${s.earlyDaysSum}n</div>` : '<span class="text-slate-400">—</span>'}</td>
+              <td class="py-2 px-2.5 text-center whitespace-nowrap">${s.lateCnt > 0 ? `<span class="font-semibold text-rose-700">${s.lateCnt} đợt</span><div class="text-[10px] text-rose-600">Trễ ${s.lateDaysSum}n (max ${s.maxLate}n)</div>` : '<span class="text-slate-400">0</span>'}</td>
+              <td class="py-2 px-2.5 text-right">${remHtml}</td>
+            </tr>`;
+          }).join('')) : `<tr><td colspan="6" class="py-4 text-center text-slate-400">Chưa có dữ liệu hợp đồng.</td></tr>`;
         }
         const subSumBody = document.getElementById('submitted-debt-summary-body');
         const subBadge = document.getElementById('submitted-debt-badge');
@@ -7784,9 +7853,9 @@
           subSumBody.innerHTML = payStats.submittedList.length ? (`<tr class="bg-rose-50/90 border-b-2 border-rose-300 font-extrabold"><td class="py-2 px-2.5 text-rose-900" colspan="2">Σ TỔNG CÔNG NỢ CHƯA TT (${payStats.submittedList.length} đợt)</td><td class="py-2 px-2.5 text-right text-rose-700 whitespace-nowrap">${fmtTy(totalSubAmt)}</td><td class="py-2 px-2.5 text-right text-rose-700">${payStats.submittedList.filter(x => x.noInvoice).length ? `${payStats.submittedList.filter(x => x.noInvoice).length} chưa XHĐ` : `${payStats.submittedList.length} đợt`}</td></tr>` + payStats.submittedList.map(x => `
             <tr class="hover:bg-slate-50 ${x.noInvoice ? 'bg-amber-50/30' : ''}">
               <td class="py-2 px-2.5"><div class="font-semibold text-slate-800">${esc(x.code)}${x.name ? ` — ${esc(x.name)}` : ''}</div><div class="text-[11px] text-slate-500">${esc(x.label)}${x.contractor ? ` • ${esc(x.contractor)}` : ''}</div></td>
-              <td class="py-2 px-2.5 text-center ${x.noInvoice ? 'text-amber-700 font-semibold italic' : 'text-slate-600'}">${x.noInvoice ? 'Chưa xuất hóa đơn' : fmtDateVN(x.invDate)}</td>
+              <td class="py-2 px-2.5 text-center ${x.noInvoice ? 'text-amber-700 font-semibold italic' : 'text-slate-600'}">${x.noInvoice ? 'Chưa xuất hóa đơn' : `<div>${fmtDateVN(x.invDate)}</div>${x.dueDate ? `<div class="text-[10px] text-slate-400">Hạn: ${fmtDateVN(x.dueDate)}</div>` : ''}`}</td>
               <td class="py-2 px-2.5 text-right font-semibold ${x.noInvoice ? 'text-amber-800' : 'text-rose-700'} whitespace-nowrap">${fmtTy(x.amount)}</td>
-              <td class="py-2 px-2.5 text-right whitespace-nowrap">${x.noInvoice ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">📝 Chưa xuất hóa đơn</span>` : (x.over > 0 ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-semibold">Quá hạn ${x.over}n</span>` : `<span class="text-amber-700">Chờ ${x.waitDays}/${x.term}n</span>`)}</td>
+              <td class="py-2 px-2.5 text-right whitespace-nowrap">${x.noInvoice ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">📝 Chưa xuất hóa đơn</span>` : (x.over > 0 ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-semibold">🔥 Quá hạn +${x.over}n</span>` : `<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 font-semibold">⏳ ${x.daysLeft === 0 ? 'Đến hạn hôm nay' : `Còn ${x.daysLeft} ngày`}</span><div class="text-[10px] text-slate-500 mt-0.5">Chờ ${x.waitDays}/${x.term}n</div>`)}</td>
             </tr>`).join(''))
             : `<tr><td colspan="4" class="py-5 text-center text-slate-400">Không có công nợ đang trình chưa thanh toán.</td></tr>`;
         }
@@ -24283,7 +24352,7 @@ function setupDailyBackupTrigger() {
         const kpi = document.getElementById('paytracker-kpi-strip');
         const allowedProjs = typeof getAllowedProjects === 'function' ? getAllowedProjects() : (state.projects || []).filter(p => !p.hidden);
         const curActiveProj = typeof getActiveProject === 'function' ? getActiveProject() : activeViewProj;
-        const refDate = state.reportDate || new Date().toISOString().slice(0, 10);
+        const refDate = getTodayIso();
 
         // Sidebar alert badge: show overdue count (red) or pending submitted count (amber) across all active projects
         const allAllowedRecs = collectPaymentRoundTrackerRecords(allowedProjs, refDate);
@@ -24912,7 +24981,7 @@ function setupDailyBackupTrigger() {
         const kpi = document.getElementById('warranty-kpi-strip');
         const allowedProjs = typeof getAllowedProjects === 'function' ? getAllowedProjects() : (state.projects || []);
         const curActiveProj = typeof getActiveProject === 'function' ? getActiveProject() : activeViewProj;
-        const refDate = state.reportDate || new Date().toISOString().slice(0, 10);
+        const refDate = getTodayIso();
 
         // Update sidebar warning badge across ALL allowed projects (chỉ đếm HĐ sắp hết hạn <= 60 ngày; HĐ đã hết BH tự động ẩn)
         const allAllowedRecs = collectWarrantyRecords(allowedProjs, refDate);
@@ -27542,6 +27611,7 @@ function setupDailyBackupTrigger() {
       })();
 
       loadLocalViewState();
+      if (!state.reportDate || state.reportDate === '2026-11-18') state.reportDate = getTodayIso();
       checkAuthSession();
       window._inProjectMode = false;
       state.viewAllProjects = true;
