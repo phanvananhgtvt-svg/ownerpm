@@ -95,12 +95,22 @@
     .xl-preview-table .xl-grid-hdr { background: #f1f5f9 !important; color: #64748b !important; font-family: 'Inter', system-ui, sans-serif !important; font-size: 10px !important; font-weight: 600 !important; text-align: center !important; user-select: none; }
     .xl-has-formula::after { content: ''; position: absolute; top: 0; right: 0; width: 0; height: 0; border-style: solid; border-width: 0 6px 6px 0; border-color: transparent #10b981 transparent transparent; }
     .xl-formula-mode-cell { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important; color: #047857 !important; background-color: #ecfdf5 !important; font-size: 11px !important; }
-    .top-hscroll { overflow-x: auto; overflow-y: hidden; height: 14px; margin-bottom: 4px; }
+    .top-hscroll { overflow-x: auto; overflow-y: hidden; height: 14px; }
     .top-hscroll::-webkit-scrollbar { height: 8px; }
     .top-hscroll::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 4px; }
     .top-hscroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
     .top-hscroll::-webkit-scrollbar-thumb:hover { background: #64748b; }
     .top-hscroll-inner { height: 1px; }
+    .tbl-ctrl-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; min-height: 24px; }
+    .tbl-ctrl-bar .top-hscroll { flex: 1 1 auto; min-width: 60px; }
+    .tbl-zoom-grp { display: inline-flex; align-items: center; gap: 2px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 2px 3px; flex-shrink: 0; margin-left: auto; }
+    .tbl-zoom-btn { font-size: 11px; line-height: 1; font-weight: 600; color: #334155; padding: 3px 6px; border-radius: 6px; transition: background .15s, color .15s; cursor: pointer; white-space: nowrap; }
+    .tbl-zoom-btn:hover { background: #e2e8f0; color: #0f172a; }
+    .tbl-zoom-btn.is-active { background: #2563eb; color: #ffffff; }
+    .tbl-zoom-pct { font-size: 10.5px; font-weight: 700; color: #1e3a8a; min-width: 36px; text-align: center; padding: 2px 4px; border-radius: 5px; cursor: pointer; }
+    .tbl-zoom-pct:hover { background: #dbeafe; }
+    .tbl-fs-host { position: fixed !important; inset: 12px !important; z-index: 65 !important; background: #ffffff !important; border: 2px solid #3b82f6 !important; border-radius: 16px !important; padding: 14px !important; box-shadow: 0 24px 60px rgba(15,23,42,.38) !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; }
+    .tbl-fs-host .tbl-fs-wrap { flex: 1 1 auto !important; max-height: none !important; height: 100% !important; }
     .table-vscroll { max-height: 68vh; overflow-y: auto; }
     .table-vscroll table thead th { position: sticky; top: 0; z-index: 10; background-color: #f8fafc; box-shadow: inset 0 -1px 0 #e2e8f0; }
   </style>
@@ -382,7 +392,7 @@
         <button id="btn-reset-demo" type="button" class="w-full text-xs text-slate-400 hover:text-rose-300 py-1 px-3 rounded-lg transition text-center">
           Khôi phục dữ liệu mẫu
         </button>
-        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.9.51 • Chỉ hiển thị khung thông tin dự án khi chọn vào dự án cụ thể</div>
+        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.9.52 • Zoom / Vừa khung mọi bảng biểu &amp; Hiển thị đợt chưa xuất hóa đơn trong Công nợ đang trình</div>
       </div>
     </aside>
 
@@ -1525,7 +1535,7 @@
             <div class="flex items-center justify-between gap-2 mb-3">
               <div>
                 <h3 class="font-semibold text-slate-900 text-base">🧾 Tổng hợp Công nợ Đang trình (Chưa TT)</h3>
-                <p class="text-xs text-slate-500">Các đợt/hồ sơ đã xuất hóa đơn nhưng chưa có ngày thanh toán</p>
+                <p class="text-xs text-slate-500">Các đợt/hồ sơ chưa có ngày thanh toán (bao gồm cả đợt đã xuất HĐ và đợt chưa xuất hóa đơn)</p>
               </div>
               <span id="submitted-debt-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">0 Tỷ</span>
             </div>
@@ -4354,18 +4364,104 @@
 
       function attachTopScrollbars() {
         document.querySelectorAll('.overflow-x-auto').forEach(wrap => {
-          if (!wrap.querySelector('table, canvas')) return;
-          if (wrap.querySelector('table') && !/max-h-/.test(wrap.className)) {
+          const tbl = wrap.querySelector('table');
+          const cvs = !tbl ? wrap.querySelector('canvas') : null;
+          if (!tbl && !cvs) return;
+          if (wrap.closest('#rpt-preview, #file-export-preview-modal, .no-tbl-zoom')) return;
+          if (tbl && !/max-h-/.test(wrap.className)) {
             wrap.classList.add('table-vscroll');
           }
-          let topBar = wrap.previousElementSibling;
-          if (!topBar || !topBar.classList.contains('top-hscroll')) {
+
+          let ctrlBar = wrap.previousElementSibling;
+          let topBar = null;
+          if (!ctrlBar || !ctrlBar.classList.contains('tbl-ctrl-bar')) {
+            // Migrate any legacy bare .top-hscroll if present
+            if (ctrlBar && ctrlBar.classList.contains('top-hscroll')) ctrlBar.remove();
+            ctrlBar = document.createElement('div');
+            ctrlBar.className = 'tbl-ctrl-bar hidden';
             topBar = document.createElement('div');
             topBar.className = 'top-hscroll hidden';
             const inner = document.createElement('div');
             inner.className = 'top-hscroll-inner';
             topBar.appendChild(inner);
-            wrap.parentNode.insertBefore(topBar, wrap);
+            ctrlBar.appendChild(topBar);
+
+            if (tbl) {
+              const grp = document.createElement('div');
+              grp.className = 'tbl-zoom-grp';
+              grp.innerHTML = `
+                <button type="button" data-tz="out" class="allow-readonly tbl-zoom-btn" title="Thu nhỏ bảng (-10%)">➖</button>
+                <button type="button" data-tz="reset" class="allow-readonly tbl-zoom-pct" title="Đặt lại 100%">100%</button>
+                <button type="button" data-tz="in" class="allow-readonly tbl-zoom-btn" title="Phóng to bảng (+10%)">➕</button>
+                <button type="button" data-tz="fit" class="allow-readonly tbl-zoom-btn border-l border-slate-200 pl-2 ml-0.5" title="Tự động co vừa khít chiều ngang khung nhìn">⊞ Vừa khung</button>
+                <button type="button" data-tz="fs" class="allow-readonly tbl-zoom-btn border-l border-slate-200 pl-2 ml-0.5" title="Phóng rộng bảng toàn màn hình (Esc để đóng)">⛶ Phóng to</button>
+              `;
+              ctrlBar.appendChild(grp);
+
+              const applyZoom = (pct) => {
+                const clamped = Math.max(55, Math.min(130, Math.round(pct)));
+                wrap.dataset.tblZoom = String(clamped);
+                tbl.style.zoom = clamped === 100 ? '' : (clamped / 100);
+                const pctBtn = grp.querySelector('[data-tz="reset"]');
+                if (pctBtn) pctBtn.textContent = clamped + '%';
+                const fitBtn = grp.querySelector('[data-tz="fit"]');
+                if (fitBtn) fitBtn.classList.toggle('is-active', clamped < 100);
+                requestAnimationFrame(() => attachTopScrollbars());
+              };
+
+              const toggleFs = (forceState) => {
+                const host = wrap.parentElement;
+                if (!host) return;
+                const next = typeof forceState === 'boolean' ? forceState : !host.classList.contains('tbl-fs-host');
+                host.classList.toggle('tbl-fs-host', next);
+                wrap.classList.toggle('tbl-fs-wrap', next);
+                const fsBtn = grp.querySelector('[data-tz="fs"]');
+                if (fsBtn) {
+                  fsBtn.textContent = next ? '✕ Thu gọn' : '⛶ Phóng to';
+                  fsBtn.classList.toggle('is-active', next);
+                }
+                document.body.style.overflow = next ? 'hidden' : '';
+                requestAnimationFrame(() => attachTopScrollbars());
+              };
+
+              grp.addEventListener('click', e => {
+                const btn = e.target.closest('[data-tz]');
+                if (!btn) return;
+                const act = btn.dataset.tz;
+                const cur = Number(wrap.dataset.tblZoom) || 100;
+                if (act === 'out') applyZoom(cur - 10);
+                else if (act === 'in') applyZoom(cur + 10);
+                else if (act === 'reset') applyZoom(100);
+                else if (act === 'fit') {
+                  if (cur < 100 && Math.abs(wrap.scrollWidth - wrap.clientWidth) <= 6) {
+                    applyZoom(100);
+                  } else {
+                    const prevZ = tbl.style.zoom;
+                    tbl.style.zoom = '';
+                    const natW = tbl.scrollWidth || wrap.scrollWidth;
+                    const cw = wrap.clientWidth;
+                    tbl.style.zoom = prevZ;
+                    const fitPct = (natW > cw && cw > 0) ? Math.max(55, Math.min(100, Math.floor((cw / natW) * 100) - 1)) : 100;
+                    applyZoom(fitPct);
+                  }
+                } else if (act === 'fs') {
+                  toggleFs();
+                }
+              });
+
+              if (!window.__tblFsEscBound) {
+                window.__tblFsEscBound = true;
+                document.addEventListener('keydown', ev => {
+                  if (ev.key !== 'Escape') return;
+                  const openHost = document.querySelector('.tbl-fs-host');
+                  if (!openHost) return;
+                  const fsBtn = openHost.querySelector('.tbl-zoom-btn[data-tz="fs"]');
+                  if (fsBtn) fsBtn.click();
+                });
+              }
+            }
+
+            wrap.parentNode.insertBefore(ctrlBar, wrap);
             let syncing = false;
             topBar.addEventListener('scroll', () => {
               if (syncing) return;
@@ -4379,16 +4475,32 @@
               topBar.scrollLeft = wrap.scrollLeft;
               syncing = false;
             });
+          } else {
+            topBar = ctrlBar.querySelector('.top-hscroll');
           }
-          const inner = topBar.firstElementChild;
+
+          if (tbl && wrap.dataset.tblZoom) {
+            const zVal = Number(wrap.dataset.tblZoom) || 100;
+            tbl.style.zoom = zVal === 100 ? '' : (zVal / 100);
+            const pctBtn = ctrlBar.querySelector('[data-tz="reset"]');
+            if (pctBtn) pctBtn.textContent = zVal + '%';
+          }
+
+          const inner = topBar && topBar.firstElementChild;
           const sw = wrap.scrollWidth, cw = wrap.clientWidth;
-          if (sw > cw + 2 && cw > 0) {
+          const hasOverflow = sw > cw + 2 && cw > 0;
+          const curZ = Number(wrap.dataset.tblZoom) || 100;
+          const isFs = Boolean(wrap.parentElement && wrap.parentElement.classList.contains('tbl-fs-host'));
+          if (inner && hasOverflow) {
             inner.style.width = sw + 'px';
             topBar.classList.remove('hidden');
             topBar.scrollLeft = wrap.scrollLeft;
-          } else {
+          } else if (topBar) {
             topBar.classList.add('hidden');
           }
+          // Show control bar whenever table overflows, is zoomed, is fullscreen, or is a wide data table inside a visible tab
+          const showCtrl = hasOverflow || curZ !== 100 || isFs || (tbl && cw > 0 && (tbl.querySelectorAll('thead th').length >= 5));
+          ctrlBar.classList.toggle('hidden', !showCtrl);
         });
       }
       window.addEventListener('resize', () => setTimeout(attachTopScrollbars, 80));
@@ -5958,7 +6070,7 @@
           const term = Number(c.payTermDays) > 0 ? Number(c.payTermDays) : 15;
           let onTimeCnt = 0, earlyDaysSum = 0, lateCnt = 0, lateDaysSum = 0, maxLate = 0, overPendingCnt = 0, maxOverPending = 0;
           const items = [];
-          if ((Number(c.adv) || 0) > 0 && (c.advInvDate || c.advDate)) {
+          if ((Number(c.adv) || 0) > 0 && (c.advInvDate || c.advDate || !c.advDate)) {
             items.push({ label: 'Tạm ứng HĐ', amount: Number(c.adv) || 0, invDate: c.advInvDate || '', payDate: c.advDate || '' });
           }
           (c.rounds || []).forEach((r, rIdx) => {
@@ -5972,7 +6084,16 @@
             }
           });
           items.forEach(it => {
-            if (!it.invDate) return;
+            if (!it.invDate) {
+              // Vẫn hiển thị các đợt chưa thanh toán dù chưa xuất hóa đơn (note rõ "Chưa xuất hóa đơn")
+              if (!it.payDate && (Number(it.amount) || 0) > 0) {
+                submittedList.push({
+                  code: c.code, name: c.name || '', contractor: c.contractor, label: it.label, invDate: '',
+                  amount: it.amount, term, waitDays: 0, over: 0, noInvoice: true
+                });
+              }
+              return;
+            }
             const invMs = iso(it.invDate);
             if (it.payDate) {
               const actual = Math.max(0, Math.round((iso(it.payDate) - invMs) / DAY));
@@ -5991,7 +6112,7 @@
               if (over > 0) { overPendingCnt++; if (over > maxOverPending) maxOverPending = over; }
               submittedList.push({
                 code: c.code, name: c.name || '', contractor: c.contractor, label: it.label, invDate: it.invDate,
-                amount: it.amount, term, waitDays, over
+                amount: it.amount, term, waitDays, over, noInvoice: false
               });
             }
           });
@@ -7657,15 +7778,15 @@
         }
         const subSumBody = document.getElementById('submitted-debt-summary-body');
         const subBadge = document.getElementById('submitted-debt-badge');
-        if (subBadge) subBadge.textContent = fmtTy(subDebt.total);
+        const totalSubAmt = payStats.submittedList.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        if (subBadge) subBadge.textContent = fmtTy(totalSubAmt > 0 ? totalSubAmt : subDebt.total);
         if (subSumBody) {
-          const totalSubAmt = payStats.submittedList.reduce((s, x) => s + x.amount, 0);
-          subSumBody.innerHTML = payStats.submittedList.length ? (`<tr class="bg-rose-50/90 border-b-2 border-rose-300 font-extrabold"><td class="py-2 px-2.5 text-rose-900" colspan="2">Σ TỔNG CÔNG NỢ ĐANG TRÌNH</td><td class="py-2 px-2.5 text-right text-rose-700 whitespace-nowrap">${fmtTy(totalSubAmt)}</td><td class="py-2 px-2.5 text-right text-rose-700">${payStats.submittedList.length} đợt</td></tr>` + payStats.submittedList.map(x => `
-            <tr class="hover:bg-slate-50">
-              <td class="py-2 px-2.5"><div class="font-semibold text-slate-800">${esc(x.code)} — ${esc(x.label)}</div><div class="text-[11px] text-slate-500">${esc(x.contractor)}</div></td>
-              <td class="py-2 px-2.5 text-center text-slate-600">${fmtDateVN(x.invDate)}</td>
-              <td class="py-2 px-2.5 text-right font-semibold text-rose-700">${fmtTy(x.amount)}</td>
-              <td class="py-2 px-2.5 text-right">${x.over > 0 ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-semibold">Quá hạn ${x.over}n</span>` : `<span class="text-amber-700">Chờ ${x.waitDays}/${x.term}n</span>`}</td>
+          subSumBody.innerHTML = payStats.submittedList.length ? (`<tr class="bg-rose-50/90 border-b-2 border-rose-300 font-extrabold"><td class="py-2 px-2.5 text-rose-900" colspan="2">Σ TỔNG CÔNG NỢ CHƯA TT (${payStats.submittedList.length} đợt)</td><td class="py-2 px-2.5 text-right text-rose-700 whitespace-nowrap">${fmtTy(totalSubAmt)}</td><td class="py-2 px-2.5 text-right text-rose-700">${payStats.submittedList.filter(x => x.noInvoice).length ? `${payStats.submittedList.filter(x => x.noInvoice).length} chưa XHĐ` : `${payStats.submittedList.length} đợt`}</td></tr>` + payStats.submittedList.map(x => `
+            <tr class="hover:bg-slate-50 ${x.noInvoice ? 'bg-amber-50/30' : ''}">
+              <td class="py-2 px-2.5"><div class="font-semibold text-slate-800">${esc(x.code)}${x.name ? ` — ${esc(x.name)}` : ''}</div><div class="text-[11px] text-slate-500">${esc(x.label)}${x.contractor ? ` • ${esc(x.contractor)}` : ''}</div></td>
+              <td class="py-2 px-2.5 text-center ${x.noInvoice ? 'text-amber-700 font-semibold italic' : 'text-slate-600'}">${x.noInvoice ? 'Chưa xuất hóa đơn' : fmtDateVN(x.invDate)}</td>
+              <td class="py-2 px-2.5 text-right font-semibold ${x.noInvoice ? 'text-amber-800' : 'text-rose-700'} whitespace-nowrap">${fmtTy(x.amount)}</td>
+              <td class="py-2 px-2.5 text-right whitespace-nowrap">${x.noInvoice ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">📝 Chưa xuất hóa đơn</span>` : (x.over > 0 ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-semibold">Quá hạn ${x.over}n</span>` : `<span class="text-amber-700">Chờ ${x.waitDays}/${x.term}n</span>`)}</td>
             </tr>`).join(''))
             : `<tr><td colspan="4" class="py-5 text-center text-slate-400">Không có công nợ đang trình chưa thanh toán.</td></tr>`;
         }
@@ -9092,10 +9213,10 @@
                 <thead><tr class="bg-blue-900 text-white"><th class="p-1 text-left">Mã &amp; Tên Hợp đồng</th><th class="p-1 text-left">Nhà thầu</th><th class="p-1 text-center">Năm</th><th class="p-1 text-right">GT HĐ</th><th class="p-1 text-right">Đã TT</th><th class="p-1 text-right">Đang trình</th><th class="p-1 text-right">Còn lại</th><th class="p-1 text-center">Nhanh / Trễ TT</th></tr></thead>
                 <tbody>${pdfCurC.length ? (`<tr class="bg-amber-100/80 font-extrabold border-b-2 border-slate-500"><td class="p-1" colspan="3">Σ TỔNG CỘNG HĐ ĐÃ KÝ TRONG KỲ (${pdfCurC.length} HĐ)</td><td class="p-1 text-right">${fmtTy(sPdfCur.base)}</td><td class="p-1 text-right text-emerald-700">${fmtTy(sPdfCur.paid)}</td><td class="p-1 text-right text-rose-700">${fmtTy(sPdfCur.sub)}</td><td class="p-1 text-right">${fmtTy(sPdfCur.rem)}</td><td class="p-1 text-center">—</td></tr>` + pdfCurC.map(c => { const idx = proj.contracts.indexOf(c); const m = calcContract(c); const st = pdfPayStats.contractStats[idx] || {}; return `<tr class="border-b border-slate-200"><td class="p-1"><b>${esc(c.code)}</b>${c.name ? ` — ${esc(c.name)}` : ''}</td><td class="p-1">${esc(c.contractor)}</td><td class="p-1 text-center font-semibold text-indigo-800 whitespace-nowrap">${esc(getContractDisplayYear(c, proj))}</td><td class="p-1 text-right">${fmtTy(m.base)}</td><td class="p-1 text-right">${fmtTy(m.paid)}</td><td class="p-1 text-right font-semibold text-rose-700">${m.submitted > 0 ? fmtTy(m.submitted) : '—'}</td><td class="p-1 text-right">${fmtTy(m.rem)}</td><td class="p-1 text-center">${st.onTimeCnt || 0} đúng (${st.earlyDaysSum || 0}n) / <span class="${(st.lateCnt || 0) > 0 ? 'text-rose-700 font-bold' : ''}">${st.lateCnt || 0} trễ (${st.lateDaysSum || 0}n)</span></td></tr>`; }).join('')) : `<tr><td colspan="8" class="p-2 text-center text-slate-400">Không có hợp đồng đã ký trong ${esc(rptFiscalLbl)}</td></tr>`}</tbody>
               </table>
-              <div class="text-[11px] font-bold text-blue-900 uppercase mb-1">2. Tổng hợp Công nợ Đang trình (Đã xuất HĐ chưa thanh toán)</div>
+              <div class="text-[11px] font-bold text-blue-900 uppercase mb-1">2. Tổng hợp Công nợ Đang trình / Chưa thanh toán (Gồm cả chưa xuất HĐ)</div>
               <table class="w-full text-[9.5px] border-collapse border border-slate-300 mb-3">
-                <thead><tr class="bg-rose-800 text-white"><th class="p-1 text-left">Hợp đồng &amp; Đợt TT</th><th class="p-1 text-left">Nhà thầu</th><th class="p-1 text-center">Ngày XHĐ</th><th class="p-1 text-right">Giá trị (VNĐ)</th><th class="p-1 text-center">Quá hạn HĐ</th></tr></thead>
-                <tbody>${pdfPayStats.submittedList.length ? (`<tr class="bg-rose-50 font-extrabold border-b-2 border-rose-300"><td class="p-1 text-rose-900" colspan="3">Σ TỔNG CÔNG NỢ ĐANG TRÌNH (${pdfPayStats.submittedList.length} đợt)</td><td class="p-1 text-right text-rose-700">${fmtTy(pdfSubListSum)}</td><td class="p-1 text-center">—</td></tr>` + pdfPayStats.submittedList.map(x => `<tr class="border-b border-slate-200"><td class="p-1"><div class="font-semibold text-slate-900">${esc(x.code)}${x.name ? ` — ${esc(x.name)}` : ''}</div><div class="text-[8.5px] text-slate-600">${esc(x.label)}</div></td><td class="p-1">${esc(x.contractor)}</td><td class="p-1 text-center">${fmtDateVN(x.invDate)}</td><td class="p-1 text-right font-bold text-rose-700">${fmtTy(x.amount)}</td><td class="p-1 text-center">${x.over > 0 ? `<span class="text-rose-700 font-bold">Quá hạn ${x.over}n</span>` : `Chờ ${x.waitDays}/${x.term}n`}</td></tr>`).join('')) : '<tr><td colspan="5" class="p-1.5 text-center text-slate-400">Không có công nợ đang trình</td></tr>'}</tbody>
+                <thead><tr class="bg-rose-800 text-white"><th class="p-1 text-left">Hợp đồng &amp; Đợt TT</th><th class="p-1 text-left">Nhà thầu</th><th class="p-1 text-center">Ngày XHĐ</th><th class="p-1 text-right">Giá trị (VNĐ)</th><th class="p-1 text-center">Tình trạng / Quá hạn</th></tr></thead>
+                <tbody>${pdfPayStats.submittedList.length ? (`<tr class="bg-rose-50 font-extrabold border-b-2 border-rose-300"><td class="p-1 text-rose-900" colspan="3">Σ TỔNG CÔNG NỢ CHƯA TT (${pdfPayStats.submittedList.length} đợt)</td><td class="p-1 text-right text-rose-700">${fmtTy(pdfSubListSum)}</td><td class="p-1 text-center">—</td></tr>` + pdfPayStats.submittedList.map(x => `<tr class="border-b border-slate-200 ${x.noInvoice ? 'bg-amber-50/40' : ''}"><td class="p-1"><div class="font-semibold text-slate-900">${esc(x.code)}${x.name ? ` — ${esc(x.name)}` : ''}</div><div class="text-[8.5px] text-slate-600">${esc(x.label)}</div></td><td class="p-1">${esc(x.contractor)}</td><td class="p-1 text-center ${x.noInvoice ? 'text-amber-700 italic font-semibold' : ''}">${x.noInvoice ? 'Chưa xuất hóa đơn' : fmtDateVN(x.invDate)}</td><td class="p-1 text-right font-bold ${x.noInvoice ? 'text-amber-800' : 'text-rose-700'}">${fmtTy(x.amount)}</td><td class="p-1 text-center">${x.noInvoice ? '<span class="text-amber-800 font-semibold">Chưa xuất hóa đơn</span>' : (x.over > 0 ? `<span class="text-rose-700 font-bold">Quá hạn ${x.over}n</span>` : `Chờ ${x.waitDays}/${x.term}n`)}</td></tr>`).join('')) : '<tr><td colspan="5" class="p-1.5 text-center text-slate-400">Không có công nợ đang trình</td></tr>'}</tbody>
               </table>
               <div class="text-[11px] font-bold text-blue-900 uppercase mb-1">3. Chi tiết Đợt Thanh toán, Ngày XHĐ &amp; Ngày TT (${esc(rptFiscalLbl)})</div>
               <table class="w-full text-[9.2px] border-collapse border border-slate-300">
