@@ -218,11 +218,23 @@
         </button>
       </div>
 
-      <!-- Project Selector -->
-      <div class="p-4 border-b border-slate-800">
-        <label for="project-select" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Dự án đang theo dõi</label>
-        <select id="project-select" class="w-full bg-slate-800 border border-slate-700 text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
-        <button id="btn-new-project" type="button" class="mt-2.5 w-full flex items-center justify-center gap-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-brand-100 border border-slate-700 rounded-lg py-2 transition">
+      <!-- Project Selector / Contextual Project Header -->
+      <div class="p-4 border-b border-slate-800 space-y-2.5">
+        <div id="sidebar-project-banner" class="hidden space-y-2">
+          <button id="btn-exit-project-mode" type="button" class="w-full flex items-center gap-2 text-xs font-semibold text-sky-300 hover:text-white bg-slate-800/90 hover:bg-brand-600/80 border border-slate-700/80 rounded-lg px-2.5 py-1.5 transition">
+            <span>←</span>
+            <span>Tất cả dự án</span>
+          </button>
+          <div class="px-0.5">
+            <div id="sidebar-proj-name" class="text-sm font-bold text-white leading-snug line-clamp-2">Dự án</div>
+            <div id="sidebar-proj-sub" class="text-[11px] text-slate-400 mt-0.5 truncate">—</div>
+          </div>
+        </div>
+        <div>
+          <label id="sidebar-company-label" for="project-select" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Dự án đang theo dõi</label>
+          <select id="project-select" class="w-full bg-slate-800 border border-slate-700 text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+        </div>
+        <button id="btn-new-project" type="button" class="w-full flex items-center justify-center gap-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-brand-100 border border-slate-700 rounded-lg py-2 transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
           Tạo dự án mới
         </button>
@@ -230,46 +242,56 @@
 
       <!-- Navigation -->
       <nav class="flex-1 p-3 space-y-1 overflow-y-auto" aria-label="Điều hướng chính">
+        <button type="button" data-tab="company_overview" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left bg-brand-600 text-white">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+          <span>Tổng quan Công ty</span>
+        </button>
         <button type="button" data-tab="projects" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
           <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
           <span>Danh mục dự án</span>
         </button>
-        <button type="button" data-tab="overview" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left bg-brand-600 text-white">
+        <div id="nav-project-group-header" class="hidden pt-1 pb-0.5">
+          <div class="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Điều hành dự án</div>
+        </div>
+        <button type="button" data-tab="overview" class="nav-btn hidden w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
           <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
           <span>Tổng quan điều hành</span>
         </button>
-        <button type="button" data-tab="schedule" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+        <button type="button" data-tab="schedule" class="nav-btn hidden w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
           <span class="flex items-center gap-3">
             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
             <span>Tiến độ Nhà thầu &amp; Tổng</span>
           </span>
           <span id="badge-late" class="hidden text-[11px] font-semibold bg-rose-500 text-white px-1.5 py-0.5 rounded-full">0</span>
         </button>
-        <button type="button" data-tab="finance" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+        <button type="button" data-tab="finance" class="nav-btn hidden w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
           <span class="flex items-center gap-3">
             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             <span>Ngân sách &amp; Đợt TT</span>
           </span>
           <span id="badge-payments" class="hidden text-[11px] font-semibold bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded-full">0</span>
         </button>
-        <button type="button" data-tab="approvals" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+        <button type="button" data-tab="approvals" class="nav-btn hidden w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
           <span class="flex items-center gap-3">
             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             <span>Thay đổi &amp; Phát sinh (VO)</span>
           </span>
           <span id="badge-vo" class="hidden text-[11px] font-semibold bg-rose-500 text-white px-1.5 py-0.5 rounded-full">0</span>
         </button>
-        <button type="button" data-tab="risks" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+        <button type="button" data-tab="risks" class="nav-btn hidden w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
           <span class="flex items-center gap-3">
             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
             <span>Rủi ro &amp; Pháp lý</span>
           </span>
           <span id="badge-risks" class="hidden text-[11px] font-semibold bg-slate-700 text-slate-200 px-1.5 py-0.5 rounded-full">0</span>
         </button>
-        <button type="button" data-tab="weekly" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+        <button type="button" data-tab="weekly" class="nav-btn hidden w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
           <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
           <span>Báo cáo tuần &amp; Ảnh</span>
         </button>
+        <div id="nav-company-tracking-header" class="pt-3 mt-2 border-t border-slate-800">
+          <div class="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Theo dõi toàn Công ty</div>
+        </div>
         <button type="button" data-tab="mytasks" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
           <span class="flex items-center gap-3">
             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
@@ -360,15 +382,15 @@
         <button id="btn-reset-demo" type="button" class="w-full text-xs text-slate-400 hover:text-rose-300 py-1 px-3 rounded-lg transition text-center">
           Khôi phục dữ liệu mẫu
         </button>
-        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.9.43 • Admin Ẩn/Hiện Dự án &amp; Theo dõi Thanh toán Đợt (tự ẩn đợt đã TT xong)</div>
+        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.9.51 • Chỉ hiển thị khung thông tin dự án khi chọn vào dự án cụ thể</div>
       </div>
     </aside>
 
     <!-- Main Content -->
     <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
 
-      <!-- Active Project Header -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 mb-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <!-- Active Project Header (Chỉ hiển thị khi đã chọn vào 1 dự án cụ thể) -->
+      <div id="active-project-header" class="hidden bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 mb-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <div class="flex flex-wrap items-center gap-2 mb-1">
             <span id="hdr-code" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">DG-GĐ3</span>
@@ -403,6 +425,49 @@
           </button>
         </div>
       </div>
+
+      <!-- TAB -1: COMPANY EXECUTIVE OVERVIEW (Các ô dự án & Chỉ tiêu lưu ý) -->
+      <section id="tab-company_overview" class="tab-panel space-y-5">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">🏢 Tổng quan Công ty — KIMTIN GROUP</h2>
+              <span id="co-ov-count-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">0 dự án</span>
+              <span id="co-ov-user-pill" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-white"></span>
+              <button id="co-ov-notifs-btn" type="button" class="hidden allow-readonly text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">🔔 Thông báo (<span id="co-ov-notif-cnt">0</span>)</button>
+              <button id="co-ov-logout-btn" type="button" class="hidden allow-readonly text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">🚪 Đăng xuất</button>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Tổng hợp nhanh các chỉ tiêu lưu ý theo từng dự án • <strong>Bấm trực tiếp vào ô dự án</strong> để mở thanh điều hành &amp; chi tiết dự án đó.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="co-ov-btn-quick-rpt" type="button" class="allow-readonly px-3 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">⚡ Báo cáo nhanh</button>
+            <button id="co-ov-btn-pdf-rpt" type="button" class="allow-readonly px-3 py-2 text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">📄 Báo cáo PDF</button>
+            <button id="co-ov-btn-dir" type="button" class="allow-readonly px-3 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition">📁 Bảng danh mục</button>
+            <button id="co-ov-btn-sync" type="button" class="allow-readonly px-3 py-2 text-xs font-semibold rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 transition">🔄 Đồng bộ</button>
+          </div>
+        </div>
+
+        <div id="co-ov-kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-1.5" id="co-ov-type-pills">
+              <button type="button" data-co-filter="all" class="allow-readonly px-3 py-1.5 text-xs font-semibold rounded-xl bg-brand-600 text-white transition">Tất cả dự án</button>
+              <button type="button" data-co-filter="attention" class="allow-readonly px-3 py-1.5 text-xs font-semibold rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">⚠️ Có lưu ý cần xử lý</button>
+              <button type="button" data-co-filter="new" class="allow-readonly px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">🏗️ Triển khai mới</button>
+              <button type="button" data-co-filter="maintenance" class="allow-readonly px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">🔧 Bảo trì</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="co-ov-search" type="text" placeholder="🔍 Tìm mã, tên dự án, địa điểm..." class="allow-readonly text-xs border border-slate-300 rounded-xl px-3 py-1.5 w-52 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              <select id="co-ov-fiscal" class="allow-readonly text-xs font-semibold border border-amber-300 rounded-xl px-3 py-1.5 bg-amber-50/70 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                <option value="all">📅 Tất cả các năm</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="company-project-cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+      </section>
 
       <!-- TAB 0: PROJECT DIRECTORY -->
       <section id="tab-projects" class="tab-panel hidden space-y-6">
@@ -469,7 +534,7 @@
       </section>
 
       <!-- TAB 1: OVERVIEW -->
-      <section id="tab-overview" class="tab-panel space-y-6">
+      <section id="tab-overview" class="tab-panel hidden space-y-6">
         <div class="bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2 min-w-0">
             <span class="text-sm font-bold text-slate-900">📊 Tổng quan Điều hành</span>
@@ -1394,9 +1459,6 @@
         <!-- Fiscal Year Breakdown Summary -->
         <div id="fin-fiscal-summary-bar" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"></div>
 
-        <!-- Year-End Contract Carryover Rollover Tracker (HĐ năm cũ chưa TT hết -> chuyển sang năm sau theo dõi tồn đọng) -->
-        <div id="fin-carryover-panel" class="bg-white border border-amber-200 rounded-2xl p-5 shadow-sm"></div>
-
         <!-- Detailed Payment Rounds Tracker (Đợt thanh toán, Ngày hóa đơn, Ngày thanh toán) -->
         <div id="payment-rounds-section" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
@@ -1496,6 +1558,9 @@
           </div>
           <div id="payment-list" class="space-y-3"></div>
         </div>
+
+        <!-- Year-End Contract Carryover Rollover Tracker (HĐ năm cũ chưa TT hết -> chuyển sang năm sau theo dõi tồn đọng) -->
+        <div id="fin-carryover-panel" class="bg-white border border-amber-200 rounded-2xl p-5 shadow-sm"></div>
       </section>
 
       <!-- TAB 4: VARIATION ORDERS & QA/QC -->
@@ -3193,7 +3258,8 @@
       let state = loadState();
       if (!Array.isArray(state.sharedProposals)) state.sharedProposals = [];
       if (!Array.isArray(state.sharedPayments)) state.sharedPayments = [];
-      let activeTab = 'overview';
+      let activeTab = 'company_overview';
+      window._inProjectMode = false;
       let scheduleViewMode = 'contractors'; // 'contractors' | 'master'
       let selectedContractor = '';
       let charts = {};
@@ -3861,16 +3927,68 @@
       document.getElementById('close-sidebar-btn').addEventListener('click', () => toggleSidebar(false));
       sidebarOverlay.addEventListener('click', () => toggleSidebar(false));
 
+      const PROJECT_DETAIL_TABS = new Set(['overview', 'schedule', 'finance', 'approvals', 'risks', 'weekly']);
+      const COMPANY_LEVEL_TABS = new Set(['company_overview', 'projects', 'mytasks', 'docs', 'paytracker', 'warranty', 'tmdt', 'dongia', 'shared_proposals', 'shared_payments']);
+      const HIDE_PROJECT_HEADER_TABS = new Set(['company_overview', 'projects', 'mytasks', 'docs', 'paytracker', 'warranty', 'tmdt', 'dongia', 'shared_proposals', 'shared_payments']);
+
+      function enterProjectMode(projId, targetTab) {
+        const allowed = typeof getAllowedProjects === 'function' ? getAllowedProjects() : (state.projects || []).filter(p => !p.hidden);
+        const found = allowed.find(p => String(p.id) === String(projId)) || allowed[0];
+        if (!found) return false;
+        state.viewAllProjects = false;
+        state.activeProjectId = found.id;
+        window._inProjectMode = true;
+        resetProjectViewFilters();
+        saveLocalViewState();
+        const desired = (targetTab && PROJECT_DETAIL_TABS.has(targetTab)) ? targetTab : 'overview';
+        const pickTab = (typeof canViewModule === 'function' && canViewModule(desired) && isModuleEnabledForProject(found, desired))
+          ? desired
+          : ([...PROJECT_DETAIL_TABS].find(k => (typeof canViewModule !== 'function' || canViewModule(k)) && isModuleEnabledForProject(found, k)) || 'overview');
+        renderAll();
+        switchTab(pickTab);
+        return true;
+      }
+
+      function exitProjectMode(targetTab) {
+        window._inProjectMode = false;
+        state.viewAllProjects = true;
+        resetProjectViewFilters();
+        saveLocalViewState();
+        const desired = (targetTab && COMPANY_LEVEL_TABS.has(targetTab)) ? targetTab : 'company_overview';
+        renderAll();
+        switchTab(desired);
+        return true;
+      }
+
       function switchTab(tabId) {
+        if (PROJECT_DETAIL_TABS.has(tabId)) {
+          window._inProjectMode = true;
+          state.viewAllProjects = false;
+        } else if (COMPANY_LEVEL_TABS.has(tabId)) {
+          window._inProjectMode = false;
+        }
         if (typeof canViewModule === 'function' && typeof getActiveProject === 'function') {
           const ap = getActiveProject();
-          if (!canViewModule(tabId) || !isModuleEnabledForProject(ap, tabId)) {
+          const canAccess = tabId === 'company_overview'
+            ? (canViewModule('projects') || canViewModule('overview') || canViewModule('finance') || canViewModule('schedule'))
+            : (canViewModule(tabId) && isModuleEnabledForProject(ap, tabId));
+          if (!canAccess) {
             const fallback = (typeof PERM_MODULES !== 'undefined' ? PERM_MODULES : []).find(m => canViewModule(m.key) && isModuleEnabledForProject(ap, m.key));
-            if (fallback && fallback.key !== tabId) tabId = fallback.key;
-            else return;
+            if (fallback && fallback.key !== tabId) {
+              tabId = fallback.key;
+              if (PROJECT_DETAIL_TABS.has(tabId)) { window._inProjectMode = true; state.viewAllProjects = false; }
+              else if (COMPANY_LEVEL_TABS.has(tabId)) { window._inProjectMode = false; }
+            } else return;
           }
         }
         activeTab = tabId;
+        const projHdrEl = document.getElementById('active-project-header');
+        if (projHdrEl) {
+          const hideProjHdr = !PROJECT_DETAIL_TABS.has(tabId) || HIDE_PROJECT_HEADER_TABS.has(tabId);
+          projHdrEl.classList.toggle('hidden', hideProjHdr);
+          projHdrEl.style.display = hideProjHdr ? 'none' : '';
+        }
+        if (typeof applyUserPermissions === 'function') applyUserPermissions();
         document.querySelectorAll('.tab-panel').forEach(p => { p.classList.add('hidden'); p.style.display = 'none'; });
         const target = document.getElementById(`tab-${tabId}`);
         if (target) { target.classList.remove('hidden'); target.style.display = ''; }
@@ -4103,10 +4221,20 @@
 
         const _allowedP = getAllowedProjects();
         const _pSelEl = document.getElementById('project-select');
+        const _inPM = Boolean(window._inProjectMode);
         if (_pSelEl) {
-          _pSelEl.innerHTML = (_allowedP.length ? `<option value="__ALL__" ${state.viewAllProjects ? 'selected' : ''}>🌐 Tất cả dự án (${_allowedP.length} dự án)</option>` : '')
-            + _allowedP.map(p => `<option value="${esc(p.id)}" ${(!state.viewAllProjects && p.id === activeProj.id) ? 'selected' : ''}>${esc(p.code)} — ${esc(p.name)}</option>`).join('');
-          _pSelEl.value = state.viewAllProjects ? '__ALL__' : activeProj.id;
+          _pSelEl.innerHTML = (_allowedP.length ? `<option value="__ALL__" ${(!_inPM || state.viewAllProjects) ? 'selected' : ''}>${_inPM ? '← Về Tổng quan Công ty (Tất cả DA)' : `🌐 Chọn dự án mở chi tiết (${_allowedP.length} DA)...`}</option>` : '')
+            + _allowedP.map(p => `<option value="${esc(p.id)}" ${(_inPM && !state.viewAllProjects && activeProj && p.id === activeProj.id) ? 'selected' : ''}>${esc(p.code)} — ${esc(p.name)}</option>`).join('');
+          _pSelEl.value = (!_inPM || state.viewAllProjects || !activeProj) ? '__ALL__' : activeProj.id;
+        }
+        const _spNameEl = document.getElementById('sidebar-proj-name');
+        const _spSubEl = document.getElementById('sidebar-proj-sub');
+        if (_spNameEl && activeProj) {
+          _spNameEl.textContent = activeProj.name || activeProj.code || 'Dự án';
+        }
+        if (_spSubEl && activeProj) {
+          const _sbTmdt = getProjectTmdtCompare(activeProj).deploy;
+          _spSubEl.textContent = `${activeProj.code} · NS ${fmtTy(_sbTmdt)}`;
         }
         document.getElementById('hdr-code').textContent = proj.code;
         document.getElementById('hdr-status').textContent = state.viewAllProjects ? 'Tổng hợp tất cả DA' : (proj.projectType === 'maintenance' ? '🔧 Bảo trì • ' + proj.status : proj.status);
@@ -4204,6 +4332,7 @@
         const roleEl = document.getElementById('hdr-role');
         if (roleEl) roleEl.textContent = 'Vai trò: ' + (roleLabels[state.role || 'admin'] || 'Chủ đầu tư');
 
+        try { if (typeof renderCompanyOverviewTab === 'function') renderCompanyOverviewTab(atMs); } catch (e) { console.error(e); }
         try { renderProjectsTab(atMs); } catch (e) { console.error(e); }
         try { renderAlerts(ovProj, ovContracted, leaves, atMs); } catch (e) { console.error(e); }
         try { renderOverviewApprovals(ovProj); } catch (e) { console.error(e); }
@@ -4263,6 +4392,238 @@
         });
       }
       window.addEventListener('resize', () => setTimeout(attachTopScrollbars, 80));
+
+      window._coOvFilter = 'all';
+      window._coOvFiscal = 'all';
+
+      function buildCompanyProjectCardMetrics(rawP, fiscalFilter, atMs, refDateStr) {
+        const p = (fiscalFilter && fiscalFilter !== 'all') ? projectSliceForFiscal(rawP, fiscalFilter) : rawP;
+        const cm = (p.contracts || []).map(calcContract);
+        const contracted = cm.reduce((s, c) => s + c.base, 0);
+        const paid = cm.reduce((s, c) => s + c.paid, 0);
+        const paidPct = contracted > 0 ? Math.min(100, Math.round((paid / contracted) * 100)) : 0;
+        const pCmp = getProjectTmdtCompare(p);
+        const tmdtCompany = pCmp.company;
+        const tmdtDeploy = pCmp.deploy;
+        const effBudget = tmdtDeploy || tmdtCompany || 0;
+        const subDebtObj = typeof calcProjectSubmittedDebt === 'function' ? calcProjectSubmittedDebt(p) : { total: 0, count: 0 };
+        const submittedAmt = Number(typeof subDebtObj === 'object' ? subDebtObj.total : subDebtObj) || 0;
+        const submittedCnt = Number(typeof subDebtObj === 'object' ? subDebtObj.count : 0) || 0;
+
+        // Overdue payment rounds count & amount
+        let overduePayCnt = 0, overduePayAmt = 0;
+        (p.contracts || []).forEach(c => {
+          const term = Number(c.payTermDays) > 0 ? Number(c.payTermDays) : 15;
+          if ((Number(c.adv) || 0) > 0 && c.advInvDate && !c.advDate) {
+            const d = calcPayDelay(c.advInvDate, '', term, atMs);
+            if (d.pendingOver > 0) { overduePayCnt++; overduePayAmt += Number(c.adv) || 0; }
+          }
+          (c.rounds || []).forEach(r => {
+            const rm = getRoundPaidAndSubmitted(r);
+            if (!rm.isFullyPaid && r.invDate) {
+              const d = calcPayDelay(r.invDate, '', term, atMs);
+              if (d.pendingOver > 0) { overduePayCnt++; overduePayAmt += rm.remaining; }
+            }
+          });
+        });
+
+        // Budget overrun check
+        const budgetRef = tmdtCompany > 0 ? tmdtCompany : tmdtDeploy;
+        const overBudgetVal = budgetRef > 0 ? Math.max(tmdtDeploy - budgetRef, contracted - budgetRef) : 0;
+        const overBudget = overBudgetVal > 1;
+        const overBudgetPct = (overBudget && budgetRef > 0) ? ((overBudgetVal / budgetRef) * 100) : 0;
+
+        // Schedule & WBS progress
+        const leaves = getLeafTasks(p.tasks || []);
+        const ag = aggTasks(leaves, atMs);
+        const delayedTasksCnt = leaves.filter(t => getTaskStatus({ p: calcPlannedPct(t, atMs), a: Number(t.progress) || 0, ps: iso(t.ps) }, atMs) === 'Trễ').length;
+        const spi = ag.p > 0 ? (ag.a / ag.p) : (ag.a > 0 ? 1 : 0);
+
+        // Pending VOs, Open Risks, Expiring Warranties
+        const pendingVoCnt = (p.vos || []).filter(v => v.status === 'Chờ duyệt').length;
+        const openRisksCnt = (p.risks || []).filter(r => r.status === 'Đang xử lý').length;
+        let expiringWarrantyCnt = 0;
+        if (typeof calcContractWarranty === 'function') {
+          (rawP.contracts || []).forEach(c => {
+            const wr = calcContractWarranty(c, rawP, refDateStr);
+            if (wr && wr.statusKey === 'expiring') expiringWarrantyCnt++;
+          });
+        }
+
+        // Build concise attention badges ("Chỉ tiêu lưu ý")
+        const attentionFlags = [];
+        if (overBudget) attentionFlags.push({ tone: 'rose', text: `⚠ Vượt NS +${overBudgetPct.toFixed(1)}%` });
+        if (overduePayCnt > 0) attentionFlags.push({ tone: 'rose', text: `🔥 ${overduePayCnt} đợt quá hạn TT (${fmtTy(overduePayAmt)})` });
+        if (delayedTasksCnt > 0) attentionFlags.push({ tone: 'rose', text: `🚨 ${delayedTasksCnt} HM trễ tiến độ` });
+        if (submittedAmt > 0) attentionFlags.push({ tone: 'amber', text: `⏳ Đang trình ${fmtTy(submittedAmt)} (${submittedCnt} đợt)` });
+        if (pendingVoCnt > 0) attentionFlags.push({ tone: 'amber', text: `📝 ${pendingVoCnt} VO chờ duyệt` });
+        if (openRisksCnt > 0) attentionFlags.push({ tone: 'amber', text: `⚡ ${openRisksCnt} rủi ro đang mở` });
+        if (expiringWarrantyCnt > 0) attentionFlags.push({ tone: 'indigo', text: `🛡️ ${expiringWarrantyCnt} HĐ sắp hết BH` });
+
+        const hasYearActivity = (fiscalFilter === 'all') || tmdtDeploy > 0 || tmdtCompany > 0 || contracted > 0;
+        return {
+          proj: rawP, p, contracted, paid, paidPct, tmdtCompany, tmdtDeploy, effBudget,
+          submittedAmt, submittedCnt, overduePayCnt, overduePayAmt,
+          overBudget, overBudgetPct, planPct: ag.p, actPct: ag.a, spi,
+          hasTasks: leaves.length > 0, delayedTasksCnt,
+          pendingVoCnt, openRisksCnt, expiringWarrantyCnt,
+          attentionFlags, hasAttention: attentionFlags.length > 0, hasYearActivity
+        };
+      }
+
+      function renderCompanyOverviewTab(atMs) {
+        const cardsEl = document.getElementById('company-project-cards');
+        const kpiEl = document.getElementById('co-ov-kpis');
+        if (!cardsEl || !kpiEl) return;
+        const allowed = getAllowedProjects();
+        const refDate = state.reportDate || new Date().toISOString().slice(0, 10);
+        const fiscalSel = document.getElementById('co-ov-fiscal');
+        const fKey = window._coOvFiscal || 'all';
+        if (fiscalSel) {
+          fiscalSel.innerHTML = buildFiscalFilterOptions(allowed, fKey);
+          fiscalSel.value = fKey;
+        }
+        const fLbl = getFiscalFilterLabel(fKey);
+        const q = String((document.getElementById('co-ov-search') || {}).value || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const typeF = window._coOvFilter || 'all';
+
+        const allMetrics = allowed.map(p => buildCompanyProjectCardMetrics(p, fKey, atMs, refDate)).filter(m => m.hasYearActivity);
+        const cntAll = allMetrics.length;
+        const cntAtt = allMetrics.filter(m => m.hasAttention).length;
+        const cntNew = allMetrics.filter(m => m.proj.projectType !== 'maintenance').length;
+        const cntMaint = allMetrics.filter(m => m.proj.projectType === 'maintenance').length;
+
+        const pillCntEl = document.getElementById('co-ov-count-pill');
+        if (pillCntEl) pillCntEl.textContent = `${cntAll} dự án đang theo dõi${fKey !== 'all' ? ' • ' + fLbl : ''}`;
+        const curU = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+        const coUserEl = document.getElementById('co-ov-user-pill');
+        if (coUserEl) {
+          coUserEl.classList.toggle('hidden', !curU);
+          if (curU) coUserEl.textContent = `👤 ${curU.fullName || curU.username}`;
+        }
+        const coNotifBtn = document.getElementById('co-ov-notifs-btn');
+        if (coNotifBtn) {
+          const adm = typeof isAdminUser === 'function' && isAdminUser();
+          coNotifBtn.classList.toggle('hidden', !adm);
+          const cntEl = document.getElementById('co-ov-notif-cnt');
+          if (cntEl) cntEl.textContent = String((state.adminNotifications || []).filter(n => !n.read).length);
+        }
+        const coLogBtn = document.getElementById('co-ov-logout-btn');
+        if (coLogBtn) coLogBtn.classList.toggle('hidden', !(state.authEnabled && curU));
+
+        // Update filter pills active state & counts
+        document.querySelectorAll('#co-ov-type-pills [data-co-filter]').forEach(btn => {
+          const k = btn.dataset.coFilter;
+          const active = k === typeF;
+          if (k === 'all') btn.textContent = `Tất cả (${cntAll})`;
+          else if (k === 'attention') btn.textContent = `⚠️ Có lưu ý (${cntAtt})`;
+          else if (k === 'new') btn.textContent = `🏗️ Triển khai (${cntNew})`;
+          else if (k === 'maintenance') btn.textContent = `🔧 Bảo trì (${cntMaint})`;
+          btn.className = `allow-readonly px-3 py-1.5 text-xs font-semibold rounded-xl transition ${active
+            ? (k === 'attention' ? 'bg-rose-600 text-white shadow-sm' : 'bg-brand-600 text-white shadow-sm')
+            : (k === 'attention' ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200' : 'bg-slate-100 hover:bg-slate-200 text-slate-700')}`;
+        });
+
+        // Company KPI summary across all active projects in selected year
+        const sumBud = allMetrics.reduce((s, m) => s + m.effBudget, 0);
+        const sumCtr = allMetrics.reduce((s, m) => s + m.contracted, 0);
+        const sumPaid = allMetrics.reduce((s, m) => s + m.paid, 0);
+        const sumSub = allMetrics.reduce((s, m) => s + m.submittedAmt, 0);
+        const totOverBudProjs = allMetrics.filter(m => m.overBudget).length;
+        const totOverPayCnt = allMetrics.reduce((s, m) => s + m.overduePayCnt, 0);
+        const totLateProjs = allMetrics.filter(m => m.delayedTasksCnt > 0).length;
+        const avgPaidPct = sumCtr > 0 ? Math.round((sumPaid / sumCtr) * 100) : 0;
+
+        kpiEl.innerHTML = `
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm border-l-4 border-l-brand-600">
+            <div class="text-xs text-slate-500">Tổng dự án đang theo dõi</div>
+            <div class="text-xl font-extrabold text-slate-900 mt-1">${cntAll} dự án</div>
+            <div class="text-[11px] text-slate-500 mt-1">🏗️ Triển khai: <strong>${cntNew}</strong> • 🔧 Bảo trì: <strong>${cntMaint}</strong></div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm border-l-4 border-l-indigo-500">
+            <div class="text-xs text-slate-500">Tổng Ngân sách / Đã ký HĐ</div>
+            <div class="text-lg font-extrabold text-indigo-700 mt-1">${fmtTy(sumBud)}</div>
+            <div class="text-[11px] text-slate-600 mt-1">Đã ký HĐ: <strong>${fmtTy(sumCtr)}</strong></div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm border-l-4 border-l-emerald-500">
+            <div class="text-xs text-slate-500">Đã giải ngân / Đang trình</div>
+            <div class="text-lg font-extrabold text-emerald-700 mt-1">${fmtTy(sumPaid)} <span class="text-xs font-semibold text-emerald-600">(${avgPaidPct}%)</span></div>
+            <div class="text-[11px] ${sumSub > 0 ? 'text-amber-700 font-semibold' : 'text-slate-500'} mt-1">Đang trình TT: ${fmtTy(sumSub)}</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm border-l-4 ${cntAtt > 0 ? 'border-l-rose-500' : 'border-l-emerald-500'}">
+            <div class="text-xs text-slate-500">Chỉ tiêu cần lưu ý toàn Cty</div>
+            <div class="text-xl font-extrabold ${cntAtt > 0 ? 'text-rose-700' : 'text-emerald-700'} mt-1">${cntAtt} <span class="text-xs font-semibold text-slate-500">dự án có lưu ý</span></div>
+            <div class="text-[11px] text-slate-600 mt-1">Vượt NS: <strong>${totOverBudProjs}</strong> • Quá hạn TT: <strong>${totOverPayCnt}</strong> • Trễ: <strong>${totLateProjs}</strong></div>
+          </div>
+        `;
+
+        const visibleCards = allMetrics.filter(m => {
+          if (typeF === 'attention' && !m.hasAttention) return false;
+          if (typeF === 'new' && m.proj.projectType === 'maintenance') return false;
+          if (typeF === 'maintenance' && m.proj.projectType !== 'maintenance') return false;
+          if (q) {
+            const hay = `${m.proj.code} ${m.proj.name} ${m.proj.owner} ${m.proj.location}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const toneCls = {
+          rose: 'bg-rose-50 text-rose-700 border-rose-200',
+          amber: 'bg-amber-50 text-amber-800 border-amber-200',
+          indigo: 'bg-indigo-50 text-indigo-700 border-indigo-200'
+        };
+
+        cardsEl.innerHTML = visibleCards.length ? visibleCards.map(m => {
+          const p = m.proj;
+          const isMaint = p.projectType === 'maintenance';
+          const borderAccent = m.overBudget || m.overduePayCnt > 0 || m.delayedTasksCnt > 0
+            ? 'border-rose-200 hover:border-rose-400'
+            : (m.hasAttention ? 'border-amber-200 hover:border-amber-400' : 'border-slate-200 hover:border-brand-400');
+          return `
+            <div data-open-project="${esc(p.id)}" role="button" tabindex="0" class="group cursor-pointer bg-white border ${borderAccent} rounded-2xl p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3">
+              <div class="space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-slate-900 text-white">${esc(p.code)}</span>
+                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md border ${isMaint ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-sky-50 text-sky-700 border-sky-200'}">${isMaint ? '🔧 Bảo trì' : '🏗️ Triển khai'}</span>
+                  </div>
+                  ${statusBadge(p.status)}
+                </div>
+                <div>
+                  <h3 class="font-bold text-slate-900 text-sm sm:text-[15px] group-hover:text-brand-700 transition leading-snug">${esc(p.name)}</h3>
+                  <p class="text-[11px] text-slate-500 truncate mt-0.5">${esc(p.owner || 'KIMTIN GROUP')}${p.location ? ' • ' + esc(p.location) : ''}</p>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                  <div class="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-[10px] text-slate-500">Ngân sách / HĐ</div>
+                    <div class="text-xs font-extrabold text-slate-900 mt-0.5">${fmtTy(m.effBudget)}</div>
+                    <div class="text-[10.5px] ${m.overBudget ? 'text-rose-700 font-bold' : 'text-indigo-600'}">HĐ: ${fmtTy(m.contracted)}</div>
+                  </div>
+                  <div class="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="text-[10px] text-slate-500 flex items-center justify-between"><span>Giải ngân</span><strong class="text-emerald-700">${m.paidPct}%</strong></div>
+                    <div class="text-xs font-extrabold text-emerald-700 mt-0.5">${fmtTy(m.paid)}</div>
+                    <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1"><div class="h-full bg-emerald-500" style="width:${m.paidPct}%"></div></div>
+                  </div>
+                </div>
+                ${m.hasTasks ? `
+                  <div class="flex items-center justify-between text-[11px] px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-100">
+                    <span class="text-slate-600">Tiến độ: <strong class="text-brand-700">TT ${m.actPct.toFixed(1)}%</strong> / KH ${m.planPct.toFixed(1)}%</span>
+                    <span class="font-bold px-1.5 py-0.5 rounded text-[10px] ${m.spi >= 0.98 ? 'bg-emerald-100 text-emerald-800' : (m.spi >= 0.85 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800')}">SPI ${m.spi.toFixed(2)}</span>
+                  </div>` : ''}
+                <div class="flex flex-wrap gap-1.5 pt-0.5">
+                  ${m.attentionFlags.length
+                    ? m.attentionFlags.slice(0, 4).map(f => `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold border ${toneCls[f.tone] || toneCls.amber}">${esc(f.text)}</span>`).join('')
+                    : '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">✅ Không có lưu ý bất thường</span>'}
+                </div>
+              </div>
+              <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                <span class="text-slate-400">${(m.p.contracts || []).length} hợp đồng</span>
+                <span class="font-bold text-brand-600 group-hover:translate-x-0.5 transition-transform">Mở chi tiết dự án →</span>
+              </div>
+            </div>`;
+        }).join('') : `<div class="col-span-full py-10 text-center text-sm text-slate-400">Không có dự án nào phù hợp bộ lọc.</div>`;
+      }
 
       function renderProjectsTab(atMs) {
         const adminCanManage = typeof isAdminUser === 'function' ? isAdminUser() : false;
@@ -5629,7 +5990,7 @@
               const over = Math.max(0, waitDays - term);
               if (over > 0) { overPendingCnt++; if (over > maxOverPending) maxOverPending = over; }
               submittedList.push({
-                code: c.code, contractor: c.contractor, label: it.label, invDate: it.invDate,
+                code: c.code, name: c.name || '', contractor: c.contractor, label: it.label, invDate: it.invDate,
                 amount: it.amount, term, waitDays, over
               });
             }
@@ -8698,16 +9059,17 @@
             const roundSummaryRows = [];
             let sumPdfRdAmt = 0;
             proj.contracts.forEach(c => {
+              const cDispHtml = `<div class="font-semibold text-slate-900">${esc(c.code)}${c.name ? ` — ${esc(c.name)}` : ''}</div>${c.contractor ? `<div class="text-[8px] text-slate-500">${esc(c.contractor)}</div>` : ''}`;
               if (((Number(c.adv) || 0) > 0 || c.advDate || c.advInvDate) && matchesFiscalFilter(c, proj, rptFiscalFilter, true)) {
                 const fmAdv = getFiscalMeta(c, proj, true);
                 sumPdfRdAmt += (Number(c.adv) || 0);
-                roundSummaryRows.push(`<tr class="border-b border-slate-200 bg-blue-50/30"><td class="p-1.5 font-semibold">${esc(c.code)}</td><td class="p-1.5">Tạm ứng hợp đồng</td><td class="p-1.5 text-center font-semibold">${esc(fmAdv.label)}</td><td class="p-1.5 text-right">${fmtTy(c.adv)}</td><td class="p-1.5 text-center">${fmtDateVN(c.advInvDate)}</td><td class="p-1.5 text-center">${fmtDateVN(c.advDate)}</td><td class="p-1.5 text-center">${esc(getRoundStatus({ invDate: c.advInvDate, payDate: c.advDate }))}</td></tr>`);
+                roundSummaryRows.push(`<tr class="border-b border-slate-200 bg-blue-50/30"><td class="p-1.5">${cDispHtml}</td><td class="p-1.5">Tạm ứng hợp đồng</td><td class="p-1.5 text-center font-semibold">${esc(fmAdv.label)}</td><td class="p-1.5 text-right">${fmtTy(c.adv)}</td><td class="p-1.5 text-center">${fmtDateVN(c.advInvDate)}</td><td class="p-1.5 text-center">${fmtDateVN(c.advDate)}</td><td class="p-1.5 text-center">${esc(getRoundStatus({ invDate: c.advInvDate, payDate: c.advDate }))}</td></tr>`);
               }
               (c.rounds || []).forEach(r => {
                 if (!matchesFiscalFilter(r, proj, rptFiscalFilter, false)) return;
                 const fmR = getFiscalMeta(r, proj, false);
                 sumPdfRdAmt += (Number(r.amount) || 0);
-                roundSummaryRows.push(`<tr class="border-b border-slate-200"><td class="p-1.5 font-semibold">${esc(c.code)}</td><td class="p-1.5">${esc(r.label)}</td><td class="p-1.5 text-center font-semibold">${esc(fmR.label)}</td><td class="p-1.5 text-right">${fmtTy(r.amount)}</td><td class="p-1.5 text-center">${fmtDateVN(r.invDate)}</td><td class="p-1.5 text-center">${fmtDateVN(r.payDate)}</td><td class="p-1.5 text-center">${esc(getRoundStatus(r))}</td></tr>`);
+                roundSummaryRows.push(`<tr class="border-b border-slate-200"><td class="p-1.5">${cDispHtml}</td><td class="p-1.5">${esc(r.label)}</td><td class="p-1.5 text-center font-semibold">${esc(fmR.label)}</td><td class="p-1.5 text-right">${fmtTy(r.amount)}</td><td class="p-1.5 text-center">${fmtDateVN(r.invDate)}</td><td class="p-1.5 text-center">${fmtDateVN(r.payDate)}</td><td class="p-1.5 text-center">${esc(getRoundStatus(r))}</td></tr>`);
               });
             });
             const pdfCurC = proj.contracts.filter(c => !isPriorCarryoverContract(c));
@@ -8727,17 +9089,17 @@
               ${fiscalStripHtml}
               <div class="text-[11px] font-bold text-blue-900 uppercase mb-1">1. Tổng hợp Gói thầu &amp; Hợp đồng đã ký trong kỳ (${pdfCurC.length} HĐ${rptFiscalFilter !== 'all' ? ' • ' + esc(rptFiscalLbl) : ''})</div>
               <table class="w-full text-[9.5px] border-collapse border border-slate-300 mb-3">
-                <thead><tr class="bg-blue-900 text-white"><th class="p-1 text-left">Mã</th><th class="p-1 text-left">Nhà thầu</th><th class="p-1 text-center">Năm</th><th class="p-1 text-right">GT HĐ</th><th class="p-1 text-right">Đã TT</th><th class="p-1 text-right">Đang trình</th><th class="p-1 text-right">Còn lại</th><th class="p-1 text-center">Nhanh / Trễ TT</th></tr></thead>
-                <tbody>${pdfCurC.length ? (`<tr class="bg-amber-100/80 font-extrabold border-b-2 border-slate-500"><td class="p-1" colspan="3">Σ TỔNG CỘNG HĐ ĐÃ KÝ TRONG KỲ (${pdfCurC.length} HĐ)</td><td class="p-1 text-right">${fmtTy(sPdfCur.base)}</td><td class="p-1 text-right text-emerald-700">${fmtTy(sPdfCur.paid)}</td><td class="p-1 text-right text-rose-700">${fmtTy(sPdfCur.sub)}</td><td class="p-1 text-right">${fmtTy(sPdfCur.rem)}</td><td class="p-1 text-center">—</td></tr>` + pdfCurC.map(c => { const idx = proj.contracts.indexOf(c); const m = calcContract(c); const st = pdfPayStats.contractStats[idx] || {}; return `<tr class="border-b border-slate-200"><td class="p-1 font-semibold">${esc(c.code)}</td><td class="p-1">${esc(c.contractor)}</td><td class="p-1 text-center font-semibold text-indigo-800 whitespace-nowrap">${esc(getContractDisplayYear(c, proj))}</td><td class="p-1 text-right">${fmtTy(m.base)}</td><td class="p-1 text-right">${fmtTy(m.paid)}</td><td class="p-1 text-right font-semibold text-rose-700">${m.submitted > 0 ? fmtTy(m.submitted) : '—'}</td><td class="p-1 text-right">${fmtTy(m.rem)}</td><td class="p-1 text-center">${st.onTimeCnt || 0} đúng (${st.earlyDaysSum || 0}n) / <span class="${(st.lateCnt || 0) > 0 ? 'text-rose-700 font-bold' : ''}">${st.lateCnt || 0} trễ (${st.lateDaysSum || 0}n)</span></td></tr>`; }).join('')) : `<tr><td colspan="8" class="p-2 text-center text-slate-400">Không có hợp đồng đã ký trong ${esc(rptFiscalLbl)}</td></tr>`}</tbody>
+                <thead><tr class="bg-blue-900 text-white"><th class="p-1 text-left">Mã &amp; Tên Hợp đồng</th><th class="p-1 text-left">Nhà thầu</th><th class="p-1 text-center">Năm</th><th class="p-1 text-right">GT HĐ</th><th class="p-1 text-right">Đã TT</th><th class="p-1 text-right">Đang trình</th><th class="p-1 text-right">Còn lại</th><th class="p-1 text-center">Nhanh / Trễ TT</th></tr></thead>
+                <tbody>${pdfCurC.length ? (`<tr class="bg-amber-100/80 font-extrabold border-b-2 border-slate-500"><td class="p-1" colspan="3">Σ TỔNG CỘNG HĐ ĐÃ KÝ TRONG KỲ (${pdfCurC.length} HĐ)</td><td class="p-1 text-right">${fmtTy(sPdfCur.base)}</td><td class="p-1 text-right text-emerald-700">${fmtTy(sPdfCur.paid)}</td><td class="p-1 text-right text-rose-700">${fmtTy(sPdfCur.sub)}</td><td class="p-1 text-right">${fmtTy(sPdfCur.rem)}</td><td class="p-1 text-center">—</td></tr>` + pdfCurC.map(c => { const idx = proj.contracts.indexOf(c); const m = calcContract(c); const st = pdfPayStats.contractStats[idx] || {}; return `<tr class="border-b border-slate-200"><td class="p-1"><b>${esc(c.code)}</b>${c.name ? ` — ${esc(c.name)}` : ''}</td><td class="p-1">${esc(c.contractor)}</td><td class="p-1 text-center font-semibold text-indigo-800 whitespace-nowrap">${esc(getContractDisplayYear(c, proj))}</td><td class="p-1 text-right">${fmtTy(m.base)}</td><td class="p-1 text-right">${fmtTy(m.paid)}</td><td class="p-1 text-right font-semibold text-rose-700">${m.submitted > 0 ? fmtTy(m.submitted) : '—'}</td><td class="p-1 text-right">${fmtTy(m.rem)}</td><td class="p-1 text-center">${st.onTimeCnt || 0} đúng (${st.earlyDaysSum || 0}n) / <span class="${(st.lateCnt || 0) > 0 ? 'text-rose-700 font-bold' : ''}">${st.lateCnt || 0} trễ (${st.lateDaysSum || 0}n)</span></td></tr>`; }).join('')) : `<tr><td colspan="8" class="p-2 text-center text-slate-400">Không có hợp đồng đã ký trong ${esc(rptFiscalLbl)}</td></tr>`}</tbody>
               </table>
               <div class="text-[11px] font-bold text-blue-900 uppercase mb-1">2. Tổng hợp Công nợ Đang trình (Đã xuất HĐ chưa thanh toán)</div>
               <table class="w-full text-[9.5px] border-collapse border border-slate-300 mb-3">
-                <thead><tr class="bg-rose-800 text-white"><th class="p-1 text-left">Mã HĐ &amp; Đợt</th><th class="p-1 text-left">Nhà thầu</th><th class="p-1 text-center">Ngày XHĐ</th><th class="p-1 text-right">Giá trị (VNĐ)</th><th class="p-1 text-center">Quá hạn HĐ</th></tr></thead>
-                <tbody>${pdfPayStats.submittedList.length ? (`<tr class="bg-rose-50 font-extrabold border-b-2 border-rose-300"><td class="p-1 text-rose-900" colspan="3">Σ TỔNG CÔNG NỢ ĐANG TRÌNH (${pdfPayStats.submittedList.length} đợt)</td><td class="p-1 text-right text-rose-700">${fmtTy(pdfSubListSum)}</td><td class="p-1 text-center">—</td></tr>` + pdfPayStats.submittedList.map(x => `<tr class="border-b border-slate-200"><td class="p-1 font-semibold">${esc(x.code)} — ${esc(x.label)}</td><td class="p-1">${esc(x.contractor)}</td><td class="p-1 text-center">${fmtDateVN(x.invDate)}</td><td class="p-1 text-right font-bold text-rose-700">${fmtTy(x.amount)}</td><td class="p-1 text-center">${x.over > 0 ? `<span class="text-rose-700 font-bold">Quá hạn ${x.over}n</span>` : `Chờ ${x.waitDays}/${x.term}n`}</td></tr>`).join('')) : '<tr><td colspan="5" class="p-1.5 text-center text-slate-400">Không có công nợ đang trình</td></tr>'}</tbody>
+                <thead><tr class="bg-rose-800 text-white"><th class="p-1 text-left">Hợp đồng &amp; Đợt TT</th><th class="p-1 text-left">Nhà thầu</th><th class="p-1 text-center">Ngày XHĐ</th><th class="p-1 text-right">Giá trị (VNĐ)</th><th class="p-1 text-center">Quá hạn HĐ</th></tr></thead>
+                <tbody>${pdfPayStats.submittedList.length ? (`<tr class="bg-rose-50 font-extrabold border-b-2 border-rose-300"><td class="p-1 text-rose-900" colspan="3">Σ TỔNG CÔNG NỢ ĐANG TRÌNH (${pdfPayStats.submittedList.length} đợt)</td><td class="p-1 text-right text-rose-700">${fmtTy(pdfSubListSum)}</td><td class="p-1 text-center">—</td></tr>` + pdfPayStats.submittedList.map(x => `<tr class="border-b border-slate-200"><td class="p-1"><div class="font-semibold text-slate-900">${esc(x.code)}${x.name ? ` — ${esc(x.name)}` : ''}</div><div class="text-[8.5px] text-slate-600">${esc(x.label)}</div></td><td class="p-1">${esc(x.contractor)}</td><td class="p-1 text-center">${fmtDateVN(x.invDate)}</td><td class="p-1 text-right font-bold text-rose-700">${fmtTy(x.amount)}</td><td class="p-1 text-center">${x.over > 0 ? `<span class="text-rose-700 font-bold">Quá hạn ${x.over}n</span>` : `Chờ ${x.waitDays}/${x.term}n`}</td></tr>`).join('')) : '<tr><td colspan="5" class="p-1.5 text-center text-slate-400">Không có công nợ đang trình</td></tr>'}</tbody>
               </table>
               <div class="text-[11px] font-bold text-blue-900 uppercase mb-1">3. Chi tiết Đợt Thanh toán, Ngày XHĐ &amp; Ngày TT (${esc(rptFiscalLbl)})</div>
               <table class="w-full text-[9.2px] border-collapse border border-slate-300">
-                <thead><tr class="bg-blue-900 text-white"><th class="p-1 text-left">Mã HĐ</th><th class="p-1 text-left">Đợt thanh toán</th><th class="p-1 text-center">Năm</th><th class="p-1 text-right">Giá trị</th><th class="p-1 text-center">Ngày XHĐ</th><th class="p-1 text-center">Ngày TT</th><th class="p-1 text-center">Trạng thái</th></tr></thead>
+                <thead><tr class="bg-blue-900 text-white"><th class="p-1 text-left">Mã &amp; Tên Hợp đồng</th><th class="p-1 text-left">Đợt thanh toán</th><th class="p-1 text-center">Năm</th><th class="p-1 text-right">Giá trị</th><th class="p-1 text-center">Ngày XHĐ</th><th class="p-1 text-center">Ngày TT</th><th class="p-1 text-center">Trạng thái</th></tr></thead>
                 <tbody>${roundSummaryRows.length ? (`<tr class="bg-amber-100/80 font-extrabold border-b-2 border-slate-500"><td class="p-1" colspan="3">Σ TỔNG CỘNG (${roundSummaryRows.length} đợt)</td><td class="p-1 text-right">${fmtTy(sumPdfRdAmt)}</td><td class="p-1" colspan="3"></td></tr>` + roundSummaryRows.join('')) : `<tr><td colspan="7" class="p-1.5 text-center text-slate-400">Không có đợt thanh toán trong ${esc(rptFiscalLbl)}</td></tr>`}</tbody>
               </table>
               ${(() => {
@@ -8749,10 +9111,10 @@
                 return `<div class="mt-3">
                   <div class="text-[11px] font-bold text-amber-900 uppercase mb-1">4. Tổng hợp Công nợ Tồn đọng Hợp đồng chuyển tiếp (Năm ${tY - 1} → Năm ${tY} • ${coRpt.items.length} HĐ)</div>
                   <table class="w-full text-[9px] border-collapse border border-amber-300">
-                    <thead><tr class="bg-amber-800 text-white"><th class="p-1 text-left">Mã HĐ &amp; Nhà thầu</th><th class="p-1 text-right">Giá trị thực hiện kỳ trước</th><th class="p-1 text-right">Giá trị đã thanh toán kỳ trước</th><th class="p-1 text-right">Công nợ kỳ trước còn lại<br/><span class="font-normal text-amber-200">(Giá trị tồn đọng năm trước ${tY - 1})</span></th><th class="p-1 text-right">Đã TT tiếp (${tY})</th><th class="p-1 text-right">Còn lại</th></tr></thead>
+                    <thead><tr class="bg-amber-800 text-white"><th class="p-1 text-left">Mã, Tên HĐ &amp; Nhà thầu</th><th class="p-1 text-right">Giá trị thực hiện kỳ trước</th><th class="p-1 text-right">Giá trị đã thanh toán kỳ trước</th><th class="p-1 text-right">Công nợ kỳ trước còn lại<br/><span class="font-normal text-amber-200">(Giá trị tồn đọng năm trước ${tY - 1})</span></th><th class="p-1 text-right">Đã TT tiếp (${tY})</th><th class="p-1 text-right">Còn lại</th></tr></thead>
                     <tbody>
                       <tr class="bg-amber-100/85 font-extrabold border-b-2 border-amber-500"><td class="p-1">Σ TỔNG GIÁ TRỊ TỒN ĐỌNG NĂM TRƯỚC (${tY - 1}→${tY})</td><td class="p-1 text-right">${fmtTy(coRpt.sumTotalVal)}</td><td class="p-1 text-right">${fmtTy(coRpt.sumPaidPrior)}</td><td class="p-1 text-right text-amber-900">${fmtTy(coRpt.sumOpening)}</td><td class="p-1 text-right text-emerald-700">${fmtTy(coRpt.sumPaidTarget)}</td><td class="p-1 text-right text-rose-700">${fmtTy(coRpt.sumRemaining)}</td></tr>
-                      ${coRpt.items.map(it => `<tr class="border-b border-amber-200"><td class="p-1"><b>${esc(it.c.code)}</b> — ${esc(it.c.contractor)} (Ký ${it.originYear})</td><td class="p-1 text-right">${fmtTy(it.totalVal)}</td><td class="p-1 text-right">${fmtTy(it.paidThroughPrior)}</td><td class="p-1 text-right font-bold text-amber-900">${fmtTy(it.carryoverOpening)}</td><td class="p-1 text-right font-bold text-emerald-700">${fmtTy(it.paidInTarget)}</td><td class="p-1 text-right font-bold text-rose-700">${fmtTy(it.carryoverRemaining)}</td></tr>`).join('')}
+                      ${coRpt.items.map(it => `<tr class="border-b border-amber-200"><td class="p-1"><b>${esc(it.c.code)}</b>${it.c.name ? ` — ${esc(it.c.name)}` : ''} <span class="text-slate-500">(${esc(it.c.contractor)} • Ký ${it.originYear})</span></td><td class="p-1 text-right">${fmtTy(it.totalVal)}</td><td class="p-1 text-right">${fmtTy(it.paidThroughPrior)}</td><td class="p-1 text-right font-bold text-amber-900">${fmtTy(it.carryoverOpening)}</td><td class="p-1 text-right font-bold text-emerald-700">${fmtTy(it.paidInTarget)}</td><td class="p-1 text-right font-bold text-rose-700">${fmtTy(it.carryoverRemaining)}</td></tr>`).join('')}
                     </tbody>
                   </table>
                 </div>`;
@@ -9194,14 +9556,14 @@
           (proj.contracts || []).forEach(c => {
             if (((Number(c.adv) || 0) > 0 || c.advDate || c.advInvDate) && matchesFiscalFilter(c, proj, fiscalFilter, true)) {
               const fmAdv = getFiscalMeta(c, proj, true);
-              roundDetailRows.push({ code: c.code, contractor: c.contractor, label: 'Tạm ứng hợp đồng', fiscalLabel: fmAdv.label, fiscalKind: fmAdv.kind, amt: Number(c.adv) || 0, paid: c.advDate ? Number(c.adv) : 0, invDate: c.advInvDate || '', payDate: c.advDate || '', st: c.advDate ? 'Đã thanh toán' : (c.advInvDate ? 'Đang trình' : 'Chưa XHĐ') });
+              roundDetailRows.push({ code: c.code, name: c.name || '', contractor: c.contractor, label: 'Tạm ứng hợp đồng', fiscalLabel: fmAdv.label, fiscalKind: fmAdv.kind, amt: Number(c.adv) || 0, paid: c.advDate ? Number(c.adv) : 0, invDate: c.advInvDate || '', payDate: c.advDate || '', st: c.advDate ? 'Đã thanh toán' : (c.advInvDate ? 'Đang trình' : 'Chưa XHĐ') });
             }
             (c.rounds || []).forEach((r, idx) => {
               if (!matchesFiscalFilter(r, proj, fiscalFilter, false)) return;
               const fmR = getFiscalMeta(r, proj, false);
               const rm = getRoundPaidAndSubmitted(r);
               const lbl = /^đợt\s*\d+/i.test(String(r.label || '').trim()) ? r.label : `Đợt ${idx + 1} — ${r.label || ''}`;
-              roundDetailRows.push({ code: c.code, contractor: c.contractor, label: lbl + (rm.hasSplits ? ` (Chia ${r.splits.length} lần)` : ''), fiscalLabel: fmR.label, fiscalKind: fmR.kind, amt: rm.total, paid: rm.paid, invDate: r.invDate || '', payDate: rm.lastPayDate, st: getRoundStatus(r) });
+              roundDetailRows.push({ code: c.code, name: c.name || '', contractor: c.contractor, label: lbl + (rm.hasSplits ? ` (Chia ${r.splits.length} lần)` : ''), fiscalLabel: fmR.label, fiscalKind: fmR.kind, amt: rm.total, paid: rm.paid, invDate: r.invDate || '', payDate: rm.lastPayDate, st: getRoundStatus(r) });
             });
           });
 
@@ -9316,8 +9678,8 @@
               ${fbProj.buckets.map(b => `<span><strong>${esc(b.label)}</strong> (${b.count} đợt): Đã TT <strong style="color:#047857;">${fmtTy(b.paid)}</strong> • Đang trình <strong style="color:#be123c;">${fmtTy(b.submitted)}</strong></span>`).join('')}
             </div>` : ''}
             <table style="width:100%;border-collapse:collapse;font-size:8.6px;margin-bottom:10px;">
-              <thead><tr style="background:#334155;color:#fff;"><th style="padding:4px 5px;text-align:left;">HĐ &amp; Nhà thầu</th><th style="padding:4px 5px;text-align:left;">Đợt thanh toán</th><th style="padding:4px 5px;text-align:center;">Năm</th><th style="padding:4px 5px;text-align:right;">Giá trị đợt</th><th style="padding:4px 5px;text-align:right;">Đã chi</th><th style="padding:4px 5px;text-align:center;">Ngày XHĐ</th><th style="padding:4px 5px;text-align:center;">Ngày TT</th><th style="padding:4px 5px;text-align:center;">Trạng thái</th></tr></thead>
-              <tbody>${roundDetailRows.length ? (`<tr style="background:#fef08a;font-weight:800;border-bottom:2px solid #0f172a;"><td colspan="3" style="padding:4.5px 5px;">Σ TỔNG CỘNG CÁC ĐỢT (${roundDetailRows.length} đợt)</td><td style="padding:4.5px 5px;text-align:right;">${fmtTy(sumQrdAmt)}</td><td style="padding:4.5px 5px;text-align:right;color:#047857;">${fmtTy(sumQrdPaid)}</td><td colspan="3" style="padding:4.5px 5px;text-align:right;font-size:8px;color:#475569;">Chưa chi: ${fmtTy(Math.max(0, sumQrdAmt - sumQrdPaid))}</td></tr>` + roundDetailRows.map(r => `<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:3.5px 5px;"><strong>${esc(r.code)}</strong> — ${esc(r.contractor)}</td><td style="padding:3.5px 5px;">${esc(r.label)}</td><td style="padding:3.5px 5px;text-align:center;font-weight:700;color:#3730a3;">${esc(r.fiscalLabel)}</td><td style="padding:3.5px 5px;text-align:right;">${fmtTy(r.amt)}</td><td style="padding:3.5px 5px;text-align:right;font-weight:700;color:#047857;">${fmtTy(r.paid)}</td><td style="padding:3.5px 5px;text-align:center;">${fmtDateVN(r.invDate)}</td><td style="padding:3.5px 5px;text-align:center;">${fmtDateVN(r.payDate)}</td><td style="padding:3.5px 5px;text-align:center;font-weight:600;">${esc(r.st)}</td></tr>`).join('')) : `<tr><td colspan="8" style="padding:6px;text-align:center;color:#64748b;">Không có đợt thanh toán trong ${esc(fiscalLbl)}.</td></tr>`}</tbody>
+              <thead><tr style="background:#334155;color:#fff;"><th style="padding:4px 5px;text-align:left;">Mã, Tên HĐ &amp; Nhà thầu</th><th style="padding:4px 5px;text-align:left;">Đợt thanh toán</th><th style="padding:4px 5px;text-align:center;">Năm</th><th style="padding:4px 5px;text-align:right;">Giá trị đợt</th><th style="padding:4px 5px;text-align:right;">Đã chi</th><th style="padding:4px 5px;text-align:center;">Ngày XHĐ</th><th style="padding:4px 5px;text-align:center;">Ngày TT</th><th style="padding:4px 5px;text-align:center;">Trạng thái</th></tr></thead>
+              <tbody>${roundDetailRows.length ? (`<tr style="background:#fef08a;font-weight:800;border-bottom:2px solid #0f172a;"><td colspan="3" style="padding:4.5px 5px;">Σ TỔNG CỘNG CÁC ĐỢT (${roundDetailRows.length} đợt)</td><td style="padding:4.5px 5px;text-align:right;">${fmtTy(sumQrdAmt)}</td><td style="padding:4.5px 5px;text-align:right;color:#047857;">${fmtTy(sumQrdPaid)}</td><td colspan="3" style="padding:4.5px 5px;text-align:right;font-size:8px;color:#475569;">Chưa chi: ${fmtTy(Math.max(0, sumQrdAmt - sumQrdPaid))}</td></tr>` + roundDetailRows.map(r => `<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:3.5px 5px;"><div><strong>${esc(r.code)}</strong>${r.name ? ` — ${esc(r.name)}` : ''}</div>${r.contractor ? `<div style="font-size:7.6px;color:#64748b;">${esc(r.contractor)}</div>` : ''}</td><td style="padding:3.5px 5px;">${esc(r.label)}</td><td style="padding:3.5px 5px;text-align:center;font-weight:700;color:#3730a3;">${esc(r.fiscalLabel)}</td><td style="padding:3.5px 5px;text-align:right;">${fmtTy(r.amt)}</td><td style="padding:3.5px 5px;text-align:right;font-weight:700;color:#047857;">${fmtTy(r.paid)}</td><td style="padding:3.5px 5px;text-align:center;">${fmtDateVN(r.invDate)}</td><td style="padding:3.5px 5px;text-align:center;">${fmtDateVN(r.payDate)}</td><td style="padding:3.5px 5px;text-align:center;font-weight:600;">${esc(r.st)}</td></tr>`).join('')) : `<tr><td colspan="8" style="padding:6px;text-align:center;color:#64748b;">Không có đợt thanh toán trong ${esc(fiscalLbl)}.</td></tr>`}</tbody>
             </table>
             ${(() => {
               const mYr = String(fiscalFilter).match(/^(?:year|budget|carryover):(\d{4})$/);
@@ -9328,10 +9690,10 @@
               return `<div style="margin-bottom:10px;">
                 <div style="font-size:10px;font-weight:800;color:#92400e;text-transform:uppercase;margin:4px 0 4px;">🔄 Tổng hợp Công nợ Tồn đọng Hợp đồng chuyển tiếp (Năm ${tY - 1} → Năm ${tY} • ${coQ.items.length} HĐ)</div>
                 <table style="width:100%;border-collapse:collapse;font-size:8.6px;">
-                  <thead><tr style="background:#92400e;color:#fff;"><th style="padding:4px 5px;text-align:left;">HĐ &amp; Nhà thầu</th><th style="padding:4px 5px;text-align:right;">Giá trị thực hiện kỳ trước</th><th style="padding:4px 5px;text-align:right;">Giá trị đã thanh toán kỳ trước</th><th style="padding:4px 5px;text-align:right;">Công nợ kỳ trước còn lại<br/><span style="font-weight:400;font-size:7.6px;color:#fde68a;">(Giá trị tồn đọng năm trước ${tY - 1})</span></th><th style="padding:4px 5px;text-align:right;">Đã TT tiếp (${tY})</th><th style="padding:4px 5px;text-align:right;">Còn lại phải TT</th></tr></thead>
+                  <thead><tr style="background:#92400e;color:#fff;"><th style="padding:4px 5px;text-align:left;">Mã, Tên HĐ &amp; Nhà thầu</th><th style="padding:4px 5px;text-align:right;">Giá trị thực hiện kỳ trước</th><th style="padding:4px 5px;text-align:right;">Giá trị đã thanh toán kỳ trước</th><th style="padding:4px 5px;text-align:right;">Công nợ kỳ trước còn lại<br/><span style="font-weight:400;font-size:7.6px;color:#fde68a;">(Giá trị tồn đọng năm trước ${tY - 1})</span></th><th style="padding:4px 5px;text-align:right;">Đã TT tiếp (${tY})</th><th style="padding:4px 5px;text-align:right;">Còn lại phải TT</th></tr></thead>
                   <tbody>
                     <tr style="background:#fef3c7;font-weight:800;border-bottom:2px solid #92400e;"><td style="padding:4px 5px;">Σ TỔNG GIÁ TRỊ TỒN ĐỌNG NĂM TRƯỚC (${tY - 1}→${tY})</td><td style="padding:4px 5px;text-align:right;">${fmtTy(coQ.sumTotalVal)}</td><td style="padding:4px 5px;text-align:right;">${fmtTy(coQ.sumPaidPrior)}</td><td style="padding:4px 5px;text-align:right;color:#92400e;">${fmtTy(coQ.sumOpening)}</td><td style="padding:4px 5px;text-align:right;color:#047857;">${fmtTy(coQ.sumPaidTarget)}</td><td style="padding:4px 5px;text-align:right;color:#be123c;">${fmtTy(coQ.sumRemaining)}</td></tr>
-                    ${coQ.items.map(it => `<tr style="border-bottom:1px solid #fde68a;"><td style="padding:3.5px 5px;"><strong>${esc(it.c.code)}</strong> — ${esc(it.c.contractor)} (Ký ${it.originYear})</td><td style="padding:3.5px 5px;text-align:right;">${fmtTy(it.totalVal)}</td><td style="padding:3.5px 5px;text-align:right;">${fmtTy(it.paidThroughPrior)}</td><td style="padding:3.5px 5px;text-align:right;font-weight:700;color:#92400e;">${fmtTy(it.carryoverOpening)}</td><td style="padding:3.5px 5px;text-align:right;font-weight:700;color:#047857;">${fmtTy(it.paidInTarget)}</td><td style="padding:3.5px 5px;text-align:right;font-weight:700;color:#be123c;">${fmtTy(it.carryoverRemaining)}</td></tr>`).join('')}
+                    ${coQ.items.map(it => `<tr style="border-bottom:1px solid #fde68a;"><td style="padding:3.5px 5px;"><strong>${esc(it.c.code)}</strong>${it.c.name ? ` — ${esc(it.c.name)}` : ''} <span style="color:#64748b;">(${esc(it.c.contractor)} • Ký ${it.originYear})</span></td><td style="padding:3.5px 5px;text-align:right;">${fmtTy(it.totalVal)}</td><td style="padding:3.5px 5px;text-align:right;">${fmtTy(it.paidThroughPrior)}</td><td style="padding:3.5px 5px;text-align:right;font-weight:700;color:#92400e;">${fmtTy(it.carryoverOpening)}</td><td style="padding:3.5px 5px;text-align:right;font-weight:700;color:#047857;">${fmtTy(it.paidInTarget)}</td><td style="padding:3.5px 5px;text-align:right;font-weight:700;color:#be123c;">${fmtTy(it.carryoverRemaining)}</td></tr>`).join('')}
                   </tbody>
                 </table>
               </div>`;
@@ -11513,36 +11875,84 @@
         return ws;
       }
 
+      function applyHierarchicalSheetStyles(ws, opts = {}) {
+        if (!ws || !ws['!ref']) return ws;
+        const range = XLSX.utils.decode_range(ws['!ref']);
+        const grandRows = new Set(opts.grandRows || []);
+        const projectRows = new Set(opts.projectRows || []);
+        const contractRows = new Set(opts.contractRows || []);
+        const mutedCols = new Set(opts.mutedCols || []);
+        const vndCols = new Set(opts.vndCols || []);
+        const yFill = { patternType: 'solid', fgColor: { rgb: 'FFFF00' } };
+        const yBdr = { top: XL_BDR.dark, bottom: XL_BDR.dark, left: XL_BDR.dark, right: XL_BDR.dark };
+        const gFill = { patternType: 'solid', fgColor: { rgb: 'DBEAFE' } };
+        const gBdr = { top: XL_BDR.med, bottom: XL_BDR.med, left: XL_BDR.dark, right: XL_BDR.dark };
+        const cFill = { patternType: 'solid', fgColor: { rgb: 'EFF6FF' } };
+        const cBdr = { top: XL_BDR.thin, bottom: XL_BDR.thin, left: XL_BDR.thin, right: XL_BDR.thin };
+        const rowsMeta = Array.isArray(ws['!rows']) ? ws['!rows'] : [];
+
+        for (let r = range.s.r + 1; r <= range.e.r; r++) {
+          const isGrand = grandRows.has(r);
+          const isProj = projectRows.has(r);
+          const isCtr = contractRows.has(r);
+          if (isGrand || isProj || isCtr) {
+            for (let c = range.s.c; c <= range.e.c; c++) {
+              const addr = XLSX.utils.encode_cell({ r, c });
+              if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+              const cell = ws[addr];
+              const prevS = cell.s || {};
+              const prevAlign = prevS.alignment || { horizontal: vndCols.has(c) ? 'right' : 'left', vertical: 'center', wrapText: true };
+              const prevFmt = prevS.numFmt || (vndCols.has(c) && typeof cell.v === 'number' ? XL_NUM_VND : undefined);
+              cell.s = {
+                font: {
+                  name: XL_FONT,
+                  sz: isCtr ? 10 : 10.5,
+                  bold: true,
+                  color: { rgb: isCtr ? '1E3A8A' : '000000' }
+                },
+                fill: isProj ? yFill : (isGrand ? gFill : cFill),
+                alignment: prevAlign,
+                border: isProj ? yBdr : (isGrand ? gBdr : cBdr),
+                ...(prevFmt ? { numFmt: prevFmt } : {})
+              };
+            }
+            rowsMeta[r] = { hpt: Math.max((rowsMeta[r] && rowsMeta[r].hpt) || 0, isProj ? 25 : (isGrand ? 24 : 21)) };
+          } else if (mutedCols.size > 0) {
+            mutedCols.forEach(c => {
+              const addr = XLSX.utils.encode_cell({ r, c });
+              const cell = ws[addr];
+              if (cell && cell.s) {
+                cell.s = {
+                  ...cell.s,
+                  font: { ...(cell.s.font || { name: XL_FONT }), sz: 9.5, color: { rgb: '64748B' } }
+                };
+              }
+            });
+          }
+        }
+        ws['!rows'] = rowsMeta;
+        return ws;
+      }
+
       function buildMultiProjectRoundsSheet(list, fiscalFilter, opts = {}) {
         const projNameRefMap = (opts && opts.projNameRefMap) || null;
         const contractRefMap = (opts && opts.contractRefMap) || null;
         const rRows = [['Dự án', 'Mã HĐ', 'Tên hợp đồng', 'Nhà thầu', 'Đợt thanh toán', 'Năm thanh toán', 'Phân loại', 'Giá trị (VNĐ)', 'Ngày xuất HĐ', 'Ngày thanh toán', 'Hạn TT (ngày)', 'Trạng thái', 'Ghi chú']];
         const rowProjIds = [];
-        const pushRoundRow = (p, c, label, fiscalLabel, kindTxt, amt, invDate, payDate, note) => {
-          const r1 = rRows.length + 1;
-          const stTxt = payDate ? 'Đã thanh toán' : (invDate ? 'Đã xuất HĐ – Chờ TT' : 'Chưa xuất HĐ');
-          const pNameCell = (projNameRefMap && projNameRefMap[p.id]) ? xlFormulaCell(projNameRefMap[p.id], p.name || '', true) : (p.name || '');
-          const cRef = contractRefMap ? contractRefMap[p.id + '|' + c.id] : null;
-          const codeCell = (cRef && cRef.codeCol) ? xlFormulaCell(`${cRef.sheet}!${cRef.codeCol}${cRef.row1}`, c.code || '', true) : (c.code || '');
-          const nameCell = (cRef && cRef.nameCol) ? xlFormulaCell(`${cRef.sheet}!${cRef.nameCol}${cRef.row1}`, c.name || '', true) : (c.name || '');
-          const ctrCell = (cRef && cRef.ctrCol) ? xlFormulaCell(`${cRef.sheet}!${cRef.ctrCol}${cRef.row1}`, c.contractor || '', true) : (c.contractor || '');
-          rowProjIds.push({ r0: rRows.length, projId: p.id });
-          rRows.push([
-            pNameCell, codeCell, nameCell, ctrCell, label, fiscalLabel || '', kindTxt || 'TT trong kỳ',
-            Math.round(Number(amt) || 0),
-            invDate ? toExcelDateSerial(invDate) : '',
-            payDate ? toExcelDateSerial(payDate) : '',
-            Number(c.payTermDays) || 15,
-            xlFormulaCell(`IF(J${r1}<>"","Đã thanh toán",IF(I${r1}<>"","Đã xuất HĐ – Chờ TT","Chưa xuất HĐ"))`, stTxt, true),
-            note || ''
-          ]);
-        };
+        const grandRows = [];
+        const projectRows = [];
+        const contractRows = [];
+
+        // Pre-group by Project -> Contract -> Payment Rounds (matching Theo_doi_NS_TT parent/child hierarchy!)
+        const projGroups = [];
         (list || []).forEach(p => {
+          const ctrGroups = [];
           (p.contracts || []).forEach(c => {
+            const cRounds = [];
             if (((Number(c.adv) || 0) > 0 || c.advDate || c.advInvDate) && matchesFiscalFilter(c, p, fiscalFilter, true)) {
               const fmAdv = getFiscalMeta(c, p, true);
               const advKind = isPriorCarryoverContract(c) ? `Tồn năm trước (${getContractOriginYear(c, p)}→${fmAdv.year})` : 'Tạm ứng';
-              pushRoundRow(p, c, 'Tạm ứng hợp đồng', fmAdv.label, advKind, c.adv, c.advInvDate, c.advDate, 'Tạm ứng');
+              cRounds.push({ label: 'Tạm ứng hợp đồng', fiscalLabel: fmAdv.label, kindTxt: advKind, amt: Math.round(Number(c.adv) || 0), invDate: c.advInvDate || '', payDate: c.advDate || '', note: 'Tạm ứng' });
             }
             (c.rounds || []).forEach(rd => {
               if (!matchesFiscalFilter(rd, p, fiscalFilter, false)) return;
@@ -11552,20 +11962,137 @@
               const rm = getRoundPaidAndSubmitted(rd);
               if (rm.hasSplits) {
                 (rd.splits || []).forEach((sp, si) => {
-                  pushRoundRow(p, c, `${rd.label} (Lần ${si + 1})`, fmRd.label, rdKind, sp.amount, rd.invDate, sp.payDate, sp.note || rd.note || '');
+                  cRounds.push({ label: `${rd.label} (Lần ${si + 1})`, fiscalLabel: fmRd.label, kindTxt: rdKind, amt: Math.round(Number(sp.amount) || 0), invDate: rd.invDate || '', payDate: sp.payDate || '', note: sp.note || rd.note || '' });
                 });
                 if (rm.remaining > 0) {
                   const unpaidSplitSum = (rd.splits || []).filter(sp => !sp.payDate).reduce((s, sp) => s + (Number(sp.amount) || 0), 0);
                   const leftover = Math.max(0, rm.remaining - unpaidSplitSum);
-                  if (leftover > 0) pushRoundRow(p, c, `${rd.label} (Phần còn lại)`, fmRd.label, rdKind, leftover, rd.invDate, '', rd.note || '');
+                  if (leftover > 0) cRounds.push({ label: `${rd.label} (Phần còn lại)`, fiscalLabel: fmRd.label, kindTxt: rdKind, amt: Math.round(leftover), invDate: rd.invDate || '', payDate: '', note: rd.note || '' });
                 }
               } else {
-                pushRoundRow(p, c, rd.label, fmRd.label, rdKind, rd.amount, rd.invDate, rd.payDate, rd.note || '');
+                cRounds.push({ label: rd.label, fiscalLabel: fmRd.label, kindTxt: rdKind, amt: Math.round(Number(rd.amount) || 0), invDate: rd.invDate || '', payDate: rd.payDate || '', note: rd.note || '' });
               }
             });
+            if (cRounds.length > 0) {
+              ctrGroups.push({
+                contract: c,
+                rounds: cRounds,
+                sumAmt: cRounds.reduce((s, x) => s + x.amt, 0),
+                paidCnt: cRounds.filter(x => Boolean(x.payDate)).length
+              });
+            }
           });
+          if (ctrGroups.length > 0) {
+            projGroups.push({
+              proj: p,
+              contracts: ctrGroups,
+              roundCount: ctrGroups.reduce((s, cg) => s + cg.rounds.length, 0),
+              paidCount: ctrGroups.reduce((s, cg) => s + cg.paidCnt, 0),
+              sumAmt: ctrGroups.reduce((s, cg) => s + cg.sumAmt, 0)
+            });
+          }
         });
-        const ws = formatStyledSheet(XLSX.utils.aoa_to_sheet(rRows), { headerRow: 0, addTotalRow: true });
+
+        const totalRoundCount = projGroups.reduce((s, pg) => s + pg.roundCount, 0);
+        const totalPaidCount = projGroups.reduce((s, pg) => s + pg.paidCount, 0);
+        const grandSumAmt = projGroups.reduce((s, pg) => s + pg.sumAmt, 0);
+
+        // Row 1 (Excel row 2): Grand Total Row (Light Blue, matching Theo_doi_NS_TT_YYYY!)
+        let grandRow0 = -1;
+        if (projGroups.length > 0) {
+          grandRow0 = rRows.length;
+          grandRows.push(grandRow0);
+          rRows.push([
+            `TỔNG CỘNG (${projGroups.length} DỰ ÁN • ${totalRoundCount} ĐỢT TT)`, '', '', '',
+            `${totalRoundCount} đợt`, getFiscalFilterLabel(fiscalFilter), 'Tổng toàn bộ',
+            grandSumAmt, '', '', '', `${totalPaidCount}/${totalRoundCount} đã TT`, ''
+          ]);
+        }
+
+        const projSumRow1s = [];
+        projGroups.forEach(pg => {
+          const p = pg.proj;
+          const makeProjNameCell = () => (projNameRefMap && projNameRefMap[p.id])
+            ? xlFormulaCell(projNameRefMap[p.id], p.name || '', true)
+            : (p.name || '');
+
+          // Yellow Project Summary Row (matching Theo_doi_NS_TT_YYYY!)
+          const pRow0 = rRows.length;
+          const pRow1 = pRow0 + 1;
+          projectRows.push(pRow0);
+          projSumRow1s.push(pRow1);
+          rowProjIds.push({ r0: pRow0, projId: p.id });
+          rRows.push([
+            makeProjNameCell(), 'TỔNG DA', `Tổng hợp Đợt TT — ${p.name || p.code} (${pg.contracts.length} HĐ • ${pg.roundCount} đợt)`,
+            '', `${pg.roundCount} đợt`, getFiscalFilterLabel(fiscalFilter), 'Tổng dự án',
+            pg.sumAmt, '', '', '', `${pg.paidCount}/${pg.roundCount} đã TT`, ''
+          ]);
+
+          const ctrSumRow1s = [];
+          pg.contracts.forEach(cg => {
+            const c = cg.contract;
+            const cRef = contractRefMap ? contractRefMap[p.id + '|' + c.id] : null;
+            const codeCell = (cRef && cRef.codeCol) ? xlFormulaCell(`${cRef.sheet}!${cRef.codeCol}${cRef.row1}`, c.code || '', true) : (c.code || '');
+            const nameCell = (cRef && cRef.nameCol) ? xlFormulaCell(`${cRef.sheet}!${cRef.nameCol}${cRef.row1}`, c.name || '', true) : (c.name || '');
+            const ctrCell = (cRef && cRef.ctrCol) ? xlFormulaCell(`${cRef.sheet}!${cRef.ctrCol}${cRef.row1}`, c.contractor || '', true) : (c.contractor || '');
+            const cLabelCell = (cRef && cRef.codeCol && cRef.nameCol)
+              ? xlFormulaCell(`${cRef.sheet}!${cRef.codeCol}${cRef.row1}&" — "&${cRef.sheet}!${cRef.nameCol}${cRef.row1}`, `${c.code || ''} — ${c.name || ''}`, true)
+              : `${c.code || ''} — ${c.name || ''}`;
+
+            // Soft Blue Contract Sub-Total Row
+            const cRow0 = rRows.length;
+            const cRow1 = cRow0 + 1;
+            const firstRd1 = cRow1 + 1;
+            const lastRd1 = cRow1 + cg.rounds.length;
+            contractRows.push(cRow0);
+            ctrSumRow1s.push(cRow1);
+            rowProjIds.push({ r0: cRow0, projId: p.id });
+            rRows.push([
+              makeProjNameCell(), 'TỔNG HĐ', cLabelCell, ctrCell,
+              `Tổng ${cg.rounds.length} đợt TT`, cg.rounds[0].fiscalLabel || '', 'Tổng hợp đồng',
+              xlFormulaCell(`SUM(H${firstRd1}:H${lastRd1})`, cg.sumAmt),
+              '', '', Number(c.payTermDays) || 15, `${cg.paidCnt}/${cg.rounds.length} đã TT`, ''
+            ]);
+
+            // Child Payment Round Rows
+            cg.rounds.forEach(rd => {
+              const r1 = rRows.length + 1;
+              const stTxt = rd.payDate ? 'Đã thanh toán' : (rd.invDate ? 'Đã xuất HĐ – Chờ TT' : 'Chưa xuất HĐ');
+              rowProjIds.push({ r0: rRows.length, projId: p.id });
+              rRows.push([
+                makeProjNameCell(), codeCell, nameCell, ctrCell,
+                `↳ ${rd.label}`, rd.fiscalLabel || '', rd.kindTxt || 'TT trong kỳ',
+                rd.amt,
+                rd.invDate ? toExcelDateSerial(rd.invDate) : '',
+                rd.payDate ? toExcelDateSerial(rd.payDate) : '',
+                Number(c.payTermDays) || 15,
+                xlFormulaCell(`IF(J${r1}<>"","Đã thanh toán",IF(I${r1}<>"","Đã xuất HĐ – Chờ TT","Chưa xuất HĐ"))`, stTxt, true),
+                rd.note || ''
+              ]);
+            });
+          });
+
+          // Patch Project Summary H cell to sum strictly its Contract Sub-Total rows (zero double-counting!)
+          rRows[pRow0][7] = xlFormulaCell(ctrSumRow1s.map(rr => `H${rr}`).join('+'), pg.sumAmt);
+        });
+
+        // Patch Grand Total H cell to sum strictly Yellow Project Summary rows (zero double-counting!)
+        if (grandRow0 >= 0 && projSumRow1s.length > 0) {
+          rRows[grandRow0][7] = xlFormulaCell(projSumRow1s.map(rr => `H${rr}`).join('+'), grandSumAmt);
+        }
+
+        const ws = formatStyledSheet(XLSX.utils.aoa_to_sheet(rRows), {
+          headerRow: 0,
+          addTotalRow: false,
+          colTypes: { 7: 'vnd', 8: 'date', 9: 'date', 10: 'int', 11: 'status' }
+        });
+        applyHierarchicalSheetStyles(ws, {
+          grandRows,
+          projectRows,
+          contractRows,
+          mutedCols: [0],
+          vndCols: [7]
+        });
         return { ws, rowCount: rRows.length, rowProjIds };
       }
 
@@ -12195,7 +12722,7 @@
             const pCode = String(pickC(r, ['Mã dự án', 'Mã DA']) || '').trim();
             const cCode = String(pickC(r, ['Mã HĐ', 'Ma HD']) || '').trim();
             const cName = String(pickC(r, ['Tên hợp đồng', 'Ten hop dong']) || '').trim();
-            if ((!cCode && !cName) || /^tổng|^tong/i.test(pCode) || /^tổng|^tong/i.test(pName) || /^tổng|^tong/i.test(cCode)) return;
+            if ((!cCode && !cName) || /^(tổng|tong|∑|σ)/i.test(pCode) || /^(tổng|tong|∑|σ)/i.test(pName) || /^(tổng|tong|∑|σ)/i.test(cCode)) return;
             const target = findOrCreateProj(pName, pCode);
             if (!target) return;
             const yrRaw = pickC(r, ['Năm HĐ', 'Năm', 'Nam HD', 'Nam']);
@@ -12287,8 +12814,8 @@
             const pName = String(pickR(r, ['Dự án', 'Tên dự án']) || '').trim();
             const cCode = String(pickR(r, ['Mã HĐ', 'Ma HD']) || '').trim();
             const cName = String(pickR(r, ['Tên hợp đồng']) || '').trim();
-            const label = String(pickR(r, ['Đợt thanh toán', 'Dot thanh toan']) || '').trim();
-            if ((!cCode && !cName) || /^tổng|^tong/i.test(pName) || /^tổng|^tong/i.test(cCode)) return;
+            const label = String(pickR(r, ['Đợt thanh toán', 'Dot thanh toan']) || '').replace(/^[↳\s]+/, '').trim();
+            if ((!cCode && !cName) || /^(tổng|tong|∑|σ)/i.test(pName) || /^(tổng|tong|∑|σ)/i.test(cCode) || /^(tổng|tong)\s+\d+/i.test(label)) return;
             const target = pName ? findOrCreateProj(pName, '') : (projects[0] || null);
             if (!target) return;
             // Match contract (prefer exact name or non-auto code matching active year)
@@ -14574,23 +15101,62 @@
         showToast(`Đã chuyển Năm Ngân sách của ${liveP.code} sang Năm ${newY}`);
       });
 
+      document.getElementById('btn-exit-project-mode')?.addEventListener('click', () => {
+        exitProjectMode('company_overview');
+      });
+      document.getElementById('co-ov-btn-quick-rpt')?.addEventListener('click', () => {
+        document.getElementById('btn-quick-exec-report')?.click();
+      });
+      document.getElementById('co-ov-btn-pdf-rpt')?.addEventListener('click', () => {
+        document.getElementById('btn-open-pdf-report')?.click();
+      });
+      document.getElementById('co-ov-btn-dir')?.addEventListener('click', () => {
+        switchTab('projects');
+      });
+      document.getElementById('co-ov-btn-sync')?.addEventListener('click', () => {
+        document.getElementById('btn-sync-now')?.click();
+      });
+      document.getElementById('co-ov-notifs-btn')?.addEventListener('click', () => {
+        document.getElementById('btn-admin-notifs')?.click();
+      });
+      document.getElementById('co-ov-logout-btn')?.addEventListener('click', () => {
+        document.getElementById('btn-logout')?.click();
+      });
+      document.getElementById('co-ov-search')?.addEventListener('input', () => renderCompanyOverviewTab(getReportMs()));
+      document.getElementById('co-ov-fiscal')?.addEventListener('change', e => {
+        window._coOvFiscal = e.target.value || 'all';
+        renderCompanyOverviewTab(getReportMs());
+      });
+      document.getElementById('co-ov-type-pills')?.addEventListener('click', e => {
+        const btn = e.target.closest('[data-co-filter]');
+        if (!btn) return;
+        window._coOvFilter = btn.dataset.coFilter || 'all';
+        renderCompanyOverviewTab(getReportMs());
+      });
+      document.getElementById('company-project-cards')?.addEventListener('click', e => {
+        const card = e.target.closest('[data-open-project]');
+        if (!card) return;
+        enterProjectMode(card.dataset.openProject, 'overview');
+        showToast('Đang mở dự án: ' + getActiveProject().name, 'info');
+      });
+      document.getElementById('company-project-cards')?.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const card = e.target.closest('[data-open-project]');
+        if (!card) return;
+        e.preventDefault();
+        enterProjectMode(card.dataset.openProject, 'overview');
+      });
+
       document.getElementById('project-select').addEventListener('change', e => {
         const val = e.target.value;
         if (val === '__ALL__') {
-          state.viewAllProjects = true;
-          resetProjectViewFilters();
-          saveLocalViewState();
-          renderAll();
-          if (canViewModule('projects')) switchTab('projects');
-          showToast('Đang hiển thị danh sách tất cả dự án', 'info');
+          exitProjectMode('company_overview');
+          showToast('Đã quay lại Tổng quan Công ty (Tất cả dự án)', 'info');
           return;
         }
-        state.viewAllProjects = false;
-        state.activeProjectId = val;
-        resetProjectViewFilters();
-        saveLocalViewState();
-        renderAll();
-        showToast('Đã chuyển dự án: ' + getActiveProject().name, 'info');
+        const nextTab = (window._inProjectMode && PROJECT_DETAIL_TABS.has(activeTab)) ? activeTab : 'overview';
+        enterProjectMode(val, nextTab);
+        showToast('Đã chọn dự án: ' + getActiveProject().name, 'info');
       });
       ['proj-dir-search', 'proj-dir-status', 'proj-dir-visibility'].forEach(id => {
         const el = document.getElementById(id);
@@ -15082,7 +15648,8 @@
         const action = btn.dataset.action, id = btn.dataset.id, proj = getActiveProject();
 
         if (action === 'select-project') {
-          state.viewAllProjects = false; state.activeProjectId = id; resetProjectViewFilters(); saveLocalViewState(); renderAll(); switchTab(canViewModule('overview') ? 'overview' : (PERM_MODULES.find(m => canViewModule(m.key) && isModuleEnabledForProject(getActiveProject(), m.key))?.key || 'overview')); showToast('Đã chọn theo dõi dự án: ' + getActiveProject().name, 'info');
+          enterProjectMode(id, 'overview');
+          showToast('Đã chọn theo dõi dự án: ' + getActiveProject().name, 'info');
         } else if (action === 'show-hidden-projects') {
           const vs = document.getElementById('proj-dir-visibility');
           if (vs && isAdminUser()) {
@@ -16870,12 +17437,16 @@
           const ctrShName = `Hop_dong_${yr}`;
           const rdShName = `Dot_TT_${yr}`;
 
-          // Pre-compute deterministic row positions on Hop_dong_YYYY so Theo_doi_NS_TT_YYYY & Dot_TT_YYYY link live to Hop_dong_YYYY!C/D/E/N/O/P/Q!
+          // Pre-compute deterministic row positions on Hop_dong_YYYY (Header Row 1 + Grand Total Row 2 + Yellow Project Summary Row before each project's contracts)
           const ctrRefMap = {};
           if (incCtr) {
-            let ctrRowCursor = 2;
+            const hasAnyCtr = yrList.some(p => (p.contracts || []).length > 0);
+            let ctrRowCursor = hasAnyCtr ? 3 : 2;
             yrList.forEach(p => {
-              (p.contracts || []).forEach(c => {
+              const pCtrs = p.contracts || [];
+              if (!pCtrs.length) return;
+              ctrRowCursor++; // Yellow Project Summary Row
+              pCtrs.forEach(c => {
                 ctrRefMap[p.id + '|' + c.id] = {
                   sheet: ctrShName, row1: ctrRowCursor,
                   codeCol: 'C', nameCol: 'D', ctrCol: 'E',
@@ -16923,35 +17494,103 @@
           let sCtr = null;
           if (incCtr) {
             const cRows = [['Mã dự án', 'Tên dự án', 'Mã HĐ', 'Tên hợp đồng', 'Nhà thầu', 'GT HĐ gốc (VNĐ)', 'Phát sinh VO (VNĐ)', 'GT Quyết toán (VNĐ)', 'Tạm ứng (VNĐ)', 'Đã TT (VNĐ)', 'Đang trình chưa TT (VNĐ)', 'Còn lại (VNĐ)', 'Trạng thái', 'Năm HĐ', 'Phân loại kỳ', 'Phát sinh', 'Ghi chú HĐ']];
-            yrList.forEach(p => {
-              (p.contracts || []).forEach(c => {
+            const ctrGrandRows = [];
+            const ctrProjRows = [];
+            const projWithCtrs = yrList.filter(p => (p.contracts || []).length > 0);
+            const totalCtrCnt = projWithCtrs.reduce((s, p) => s + (p.contracts || []).length, 0);
+            let cGrandRow0 = -1;
+            const cGrandTotals = [0, 0, 0, 0, 0, 0, 0]; // F..L (cols 5..11)
+            const cProjSumRow1s = [];
+
+            if (projWithCtrs.length > 0) {
+              cGrandRow0 = cRows.length;
+              ctrGrandRows.push(cGrandRow0);
+              cRows.push([
+                `TỔNG CỘNG (${projWithCtrs.length} DỰ ÁN • ${totalCtrCnt} HĐ)`, '', '', '', '',
+                0, 0, 0, 0, 0, 0, 0,
+                `${totalCtrCnt} HĐ`, yr, 'Tổng toàn bộ', '', ''
+              ]);
+            }
+
+            projWithCtrs.forEach(p => {
+              const pCtrs = p.contracts || [];
+              const pCodeCell = () => (dirProjCodeRefMap[p.id] ? xlFormulaCell(dirProjCodeRefMap[p.id], p.code || '', true) : (p.code || ''));
+              const pNameCell = () => (dirProjNameRefMap[p.id] ? xlFormulaCell(dirProjNameRefMap[p.id], p.name || '', true) : (p.name || ''));
+
+              // Yellow Project Summary Row (matching Theo_doi_NS_TT_YYYY!)
+              const pRow0 = cRows.length;
+              const pRow1 = pRow0 + 1;
+              const firstC1 = pRow1 + 1;
+              const lastC1 = pRow1 + pCtrs.length;
+              ctrProjRows.push(pRow0);
+              cProjSumRow1s.push(pRow1);
+              const pSums = [0, 0, 0, 0, 0, 0, 0]; // F..L
+              cRows.push([
+                pCodeCell(), pNameCell(), 'TỔNG DA', `Tổng hợp Hợp đồng — ${p.name || p.code} (${pCtrs.length} HĐ)`, '',
+                0, 0, 0, 0, 0, 0, 0,
+                `${pCtrs.length} HĐ`, yr, 'Tổng dự án', '', ''
+              ]);
+
+              pCtrs.forEach(c => {
                 const m = calcContract(c);
                 const r1 = cRows.length + 1;
                 const cm = incFin && finMeta.contractRowMap ? finMeta.contractRowMap[p.id + '|' + c.id] : null;
-                const pCodeCell = dirProjCodeRefMap[p.id] ? xlFormulaCell(dirProjCodeRefMap[p.id], p.code || '', true) : (p.code || '');
-                const pNameCell = dirProjNameRefMap[p.id] ? xlFormulaCell(dirProjNameRefMap[p.id], p.name || '', true) : (p.name || '');
-                const signedCell = cm ? xlFormulaCell(`${finShName}!D${cm.row1}`, Math.round(m.signedVal || 0)) : Math.round(m.signedVal || 0);
-                const voCell = (cm && cm.voCount > 0) ? xlFormulaCell(`SUM(${finShName}!D${cm.row1 + 1}:D${cm.lastAppr1})`, Math.round(m.voSum || 0)) : Math.round(m.voSum || 0);
-                const settleCell = cm ? xlFormulaCell(`IF(SUM(${finShName}!E${cm.row1})>0,SUM(${finShName}!E${cm.row1}),"")`, c.settle ? Math.round(Number(c.settle)) : '') : (c.settle ? Math.round(Number(c.settle)) : '');
+                const signedVal = Math.round(m.signedVal || 0);
+                const voVal = Math.round(m.voSum || 0);
+                const settleNum = c.settle ? Math.round(Number(c.settle)) : 0;
+                const advNum = Math.round(Number(c.adv) || 0);
+                const paidVal = Math.round(m.paid || 0);
+                const subVal = Math.round(m.submitted || 0);
+                const remVal = Math.round(m.rem || 0);
+                pSums[0] += signedVal; pSums[1] += voVal; pSums[2] += settleNum;
+                pSums[3] += advNum; pSums[4] += paidVal; pSums[5] += subVal; pSums[6] += remVal;
+
+                const signedCell = cm ? xlFormulaCell(`${finShName}!D${cm.row1}`, signedVal) : signedVal;
+                const voCell = (cm && cm.voCount > 0) ? xlFormulaCell(`SUM(${finShName}!D${cm.row1 + 1}:D${cm.lastAppr1})`, voVal) : voVal;
+                const settleCell = cm ? xlFormulaCell(`IF(SUM(${finShName}!E${cm.row1})>0,SUM(${finShName}!E${cm.row1}),"")`, c.settle ? settleNum : '') : (c.settle ? settleNum : '');
                 const advCell = (incRounds && rdLastRow > 1)
-                  ? xlFormulaCell(`SUMIFS(${rdShName}!$H$2:$H$${rdLastRow},${rdShName}!$A$2:$A$${rdLastRow},B${r1},${rdShName}!$B$2:$B$${rdLastRow},C${r1},${rdShName}!$E$2:$E$${rdLastRow},"*Tạm ứng*")`, Math.round(Number(c.adv) || 0))
-                  : Math.round(Number(c.adv) || 0);
-                const paidCell = cm ? xlFormulaCell(`${finShName}!F${cm.row1}`, Math.round(m.paid || 0)) : Math.round(m.paid || 0);
-                const subCell = cm ? xlFormulaCell(`${finShName}!G${cm.row1}`, Math.round(m.submitted || 0)) : Math.round(m.submitted || 0);
-                const remCell = xlFormulaCell(`IF(SUM(H${r1})>0,SUM(H${r1}),SUM(F${r1})+SUM(G${r1}))-SUM(J${r1})`, Math.round(m.rem || 0));
+                  ? xlFormulaCell(`SUMIFS(${rdShName}!$H$2:$H$${rdLastRow},${rdShName}!$A$2:$A$${rdLastRow},B${r1},${rdShName}!$B$2:$B$${rdLastRow},C${r1},${rdShName}!$E$2:$E$${rdLastRow},"*Tạm ứng*")`, advNum)
+                  : advNum;
+                const paidCell = cm ? xlFormulaCell(`${finShName}!F${cm.row1}`, paidVal) : paidVal;
+                const subCell = cm ? xlFormulaCell(`${finShName}!G${cm.row1}`, subVal) : subVal;
+                const remCell = xlFormulaCell(`IF(SUM(H${r1})>0,SUM(H${r1}),SUM(F${r1})+SUM(G${r1}))-SUM(J${r1})`, remVal);
                 const cOriginYr = getContractOriginYear(c, p);
                 const cIsCo = isPriorCarryoverContract(c);
                 const cToYr = Number(c.carryoverToYear) || (cOriginYr + 1);
                 const cKindLabel = cIsCo ? `Tồn năm trước (${cOriginYr}→${cToYr})` : 'HĐ trong kỳ';
                 cRows.push([
-                  pCodeCell, pNameCell, c.code || '', c.name || '', c.contractor || '',
+                  pCodeCell(), pNameCell(), c.code || '', c.name || '', c.contractor || '',
                   signedCell, voCell, settleCell,
                   advCell, paidCell, subCell, remCell, c.status || '',
                   cOriginYr, cKindLabel, c.isExtra ? 'Có' : '', c.note || ''
                 ]);
               });
+
+              // Patch Yellow Project Summary Row F..L with live SUM(col<firstC1>:col<lastC1>)
+              ['F', 'G', 'H', 'I', 'J', 'K', 'L'].forEach((colL, ci) => {
+                cRows[pRow0][5 + ci] = xlFormulaCell(`SUM(${colL}${firstC1}:${colL}${lastC1})`, pSums[ci]);
+                cGrandTotals[ci] += pSums[ci];
+              });
             });
-            sCtr = formatStyledSheet(XLSX.utils.aoa_to_sheet(cRows), { headerRow: 0, addTotalRow: true });
+
+            // Patch Grand Total Row F..L to sum strictly Yellow Project Summary rows (zero double-counting!)
+            if (cGrandRow0 >= 0 && cProjSumRow1s.length > 0) {
+              ['F', 'G', 'H', 'I', 'J', 'K', 'L'].forEach((colL, ci) => {
+                cRows[cGrandRow0][5 + ci] = xlFormulaCell(cProjSumRow1s.map(rr => `${colL}${rr}`).join('+'), cGrandTotals[ci]);
+              });
+            }
+
+            sCtr = formatStyledSheet(XLSX.utils.aoa_to_sheet(cRows), {
+              headerRow: 0,
+              addTotalRow: false,
+              colTypes: { 5: 'vnd', 6: 'vnd', 7: 'vnd', 8: 'vnd', 9: 'vnd', 10: 'vnd', 11: 'vnd', 12: 'status', 13: 'center' }
+            });
+            applyHierarchicalSheetStyles(sCtr, {
+              grandRows: ctrGrandRows,
+              projectRows: ctrProjRows,
+              mutedCols: [0, 1],
+              vndCols: [5, 6, 7, 8, 9, 10, 11]
+            });
           }
 
           yearSheetsBundle.push({ yr, finShName, sFin, budShName, sBud, ctrShName, sCtr, rdShName, sRounds });
@@ -21424,20 +22063,27 @@ function setupDailyBackupTrigger() {
         const allowed = getAllowedProjects();
 
         // Filter project switcher dropdown
+        const inProjMode = Boolean(window._inProjectMode);
         const sw = document.getElementById('project-select');
         if (sw) {
           sw.innerHTML = allowed.length
-            ? (`<option value="__ALL__">🌐 Tất cả dự án (${allowed.length} dự án)</option>` + allowed.map(p => `<option value="${esc(p.id)}">${esc(p.code)} — ${esc(p.name)}</option>`).join(''))
+            ? (`<option value="__ALL__">${inProjMode ? '← Về Tổng quan Công ty (Tất cả DA)' : `🌐 Chọn dự án mở chi tiết (${allowed.length} DA)...`}</option>` + allowed.map(p => `<option value="${esc(p.id)}">${esc(p.code)} — ${esc(p.name)}</option>`).join(''))
             : `<option value="">(Chưa được cấp dự án)</option>`;
           if (allowed.length && !allowed.some(p => p.id === state.activeProjectId)) {
             state.activeProjectId = allowed[0].id;
           }
-          sw.value = (allowed.length && state.viewAllProjects) ? '__ALL__' : (state.activeProjectId || '');
+          sw.value = (!inProjMode || (allowed.length && state.viewAllProjects)) ? '__ALL__' : (state.activeProjectId || '');
         }
+
+        // Toggle Sidebar 2-mode header (Company level vs Inside Project)
+        const sbProjBanner = document.getElementById('sidebar-project-banner');
+        if (sbProjBanner) sbProjBanner.classList.toggle('hidden', !inProjMode);
+        const sbCompLabel = document.getElementById('sidebar-company-label');
+        if (sbCompLabel) sbCompLabel.classList.toggle('hidden', inProjMode);
 
         // Sidebar global admin buttons
         const btnNewProj = document.getElementById('btn-new-project');
-        if (btnNewProj) btnNewProj.classList.toggle('hidden', !isAdmin);
+        if (btnNewProj) btnNewProj.classList.toggle('hidden', !isAdmin || inProjMode);
         const btnNewProj2 = document.getElementById('btn-new-project-2');
         if (btnNewProj2) btnNewProj2.classList.toggle('hidden', !isAdmin);
         const btnBatchMaint = document.getElementById('btn-batch-maintenance-cfg');
@@ -21475,16 +22121,30 @@ function setupDailyBackupTrigger() {
         const btnVo = document.getElementById('btn-quick-vo');
         if (btnVo) btnVo.classList.toggle('hidden', state.viewAllProjects || !canEditModule('approvals') || !isModuleEnabledForProject(activeProjObj, 'approvals'));
 
-        // Sidebar nav tabs visibility based on View permission & Project Type (new vs maintenance)
+        // Sidebar nav tabs visibility based on 2-mode context (Company vs Project), View permission & Project Type
+        const canSeeCompanyOv = canViewModule('projects') || canViewModule('overview') || canViewModule('finance') || canViewModule('schedule');
         document.querySelectorAll('.nav-btn[data-tab]').forEach(btn => {
           const t = btn.dataset.tab;
-          const visible = canViewModule(t) && isModuleEnabledForProject(activeProjObj, t);
+          const modeMatches = inProjMode ? PROJECT_DETAIL_TABS.has(t) : COMPANY_LEVEL_TABS.has(t);
+          const permOk = t === 'company_overview' ? canSeeCompanyOv : (canViewModule(t) && isModuleEnabledForProject(activeProjObj, t));
+          const visible = modeMatches && permOk;
           btn.classList.toggle('hidden', !visible);
           btn.style.display = visible ? '' : 'none';
         });
+        const projGrpHdr = document.getElementById('nav-project-group-header');
+        if (projGrpHdr) {
+          projGrpHdr.classList.toggle('hidden', !inProjMode);
+          projGrpHdr.style.display = inProjMode ? '' : 'none';
+        }
+        const compTrkHdr = document.getElementById('nav-company-tracking-header');
+        if (compTrkHdr) {
+          const anyTrackVis = !inProjMode && ['mytasks', 'docs', 'paytracker', 'warranty'].some(k => canViewModule(k) && isModuleEnabledForProject(activeProjObj, k));
+          compTrkHdr.classList.toggle('hidden', !anyTrackVis);
+          compTrkHdr.style.display = anyTrackVis ? '' : 'none';
+        }
         const sharedHdr = document.getElementById('nav-shared-tools-header');
         if (sharedHdr) {
-          const anySharedVisible = ['tmdt', 'dongia', 'shared_proposals', 'shared_payments'].some(k => canViewModule(k) && isModuleEnabledForProject(activeProjObj, k));
+          const anySharedVisible = !inProjMode && ['tmdt', 'dongia', 'shared_proposals', 'shared_payments'].some(k => canViewModule(k) && isModuleEnabledForProject(activeProjObj, k));
           sharedHdr.classList.toggle('hidden', !anySharedVisible);
           sharedHdr.style.display = anySharedVisible ? '' : 'none';
         }
@@ -21496,9 +22156,12 @@ function setupDailyBackupTrigger() {
             sec.style.display = 'none';
           }
         });
-        if (!canViewModule(activeTab) || !isModuleEnabledForProject(activeProjObj, activeTab)) {
+        const activeTabAllowed = activeTab === 'company_overview'
+          ? canSeeCompanyOv
+          : (canViewModule(activeTab) && isModuleEnabledForProject(activeProjObj, activeTab));
+        if (!activeTabAllowed) {
           const firstAllowed = PERM_MODULES.find(m => canViewModule(m.key) && isModuleEnabledForProject(activeProjObj, m.key));
-          if (firstAllowed) switchTab(firstAllowed.key);
+          if (firstAllowed && firstAllowed.key !== activeTab) switchTab(firstAllowed.key);
         }
 
         // Sub-module visibility for Maintenance projects
@@ -23769,30 +24432,96 @@ function setupDailyBackupTrigger() {
         });
         XLSX.utils.book_append_sheet(wb, ws1, 'Tong_hop_theo_DA');
 
-        // Sheet 2: Chi tiết từng Đợt TT
+        // Sheet 2: Chi tiết từng Đợt TT (phân cấp Mục Tổng vàng theo Dự án → Tổng Hợp đồng → Các đợt con)
         const s2Rows = [[
           'STT', 'Mã dự án', 'Tên dự án', 'Mã HĐ', 'Tên hợp đồng', 'Nhà thầu',
           'Đợt TT', 'Nội dung đợt', 'Năm',
           'Giá trị đợt (VNĐ)', 'Đã thanh toán (VNĐ)', 'Đang trình (VNĐ)', 'Còn lại (VNĐ)',
           'Ngày xuất HĐ', 'Ngày thanh toán', 'Hạn thanh toán', 'Trạng thái'
         ]];
-        list.forEach((r, idx) => {
-          const r1 = idx + 2;
+        const s2GrandRows = [1];
+        const s2ProjRows = [];
+        const s2CtrRows = [];
+        const ptTree = new Map();
+        list.forEach(r => {
+          const pk = String(r.projId);
+          if (!ptTree.has(pk)) ptTree.set(pk, { projCode: r.projCode, projName: r.projName, contracts: new Map() });
+          const pg = ptTree.get(pk);
+          const ck = String(r.contractId);
+          if (!pg.contracts.has(ck)) pg.contracts.set(ck, { contractCode: r.contractCode, contractName: r.contractName, contractor: r.contractor, rounds: [] });
+          pg.contracts.get(ck).rounds.push(r);
+        });
+        const gTotals2 = [0, 0, 0, 0];
+        const pSumRow1s2 = [];
+        s2Rows.push([
+          '', `TỔNG CỘNG (${ptTree.size} DA • ${list.length} ĐỢT)`, '', '', '', '',
+          `${list.length} đợt`, '', '', 0, 0, 0, 0, '', '', '', ''
+        ]);
+        let seqNo = 0;
+        ptTree.forEach(pg => {
+          const pRow0 = s2Rows.length;
+          const pRow1 = pRow0 + 1;
+          s2ProjRows.push(pRow0);
+          pSumRow1s2.push(pRow1);
+          const pRoundsCnt = [...pg.contracts.values()].reduce((s, c) => s + c.rounds.length, 0);
+          const pTotals = [0, 0, 0, 0];
+          const cSumRow1s = [];
           s2Rows.push([
-            idx + 1, r.projCode, r.projName, r.contractCode, r.contractName, r.contractor,
-            r.dotLabel, r.label, r.fiscalYear,
-            Math.round(r.amount), Math.round(r.paid), Math.round(r.submitted),
-            xlFormulaCell(`MAX(0,SUM(J${r1})-SUM(K${r1}))`, Math.round(r.remaining)),
-            r.invDate ? toExcelDateSerial(r.invDate) : '',
-            r.effPayDate ? toExcelDateSerial(r.effPayDate) : '',
-            r.dueDate ? toExcelDateSerial(r.dueDate) : '',
-            r.statusLabel
+            '', pg.projCode, pg.projName, 'TỔNG DA', `Tổng hợp Đợt TT — ${pg.projName} (${pg.contracts.size} HĐ • ${pRoundsCnt} đợt)`, '',
+            `${pRoundsCnt} đợt`, '', '', 0, 0, 0, 0, '', '', '', ''
           ]);
+          pg.contracts.forEach(cg => {
+            const cRow0 = s2Rows.length;
+            const cRow1 = cRow0 + 1;
+            const firstR1 = cRow1 + 1;
+            const lastR1 = cRow1 + cg.rounds.length;
+            s2CtrRows.push(cRow0);
+            cSumRow1s.push(cRow1);
+            const cTotals = [0, 0, 0, 0];
+            s2Rows.push([
+              '', pg.projCode, pg.projName, 'TỔNG HĐ', `${cg.contractCode} — ${cg.contractName}`, cg.contractor,
+              `Tổng ${cg.rounds.length} đợt`, '', '', 0, 0, 0, 0, '', '', '', ''
+            ]);
+            cg.rounds.forEach(r => {
+              seqNo++;
+              const r1 = s2Rows.length + 1;
+              const vAmt = Math.round(r.amount), vPaid = Math.round(r.paid), vSub = Math.round(r.submitted), vRem = Math.round(r.remaining);
+              cTotals[0] += vAmt; cTotals[1] += vPaid; cTotals[2] += vSub; cTotals[3] += vRem;
+              s2Rows.push([
+                seqNo, r.projCode, r.projName, r.contractCode, r.contractName, r.contractor,
+                `↳ ${r.dotLabel}`, r.label, r.fiscalYear,
+                vAmt, vPaid, vSub,
+                xlFormulaCell(`MAX(0,SUM(J${r1})-SUM(K${r1}))`, vRem),
+                r.invDate ? toExcelDateSerial(r.invDate) : '',
+                r.effPayDate ? toExcelDateSerial(r.effPayDate) : '',
+                r.dueDate ? toExcelDateSerial(r.dueDate) : '',
+                r.statusLabel
+              ]);
+            });
+            ['J', 'K', 'L', 'M'].forEach((colL, ci) => {
+              s2Rows[cRow0][9 + ci] = xlFormulaCell(`SUM(${colL}${firstR1}:${colL}${lastR1})`, cTotals[ci]);
+              pTotals[ci] += cTotals[ci];
+            });
+          });
+          ['J', 'K', 'L', 'M'].forEach((colL, ci) => {
+            s2Rows[pRow0][9 + ci] = xlFormulaCell(cSumRow1s.map(rr => `${colL}${rr}`).join('+'), pTotals[ci]);
+            gTotals2[ci] += pTotals[ci];
+          });
+        });
+        ['J', 'K', 'L', 'M'].forEach((colL, ci) => {
+          s2Rows[1][9 + ci] = xlFormulaCell(pSumRow1s2.map(rr => `${colL}${rr}`).join('+'), gTotals2[ci]);
         });
         const ws2 = formatStyledSheet(XLSX.utils.aoa_to_sheet(s2Rows), {
           headerRow: 0,
-          addTotalRow: true,
-          colTypes: { 0: 'center', 8: 'int', 13: 'date', 14: 'date', 15: 'date', 16: 'status' }
+          addTotalRow: false,
+          colTypes: { 0: 'center', 8: 'int', 9: 'vnd', 10: 'vnd', 11: 'vnd', 12: 'vnd', 13: 'date', 14: 'date', 15: 'date', 16: 'status' }
+        });
+        applyHierarchicalSheetStyles(ws2, {
+          grandRows: s2GrandRows,
+          projectRows: s2ProjRows,
+          contractRows: s2CtrRows,
+          mutedCols: [1, 2],
+          vndCols: [9, 10, 11, 12]
         });
         XLSX.utils.book_append_sheet(wb, ws2, 'Chi_tiet_Dot_TT');
 
@@ -23870,12 +24599,7 @@ function setupDailyBackupTrigger() {
             if (act === 'open-proj') {
               const p = (state.projects || []).find(x => String(x.id) === String(pid));
               if (!p) return;
-              state.viewAllProjects = false;
-              state.activeProjectId = p.id;
-              resetProjectViewFilters();
-              saveLocalViewState();
-              renderAll();
-              switchTab(canViewModule('finance') ? 'finance' : 'overview');
+              enterProjectMode(p.id, canViewModule('finance') ? 'finance' : 'overview');
               showToast(`Đang mở Ngân sách & Đợt TT của [${p.code}] ${p.name}`, 'info');
             } else if (act === 'drill-proj') {
               window._payTrackerView = 'detail';
@@ -26698,7 +27422,10 @@ function setupDailyBackupTrigger() {
 
       loadLocalViewState();
       checkAuthSession();
+      window._inProjectMode = false;
+      state.viewAllProjects = true;
       renderAll();
+      switchTab('company_overview');
     })();
   </script>
 
