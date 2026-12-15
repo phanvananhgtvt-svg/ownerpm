@@ -406,7 +406,7 @@
         <button id="btn-reset-demo" type="button" class="w-full text-xs text-slate-400 hover:text-rose-300 py-1 px-3 rounded-lg transition text-center">
           Khôi phục dữ liệu mẫu
         </button>
-        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.9.68 • Cột Ghi chú đợt thanh toán với bảng theo dõi mốc hồ sơ (thêm/xóa hàng tùy ý)</div>
+        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.9.71 • Sửa triệt để lỗi lưu Ghi chú đợt thanh toán (ghi trực tiếp bản ghi sống &amp; hiển thị ngay trên bảng)</div>
       </div>
     </aside>
 
@@ -3614,10 +3614,12 @@
           contractor: String(c.contractor || ''),
           value: Number(c.value) || 0,
           budgetItemId: bid,
+          advNoteRows: normalizeRoundNoteRows(c.advNoteRows),
           rounds: (Array.isArray(c.rounds) ? c.rounds : []).filter(r => r && typeof r === 'object').map((r, j) => ({
             ...r,
             id: String(r.id || ('rd_' + j)),
             label: String(r.label || ('Đợt ' + (j + 1))),
+            noteRows: normalizeRoundNoteRows(r.noteRows),
             splits: Array.isArray(r.splits) ? r.splits.filter(sp => sp && typeof sp === 'object').map((sp, k) => ({
               id: String(sp.id || ('sp_' + j + '_' + k)),
               amount: Number(sp.amount) || 0,
@@ -4204,8 +4206,10 @@
       ];
 
       function normalizeRoundNoteRows(rows) {
-        if (!Array.isArray(rows)) return [];
-        return rows
+        const arr = Array.isArray(rows)
+          ? rows
+          : (rows && typeof rows === 'object' ? Object.values(rows) : []);
+        return arr
           .filter(x => x && typeof x === 'object')
           .map(x => ({
             label: String(x.label || '').trim(),
@@ -4220,12 +4224,14 @@
         const filled = list.filter(x => x.date || x.info);
         const latestWithDate = [...filled].reverse().find(x => x.date);
         const latestAny = filled[filled.length - 1] || null;
+        const displayRows = filled.length ? filled : list;
         const tooltipLines = filled.length
           ? filled.map(x => `${x.label || 'Mốc'}: ${[x.date ? fmtDateVN(x.date) : '', x.info].filter(Boolean).join(' — ')}`)
           : (list.length ? list.map(x => `${x.label || 'Mốc'}: (chưa nhập ngày)`) : ['Bấm để mở bảng ghi chú theo dõi mốc hồ sơ đợt thanh toán']);
         return {
           total: list.length,
           filledCount: filled.length,
+          displayRows,
           latestDate: latestWithDate ? latestWithDate.date : '',
           latestLabel: latestAny ? latestAny.label : '',
           tooltip: tooltipLines.join('\n')
@@ -4236,16 +4242,34 @@
         const sum = getRoundNoteSummary(rows);
         const hasFilled = sum.filledCount > 0;
         const hasAny = sum.total > 0;
-        const cls = hasFilled
-          ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300 font-bold'
-          : (hasAny
-            ? 'bg-sky-50 hover:bg-sky-100 text-sky-700 border-sky-200 font-semibold'
-            : 'bg-slate-50 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border-slate-200 font-medium');
-        const labelTxt = hasFilled ? `📝 ${sum.filledCount} mốc` : (hasAny ? `📝 ${sum.total} dòng` : '📝 Ghi chú');
-        const subHtml = (!compact && sum.latestDate)
-          ? `<div class="text-[10px] text-slate-500 mt-0.5 leading-tight">${esc(fmtDateVN(sum.latestDate))}</div>`
-          : '';
-        return `<button type="button" ${attrsHtml} class="allow-readonly inline-flex items-center gap-1 ${compact ? 'px-2 py-0.5 text-[10.5px]' : 'px-2.5 py-1 text-[11px]'} rounded-lg border transition ${cls}" title="${esc(sum.tooltip)}">${labelTxt}</button>${subHtml}`;
+        if (compact) {
+          const cls = hasFilled
+            ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300 font-bold'
+            : (hasAny
+              ? 'bg-sky-50 hover:bg-sky-100 text-sky-700 border-sky-200 font-semibold'
+              : 'bg-slate-50 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border-slate-200 font-medium');
+          const labelTxt = hasFilled ? `📝 ${sum.filledCount} mốc` : (hasAny ? `📝 ${sum.total} dòng` : '📝 Ghi chú');
+          return `<button type="button" ${attrsHtml} class="allow-readonly inline-flex items-center gap-1 px-2 py-0.5 text-[10.5px] rounded-lg border transition ${cls}" title="${esc(sum.tooltip)}">${labelTxt}</button>`;
+        }
+        if (!hasAny) {
+          return `<button type="button" ${attrsHtml} class="allow-readonly inline-flex items-center gap-1 px-2.5 py-1 text-[11px] rounded-lg border transition bg-slate-50 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border-slate-200 font-medium" title="Bấm để mở bảng ghi chú theo dõi mốc hồ sơ">📝 Ghi chú</button>`;
+        }
+        const previewRows = sum.displayRows.slice(0, 4);
+        const moreCnt = Math.max(0, sum.displayRows.length - previewRows.length);
+        const linesHtml = previewRows.map(x => {
+          const valParts = [x.date ? `<strong class="text-emerald-800">${esc(fmtDateVN(x.date))}</strong>` : '', x.info ? `<span class="text-slate-600">${esc(x.info)}</span>` : ''].filter(Boolean).join(' · ');
+          return `<div class="flex items-baseline justify-between gap-2 text-[10.5px] leading-snug"><span class="text-slate-700 truncate max-w-[140px]">• ${esc(x.label || 'Ghi chú')}</span><span class="shrink-0 whitespace-nowrap">${valParts || '<span class="text-slate-400 italic">—</span>'}</span></div>`;
+        }).join('');
+        const boxCls = hasFilled
+          ? 'bg-emerald-50/80 hover:bg-emerald-100/80 border-emerald-300 text-emerald-900'
+          : 'bg-sky-50/80 hover:bg-sky-100/80 border-sky-200 text-sky-900';
+        return `<button type="button" ${attrsHtml} class="allow-readonly w-full min-w-[215px] max-w-[270px] text-left p-2 rounded-xl border transition ${boxCls}" title="${esc(sum.tooltip)}">
+          <div class="flex items-center justify-between gap-2 mb-1 pb-1 border-b ${hasFilled ? 'border-emerald-200' : 'border-sky-200'}">
+            <span class="text-[10.5px] font-bold">${hasFilled ? `📝 ${sum.filledCount} mốc đã lưu` : `📝 ${sum.total} dòng ghi chú`}</span>
+            <span class="text-[10px] font-semibold underline opacity-80">Xem / Sửa</span>
+          </div>
+          <div class="space-y-0.5">${linesHtml}${moreCnt > 0 ? `<div class="text-[10px] text-slate-500 italic">+ ${moreCnt} dòng khác...</div>` : ''}</div>
+        </button>`;
       }
 
       function findLiveRoundNoteRows(pid, cid, rid, kind) {
@@ -4257,8 +4281,15 @@
         return (r && r.noteRows) || [];
       }
 
-      function openRoundNoteModal(proj, contract, roundObj, isAdv) {
+      function openRoundNoteModal(proj, contract, roundObj, isAdv, roundIdxHint) {
         if (!contract) return;
+        const targetProjId = proj ? String(proj.id || '') : '';
+        const targetContractId = String(contract.id || '');
+        const targetRoundId = roundObj ? String(roundObj.id || '') : '';
+        const targetRoundIdx = typeof roundIdxHint === 'number' && roundIdxHint >= 0
+          ? roundIdxHint
+          : (roundObj && Array.isArray(contract.rounds) ? contract.rounds.indexOf(roundObj) : -1);
+
         const canEdit = canEditModule('finance');
         const existing = normalizeRoundNoteRows(isAdv ? contract.advNoteRows : (roundObj && roundObj.noteRows));
         let workingRows = existing.length
@@ -4266,6 +4297,18 @@
           : DEFAULT_ROUND_NOTE_ROWS.map(x => ({ ...x }));
         const roundTitle = isAdv ? 'Tạm ứng hợp đồng' : ((roundObj && roundObj.label) || 'Đợt thanh toán');
         const roundAmt = isAdv ? (Number(contract.adv) || 0) : (Number(roundObj && roundObj.amount) || 0);
+
+        const readDomRows = () => {
+          const wrapDom = document.getElementById('rn-table-wrap');
+          if (!wrapDom) return null;
+          const trs = [...wrapDom.querySelectorAll('tbody tr[data-rn-row]')];
+          if (!trs.length && workingRows.length) return null;
+          return trs.map(tr => ({
+            label: (tr.querySelector('input[data-rn-f="label"]')?.value || '').trim(),
+            date: (tr.querySelector('input[data-rn-f="date"]')?.value || '').trim(),
+            info: (tr.querySelector('input[data-rn-f="info"]')?.value || '').trim()
+          }));
+        };
 
         openModal(`📝 Ghi chú theo dõi hồ sơ — ${contract.code} (${roundTitle})`, `
           <div class="space-y-3">
@@ -4282,21 +4325,50 @@
             </div>
             <div id="rn-table-wrap" class="overflow-x-auto max-h-[52vh] border border-slate-200 rounded-xl bg-white"></div>
             <div class="text-[11px] text-slate-500">
-              💡 Bấm <b>+ Thêm hàng</b> để thêm mốc theo dõi mới hoặc bấm <b>✕</b> ở cuối dòng để xóa hàng. Dữ liệu được lưu riêng cho từng đợt thanh toán.
+              💡 Bấm <b>+ Thêm hàng</b> để thêm mốc mới hoặc <b>✕</b> cuối dòng để xóa. Sau khi bấm <b>Lưu thông tin</b>, các mốc đã nhập sẽ <b>hiển thị trực tiếp ngay tại cột Ghi chú</b> trên bảng đợt thanh toán.
             </div>
           </div>
         `, () => {
           if (!canEdit) { closeModal(); return; }
+          const domRows = readDomRows();
+          if (domRows !== null) workingRows = domRows;
           const cleaned = normalizeRoundNoteRows(workingRows);
-          // If user left all 4 untouched default rows with zero dates & zero info, store [] so badge stays clean
-          const hasMeaningful = cleaned.some(x => x.date || x.info) || cleaned.some((x, idx) => !DEFAULT_ROUND_NOTE_ROWS[idx] || x.label !== DEFAULT_ROUND_NOTE_ROWS[idx].label) || cleaned.length !== DEFAULT_ROUND_NOTE_ROWS.length;
-          const toSave = hasMeaningful ? cleaned : [];
-          if (isAdv) contract.advNoteRows = toSave;
-          else if (roundObj) roundObj.noteRows = toSave;
+          const isUntouchedDefaults = cleaned.length === DEFAULT_ROUND_NOTE_ROWS.length
+            && cleaned.every((x, idx) => !x.date && !x.info && x.label === DEFAULT_ROUND_NOTE_ROWS[idx].label);
+          const toSave = isUntouchedDefaults ? [] : cleaned;
+
+          // Re-locate LIVE project -> contract -> round inside state.projects (immune to normalizeProject re-cloning!)
+          let liveP = (targetProjId && (state.projects || []).find(x => String(x.id) === targetProjId)) || null;
+          let liveC = liveP ? (liveP.contracts || []).find(x => String(x.id) === targetContractId) : null;
+          if (!liveC) {
+            for (const pObj of (state.projects || [])) {
+              const hit = (pObj.contracts || []).find(x => String(x.id) === targetContractId);
+              if (hit) { liveP = pObj; liveC = hit; break; }
+            }
+          }
+          let savedOk = false;
+          if (liveC) {
+            if (isAdv) {
+              liveC.advNoteRows = toSave;
+              savedOk = true;
+            } else {
+              const rList = Array.isArray(liveC.rounds) ? liveC.rounds : [];
+              const liveR = (targetRoundId ? rList.find(r => String(r.id) === targetRoundId) : null)
+                || (targetRoundIdx >= 0 ? rList[targetRoundIdx] : null);
+              if (liveR) {
+                liveR.noteRows = toSave;
+                savedOk = true;
+              }
+            }
+          }
+          if (!savedOk) {
+            if (isAdv) contract.advNoteRows = toSave;
+            else if (roundObj) roundObj.noteRows = toSave;
+          }
           saveState();
           closeModal();
           renderAll();
-          showToast(toSave.length ? `Đã lưu ${toSave.length} dòng ghi chú cho ${contract.code} (${roundTitle})` : `Đã cập nhật ghi chú cho ${contract.code}`);
+          showToast(toSave.length ? `Đã lưu ${toSave.length} dòng ghi chú cho ${contract.code} (${roundTitle})` : `Chưa có ngày/nội dung mới nào được nhập cho ${contract.code}`, toSave.length ? 'success' : 'info');
         });
 
         setTimeout(() => {
@@ -4319,7 +4391,7 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                   ${workingRows.length ? workingRows.map((row, idx) => `
-                    <tr class="hover:bg-slate-50/80">
+                    <tr data-rn-row="${idx}" class="hover:bg-slate-50/80">
                       <td class="py-1.5 px-2.5 border-r border-slate-200 text-center text-slate-500 font-semibold">${idx + 1}</td>
                       <td class="p-1.5 border-r border-slate-200">
                         <input type="text" data-rn-i="${idx}" data-rn-f="label" value="${esc(row.label || '')}" ${canEdit ? '' : 'disabled'} placeholder="VD: Ngày nhà thầu gửi HS..." class="w-full text-xs font-medium text-slate-800 border border-slate-300 rounded-lg px-2 py-1.5 bg-white disabled:bg-slate-50" />
@@ -4357,6 +4429,8 @@
           wrapEl.addEventListener('click', e => {
             const delBtn = e.target.closest('[data-rn-del]');
             if (!delBtn || !canEdit) return;
+            const domSnap = readDomRows();
+            if (domSnap !== null) workingRows = domSnap;
             const idx = Number(delBtn.dataset.rnDel);
             workingRows.splice(idx, 1);
             renderRows();
@@ -4364,11 +4438,15 @@
 
           const addBtn = document.getElementById('rn-add-row');
           if (addBtn) addBtn.addEventListener('click', () => {
+            const domSnap = readDomRows();
+            if (domSnap !== null) workingRows = domSnap;
             workingRows.push({ label: '', date: '', info: '' });
             renderRows(workingRows.length - 1);
           });
           const defBtn = document.getElementById('rn-fill-defaults');
           if (defBtn) defBtn.addEventListener('click', () => {
+            const domSnap = readDomRows();
+            if (domSnap !== null) workingRows = domSnap;
             const existingKeys = new Set(workingRows.map(x => String(x.label || '').trim().toLowerCase()));
             let added = 0;
             DEFAULT_ROUND_NOTE_ROWS.forEach(d => {
@@ -8216,7 +8294,7 @@
                   <button type="button" data-action="create-adv-form" data-cid="${esc(c.id)}" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200" title="Mở biểu mẫu Đề nghị Tạm ứng (BMKT_02)">${linkedAdvPay ? '📝 Sửa BMKT_02' : '📝 Tạo BMKT_02'}</button>
                   ${!c.advDate && Number(c.adv) > 0 ? `<button type="button" data-action="approve-adv" data-cid="${esc(c.id)}" class="px-2 py-1 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white">✓ Duyệt chi</button>` : `<span class="text-xs text-emerald-600 font-semibold">${c.advDate ? 'Đã duyệt' : 'Nhập số tiền'}</span>`}
                 </td>
-                <td class="py-2.5 px-3 text-center whitespace-nowrap">${renderRoundNoteBtnHtml(c.advNoteRows, `data-action="round-note" data-cid="${esc(c.id)}" data-id="__ADV__"`)}</td>
+                <td class="py-2.5 px-3 text-left align-top">${renderRoundNoteBtnHtml(c.advNoteRows, `data-action="round-note" data-pid="${esc(c._projId || proj.id || '')}" data-cid="${esc(c.id)}" data-id="__ADV__"`)}</td>
               </tr>`);
           }
           (c.rounds || []).forEach((r, rIdx) => {
@@ -8249,7 +8327,7 @@
                   ${!rm.isFullyPaid && !rm.hasSplits ? `<button type="button" data-action="approve-round" data-cid="${esc(c.id)}" data-id="${esc(r.id)}" class="px-2 py-1 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white">✓ Duyệt chi</button>` : ''}
                   <button type="button" data-action="del-round" data-cid="${esc(c.id)}" data-id="${esc(r.id)}" class="text-xs text-rose-600 hover:underline">Xóa</button>
                 </td>
-                <td class="py-2.5 px-3 text-center whitespace-nowrap">${renderRoundNoteBtnHtml(r.noteRows, `data-action="round-note" data-cid="${esc(c.id)}" data-id="${esc(r.id)}"`)}</td>
+                <td class="py-2.5 px-3 text-left align-top">${renderRoundNoteBtnHtml(r.noteRows, `data-action="round-note" data-pid="${esc(c._projId || proj.id || '')}" data-cid="${esc(c.id)}" data-id="${esc(r.id || '')}" data-ridx="${rIdx}"`)}</td>
               </tr>`);
             if (rm.hasSplits) {
               (r.splits || []).forEach((sp, sIdx) => {
@@ -16832,8 +16910,9 @@
             saveState(); renderAll(); showToast('Đã xóa lần chi nhỏ', 'info');
           }
         } else if (action === 'round-note') {
-          let targetP = proj;
-          let c = (proj && proj.contracts || []).find(x => String(x.id) === String(btn.dataset.cid));
+          const pidAttr = btn.dataset.pid || '';
+          let targetP = (pidAttr && (state.projects || []).find(x => String(x.id) === String(pidAttr))) || (proj && proj.id !== '__ALL__' ? proj : null);
+          let c = targetP ? (targetP.contracts || []).find(x => String(x.id) === String(btn.dataset.cid)) : null;
           if (!c) {
             for (const pObj of (state.projects || [])) {
               const hit = (pObj.contracts || []).find(x => String(x.id) === String(btn.dataset.cid));
@@ -16842,8 +16921,20 @@
           }
           if (c) {
             const isAdv = id === '__ADV__';
-            const rObj = isAdv ? null : (c.rounds || []).find(r => String(r.id) === String(id));
-            if (isAdv || rObj) openRoundNoteModal(targetP, c, rObj, isAdv);
+            let rObj = null;
+            let rIdxVal = -1;
+            if (!isAdv) {
+              const rList = Array.isArray(c.rounds) ? c.rounds : [];
+              rObj = (id ? rList.find(r => String(r.id) === String(id)) : null);
+              if (!rObj && btn.dataset.ridx !== undefined) {
+                rObj = rList[Number(btn.dataset.ridx)] || null;
+              }
+              if (rObj) {
+                rIdxVal = rList.indexOf(rObj);
+                if (!rObj.id) rObj.id = 'rd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+              }
+            }
+            if (isAdv || rObj) openRoundNoteModal(targetP, c, rObj, isAdv, rIdxVal);
           }
         } else if (action === 'del-round') {
           const c = proj.contracts.find(x => String(x.id) === String(btn.dataset.cid));
