@@ -406,7 +406,7 @@
         <button id="btn-reset-demo" type="button" class="w-full text-xs text-slate-400 hover:text-rose-300 py-1 px-3 rounded-lg transition text-center">
           Khôi phục dữ liệu mẫu
         </button>
-        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.9.71 • Sửa triệt để lỗi lưu Ghi chú đợt thanh toán (ghi trực tiếp bản ghi sống &amp; hiển thị ngay trên bảng)</div>
+        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.9.72 • Đồng bộ 2 chiều Ngày xuất HĐ Quyết toán giữa Theo dõi Thanh toán Đợt &amp; Theo dõi Bảo hành HĐ</div>
       </div>
     </aside>
 
@@ -16390,6 +16390,7 @@
           const r = c && (c.rounds || []).find(x => String(x.id) === String(el.dataset.roundId));
           if (r) {
             const fld = el.dataset.roundField;
+            let wrSynced = false;
             if (fld === 'fiscalTag') {
               const pf = parseFiscalTag(el.value, getProjectBudgetYear(proj));
               r.fiscalKind = pf.kind;
@@ -16398,11 +16399,19 @@
                 const lp = (proj.payments || []).find(x => String(x.id) === String(r.paymentId));
                 if (lp) { lp.fiscalKind = pf.kind; lp.fiscalYear = pf.year; }
               }
+            } else if (fld === 'invDate') {
+              const prevInv = r.invDate || '';
+              r.invDate = el.value;
+              if (r.paymentId) {
+                const lp = (proj.payments || []).find(x => String(x.id) === String(r.paymentId));
+                if (lp) lp.invDate = el.value;
+              }
+              wrSynced = Boolean(typeof syncPaymentRoundInvDateToWarranty === 'function' && syncPaymentRoundInvDateToWarranty(c, proj, r, el.value, prevInv).syncedWarranty);
             } else {
               r[fld] = fld === 'amount' ? parseVnd(el.value) : el.value;
             }
             saveState(); renderAll();
-            showToast('Đã cập nhật chi tiết đợt thanh toán');
+            showToast(wrSynced ? 'Đã cập nhật Ngày xuất HĐ & đồng bộ sang Theo dõi Bảo hành HĐ' : 'Đã cập nhật chi tiết đợt thanh toán');
           }
         } else if (el.dataset.budgetId && el.dataset.budgetField) {
           if (!isAdminUser()) { showToast('Chỉ Quản trị viên (Admin) mới được phép chỉnh sửa Bảng phân bổ Ngân sách', 'error'); renderAll(); return; }
@@ -26101,17 +26110,26 @@ function setupDailyBackupTrigger() {
             const { p, c, r, isAdv } = locateRound(el.dataset.ptPid, el.dataset.ptCid, el.dataset.ptRid, el.dataset.ptKind);
             if (!p || !c) return;
             const val = String(el.value || '').trim();
+            let wrSynced = false;
             if (isAdv) {
               if (el.dataset.ptField === 'invDate') c.advInvDate = val;
               else if (el.dataset.ptField === 'payDate') c.advDate = val;
             } else if (r) {
-              if (el.dataset.ptField === 'invDate') r.invDate = val;
+              if (el.dataset.ptField === 'invDate') {
+                const prevInv = r.invDate || '';
+                r.invDate = val;
+                if (r.paymentId && Array.isArray(p.payments)) {
+                  const lp = p.payments.find(x => String(x.id) === String(r.paymentId));
+                  if (lp) lp.invDate = val;
+                }
+                wrSynced = Boolean(syncPaymentRoundInvDateToWarranty(c, p, r, val, prevInv).syncedWarranty);
+              }
               else if (el.dataset.ptField === 'payDate') r.payDate = val;
             }
             saveState();
             if (latestNotifRef) latestNotifRef.location = `Theo dõi Đợt TT → [${p.code}] ${c.code}`;
             renderAll();
-            showToast(`Đã cập nhật ${el.dataset.ptField === 'invDate' ? 'Ngày xuất HĐ' : 'Ngày thanh toán'} cho [${p.code}] ${c.code}`);
+            showToast(`Đã cập nhật ${el.dataset.ptField === 'invDate' ? 'Ngày xuất HĐ' : 'Ngày thanh toán'} cho [${p.code}] ${c.code}${wrSynced ? ' (đã đồng bộ sang Theo dõi Bảo hành HĐ)' : ''}`);
           });
 
           tabEl.addEventListener('click', e => {
@@ -26232,6 +26250,66 @@ function setupDailyBackupTrigger() {
         }
 
         return { startDate: '', source: '', isAuto: false, isSettled: isSettledFlag };
+      }
+
+      function findContractSettlementRound(c) {
+        if (!c || !Array.isArray(c.rounds) || !c.rounds.length) return null;
+        const settleRe = /quyết\s*toán|quyet\s*toan|\bqt\b|hoàn\s*thành|hoan\s*thanh|bàn\s*giao|ban\s*giao|nghiệm\s*thu\s*cuối|đợt\s*cuối/i;
+        const qtRounds = c.rounds.filter(r => r && settleRe.test(`${r.label || ''} ${r.note || ''}`));
+        if (qtRounds.length) return qtRounds[qtRounds.length - 1];
+        return c.rounds[c.rounds.length - 1] || null;
+      }
+
+      function syncWarrantyStartDateToPaymentRound(c, proj, newDateStr) {
+        if (!c) return { syncedRound: null };
+        const val = String(newDateStr || '').trim();
+        const isIso = /^\d{4}-\d{2}-\d{2}$/.test(val);
+        c.warrantyStartDate = isIso ? val : '';
+        const targetRound = findContractSettlementRound(c);
+        if (targetRound && isIso) {
+          targetRound.invDate = val;
+          if (targetRound.paymentId && proj && Array.isArray(proj.payments)) {
+            const lp = proj.payments.find(p => String(p.id) === String(targetRound.paymentId));
+            if (lp) lp.invDate = val;
+          }
+          // If auto-detection now resolves cleanly to the same round invDate, clear manual override flag so badge shows live link
+          c.warrantyStartDate = '';
+          const autoCheck = detectContractSettlementInvoiceDate(c, proj);
+          if (autoCheck.startDate !== val) {
+            c.warrantyStartDate = val;
+          }
+          return { syncedRound: targetRound };
+        }
+        return { syncedRound: null };
+      }
+
+      function syncPaymentRoundInvDateToWarranty(c, proj, roundObj, newDateStr, prevInvDate) {
+        if (!c || !roundObj) return { syncedWarranty: false };
+        const settleRe = /quyết\s*toán|quyet\s*toan|\bqt\b|hoàn\s*thành|hoan\s*thanh|bàn\s*giao|ban\s*giao|nghiệm\s*thu\s*cuối|đợt\s*cuối/i;
+        const settleRound = findContractSettlementRound(c);
+        const isTargetSettlement = (settleRound && String(settleRound.id || '') === String(roundObj.id || '') && settleRound === roundObj)
+          || settleRe.test(`${roundObj.label || ''} ${roundObj.note || ''}`);
+        if (!isTargetSettlement) return { syncedWarranty: false };
+
+        const val = String(newDateStr || '').trim();
+        const isIso = /^\d{4}-\d{2}-\d{2}$/.test(val);
+        const hadManual = /^\d{4}-\d{2}-\d{2}$/.test(String(c.warrantyStartDate || '').trim());
+
+        if (isIso) {
+          c.warrantyStartDate = '';
+          const autoDet = detectContractSettlementInvoiceDate(c, proj);
+          if (autoDet.startDate !== val) {
+            c.warrantyStartDate = val;
+          }
+          return { syncedWarranty: true, startDate: val };
+        } else {
+          // User cleared invDate on settlement round -> also clear manual warrantyStartDate if it matched old invDate
+          if (hadManual && (!prevInvDate || String(c.warrantyStartDate).trim() === String(prevInvDate).trim())) {
+            c.warrantyStartDate = '';
+            return { syncedWarranty: true, startDate: '' };
+          }
+        }
+        return { syncedWarranty: false };
       }
 
       function calcContractWarranty(c, proj, refDateStr) {
@@ -26580,11 +26658,18 @@ function setupDailyBackupTrigger() {
               renderWarrantyTab(getActiveProject());
               showToast(`Đã cập nhật thời gian bảo hành ${c.code}: ${c.warrantyMonths ? c.warrantyMonths + ' tháng' : 'Chưa thiết lập'}`);
             } else if (el.dataset.wrStart) {
-              c.warrantyStartDate = String(el.value || '').trim();
+              const newVal = String(el.value || '').trim();
+              const syncRes = syncWarrantyStartDateToPaymentRound(c, p, newVal);
               saveState();
               if (latestNotifRef) latestNotifRef.location = `Bảo hành HĐ → Mốc BH ${c.code}`;
-              renderWarrantyTab(getActiveProject());
-              showToast(c.warrantyStartDate ? `Đã cập nhật mốc tính bảo hành ${c.code}: ${fmtDateVN(c.warrantyStartDate)}` : `Đã khôi phục mốc bảo hành tự động cho ${c.code}`);
+              renderAll();
+              if (newVal) {
+                showToast(syncRes.syncedRound
+                  ? `Đã cập nhật Ngày XHĐ Quyết toán ${c.code}: ${fmtDateVN(newVal)} (đã đồng bộ sang Đợt TT "${syncRes.syncedRound.label || 'Quyết toán'}")`
+                  : `Đã cập nhật mốc tính bảo hành ${c.code}: ${fmtDateVN(newVal)}`);
+              } else {
+                showToast(`Đã khôi phục mốc bảo hành tự động cho ${c.code}`);
+              }
             } else if (el.dataset.wrReleased) {
               c.warrantyReleased = Boolean(el.checked);
               saveState();
