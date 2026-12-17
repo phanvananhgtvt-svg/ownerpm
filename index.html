@@ -406,7 +406,7 @@
         <button id="btn-reset-demo" type="button" class="w-full text-xs text-slate-400 hover:text-rose-300 py-1 px-3 rounded-lg transition text-center">
           Khôi phục dữ liệu mẫu
         </button>
-        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.9.72 • Đồng bộ 2 chiều Ngày xuất HĐ Quyết toán giữa Theo dõi Thanh toán Đợt &amp; Theo dõi Bảo hành HĐ</div>
+        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.9.74 • Bộ lọc Trạng thái &amp; Đúng hạn / Trễ hạn (kèm nút lọc nhanh) cho bảng Theo dõi Đợt thanh toán</div>
       </div>
     </aside>
 
@@ -1491,17 +1491,35 @@
               <p class="text-xs text-slate-500">Chọn năm cho từng đợt thanh toán (2025, 2026, 2027, 2028...) và cập nhật trực tiếp Ngày XHĐ / Ngày TT</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <select id="filter-fiscal-rounds" class="text-xs sm:text-sm font-semibold border border-amber-300 rounded-xl px-3 py-2 bg-amber-50/60 text-slate-800" title="Lọc các đợt thanh toán theo Năm">
+              <select id="filter-fiscal-rounds" class="allow-readonly text-xs sm:text-sm font-semibold border border-amber-300 rounded-xl px-3 py-2 bg-amber-50/60 text-slate-800" title="Lọc các đợt thanh toán theo Năm">
                 <option value="all">📅 Tất cả các năm</option>
               </select>
-              <select id="filter-contract-rounds" class="text-xs sm:text-sm border border-slate-300 rounded-xl px-3 py-2 bg-white">
+              <select id="filter-contract-rounds" class="allow-readonly text-xs sm:text-sm border border-slate-300 rounded-xl px-3 py-2 bg-white">
                 <option value="all">Tất cả hợp đồng</option>
+              </select>
+              <select id="filter-status-rounds" class="allow-readonly text-xs sm:text-sm font-semibold border border-indigo-200 rounded-xl px-3 py-2 bg-indigo-50/40 text-slate-800" title="Lọc theo Trạng thái thanh toán">
+                <option value="all">📋 Tất cả trạng thái</option>
+                <option value="Đã thanh toán">✅ Đã thanh toán</option>
+                <option value="Đã xuất HĐ – Chờ TT">⏳ Đã xuất HĐ – Chờ TT</option>
+                <option value="TT một phần">✂ TT một phần</option>
+                <option value="Chưa xuất HĐ">📄 Chưa xuất HĐ</option>
+                <option value="unpaid">💰 Chưa thanh toán xong</option>
+              </select>
+              <select id="filter-timely-rounds" class="allow-readonly text-xs sm:text-sm font-semibold border border-emerald-200 rounded-xl px-3 py-2 bg-emerald-50/40 text-slate-800" title="Lọc theo Đúng hạn / Trễ hạn hợp đồng">
+                <option value="all">⏱ Tất cả đúng hạn / trễ hạn</option>
+                <option value="ontime">✓ Đúng hạn (Đã TT)</option>
+                <option value="late_all">🔥 Trễ hạn / Quá hạn (tất cả)</option>
+                <option value="late_paid">⚠ Đã TT nhưng trễ hạn</option>
+                <option value="overdue_pending">🔥 Đang chờ TT bị quá hạn</option>
+                <option value="pending_in_term">⏳ Đang chờ TT (còn hạn)</option>
+                <option value="no_inv">— Chưa có ngày XHĐ</option>
               </select>
               <button id="btn-add-round" type="button" class="px-3.5 py-2 text-xs sm:text-sm font-medium rounded-xl bg-brand-600 hover:bg-brand-700 text-white transition">
                 + Thêm đợt thanh toán
               </button>
             </div>
           </div>
+          <div id="rounds-quick-filter-pills" class="flex flex-wrap items-center gap-1.5 mb-3"></div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-sm">
               <thead>
@@ -2072,11 +2090,14 @@
             <select id="paytracker-filter-status" class="allow-readonly text-xs font-semibold border border-indigo-300 rounded-xl px-3 py-2 bg-indigo-50/40 text-slate-800">
               <option value="active_unpaid" selected>📋 Chưa thanh toán xong (Tự động ẩn đã TT)</option>
               <option value="unpaid_submitted">⏳ Đang trình / Chờ TT (đã xuất HĐ)</option>
-              <option value="overdue">🔴 Quá hạn thanh toán</option>
+              <option value="overdue">🔴 Quá hạn thanh toán (chưa TT)</option>
+              <option value="late_all">🔥 Tất cả Trễ hạn / Quá hạn (gồm đã TT trễ)</option>
               <option value="due_soon">⏰ Sắp đến hạn TT (≤ 7 ngày)</option>
               <option value="partial">✂ Thanh toán một phần</option>
               <option value="unbilled">📝 Chưa xuất hóa đơn / Dự kiến</option>
-              <option value="paid">🙈 Đã thanh toán xong (đã tự động ẩn)</option>
+              <option value="paid_ontime">✅ Đã thanh toán đúng hạn</option>
+              <option value="paid_late">⚠️ Đã thanh toán nhưng trễ hạn</option>
+              <option value="paid">🙈 Đã thanh toán xong (tất cả)</option>
               <option value="all">📑 Tất cả đợt thanh toán (gồm cả đã TT)</option>
             </select>
           </div>
@@ -2136,6 +2157,9 @@
                 <button id="btn-warranty-scope-all" type="button" class="allow-readonly px-2.5 py-1 rounded-lg font-semibold bg-white text-indigo-700 shadow-sm transition">Tất cả dự án</button>
                 <button id="btn-warranty-scope-active" type="button" class="allow-readonly px-2.5 py-1 rounded-lg font-medium text-slate-600 hover:text-slate-900 transition">Chỉ DA đang mở</button>
               </div>
+              <button id="btn-sync-warranty-to-rounds" type="button" class="px-3 py-2 text-xs font-semibold rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition shadow-sm" title="Đẩy toàn bộ Ngày XHĐ Quyết toán đã chỉnh tay ở bảng Bảo hành sang Đợt thanh toán Quyết toán tương ứng">
+                🔄 Đồng bộ Ngày XHĐ → Đợt TT
+              </button>
               <button id="btn-export-warranty-xlsx" type="button" class="allow-readonly px-3.5 py-2 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-sm">
                 ⬇ Xuất Excel Bảo hành
               </button>
@@ -4772,7 +4796,7 @@
           const el = document.getElementById(id);
           if (el) el.value = '';
         });
-        ['task-filter-status', 'filter-contract-rounds', 'tracking-eval-filter'].forEach(id => {
+        ['task-filter-status', 'filter-contract-rounds', 'filter-status-rounds', 'filter-timely-rounds', 'tracking-eval-filter'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.value = 'all';
         });
@@ -6745,6 +6769,34 @@
         };
       }
 
+      function classifyPaymentRoundTimeliness(invDate, effPayDate, delayObj) {
+        if (!invDate) return 'no_inv';
+        const d = delayObj || { lateDays: 0, pendingOver: 0 };
+        if (effPayDate) return (Number(d.lateDays) || 0) > 0 ? 'late_paid' : 'ontime';
+        return (Number(d.pendingOver) || 0) > 0 ? 'overdue_pending' : 'pending_in_term';
+      }
+
+      function matchesPaymentRoundFilters(statusStr, delayObj, invDate, effPayDate, statusFilter, timelyFilter) {
+        const sf = statusFilter || 'all';
+        const tf = timelyFilter || 'all';
+        if (sf !== 'all') {
+          if (sf === 'unpaid') {
+            if (statusStr === 'Đã thanh toán') return false;
+          } else if (statusStr !== sf) {
+            return false;
+          }
+        }
+        if (tf !== 'all') {
+          const tk = classifyPaymentRoundTimeliness(invDate, effPayDate, delayObj);
+          if (tf === 'late_all') {
+            if (tk !== 'late_paid' && tk !== 'overdue_pending') return false;
+          } else if (tk !== tf) {
+            return false;
+          }
+        }
+        return true;
+      }
+
       // =========================================================================
       // FISCAL YEAR ENGINE (Lọc đồng bộ theo Năm: 2025, 2026, 2027, 2028...)
       // =========================================================================
@@ -8246,6 +8298,12 @@
         filterSel.innerHTML = `<option value="all">Tất cả hợp đồng</option>` + proj.contracts.map(c => `<option value="${esc(c.id)}" ${curFilter === c.id ? 'selected' : ''}>${esc(c.code)} — ${esc(c.contractor)}</option>`).join('');
         filterSel.value = curFilter;
 
+        const curStatusFilter = document.getElementById('filter-status-rounds')?.value || 'all';
+        const curTimelyFilter = document.getElementById('filter-timely-rounds')?.value || 'all';
+        const hasExtraRoundFilter = curStatusFilter !== 'all' || curTimelyFilter !== 'all';
+        const todayMsRounds = getTodayMs();
+        const rdCounts = { total: 0, paid: 0, waiting: 0, partial: 0, noInv: 0, ontime: 0, lateAll: 0 };
+
         const roundRows = [];
         let sumRdAmt = 0, sumRdPaid = 0, sumRdSub = 0, sumRdCnt = 0;
         proj.contracts.forEach(c => {
@@ -8253,7 +8311,7 @@
           const noAdv = c.hasAdvance === false && !(Number(c.adv) > 0) && !c.advDate && !c.advInvDate;
           const linkedAdvPay = (proj.payments || []).find(p => String(p.contractId) === String(c.id) && p.formType === 'BMKT_02' && p.status !== 'Từ chối');
           if (noAdv) {
-            if (curFiscalFilter === 'all') {
+            if (curFiscalFilter === 'all' && !hasExtraRoundFilter) {
               roundRows.push(`
                 <tr class="bg-slate-50/60 hover:bg-slate-50">
                   <td class="py-2 px-3"><div class="font-semibold text-slate-900 text-xs">${projTagHtml(c)}${esc(c.code)} — ${esc(c.contractor)}</div></td>
@@ -8272,30 +8330,42 @@
             }
           } else if (matchesFiscalFilter(c, proj, curFiscalFilter, true)) {
             const advSt = getRoundStatus({ invDate: c.advInvDate, payDate: c.advDate });
-            const advFm = getFiscalMeta(c, proj, true);
-            const advNum = Number(c.adv) || 0;
-            sumRdCnt++; sumRdAmt += advNum;
-            if (c.advDate) sumRdPaid += advNum; else if (c.advInvDate) sumRdSub += advNum;
-            roundRows.push(`
-              <tr class="bg-blue-50/30 hover:bg-blue-50/50">
-                <td class="py-2.5 px-3"><div class="font-semibold text-slate-900 text-xs">${projTagHtml(c)}${esc(c.code)} — ${esc(c.contractor)}</div></td>
-                <td class="py-2.5 px-3 font-semibold text-brand-800 text-xs">Tạm ứng hợp đồng</td>
-                <td class="py-2.5 px-3 whitespace-nowrap">
-                  <select data-adv-field="advFiscalTag" data-adv-cid="${esc(c.id)}" class="text-[11px] font-semibold border rounded-lg px-2 py-1 ${advFm.kind === 'carryover' ? 'bg-amber-50 text-amber-900 border-amber-300' : 'bg-indigo-50 text-indigo-800 border-indigo-200'}">
-                    ${buildFiscalSelectOptions(advFm.key, proj)}
-                  </select>
-                </td>
-                <td class="py-2.5 px-3 text-right"><input type="text" inputmode="numeric" value="${fmtVndInput(c.adv || 0)}" data-adv-field="adv" data-adv-cid="${esc(c.id)}" class="w-28 text-right text-xs font-semibold text-slate-900 border border-slate-300 rounded-lg px-2 py-1 bg-white" /></td>
-                <td class="py-2.5 px-3"><input type="date" value="${esc(c.advInvDate || '')}" data-adv-field="advInvDate" data-adv-cid="${esc(c.id)}" class="text-xs border border-slate-300 rounded-lg px-2 py-1 bg-white" /></td>
-                <td class="py-2.5 px-3"><input type="date" value="${esc(c.advDate || '')}" data-adv-field="advDate" data-adv-cid="${esc(c.id)}" class="text-xs border border-slate-300 rounded-lg px-2 py-1 bg-white" /></td>
-                <td class="py-2.5 px-3">${calcPayDelay(c.advInvDate, c.advDate, c.payTermDays, getTodayMs()).html}</td>
-                <td class="py-2.5 px-3">${statusBadge(advSt)}</td>
-                <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1.5">
-                  <button type="button" data-action="create-adv-form" data-cid="${esc(c.id)}" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200" title="Mở biểu mẫu Đề nghị Tạm ứng (BMKT_02)">${linkedAdvPay ? '📝 Sửa BMKT_02' : '📝 Tạo BMKT_02'}</button>
-                  ${!c.advDate && Number(c.adv) > 0 ? `<button type="button" data-action="approve-adv" data-cid="${esc(c.id)}" class="px-2 py-1 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white">✓ Duyệt chi</button>` : `<span class="text-xs text-emerald-600 font-semibold">${c.advDate ? 'Đã duyệt' : 'Nhập số tiền'}</span>`}
-                </td>
-                <td class="py-2.5 px-3 text-left align-top">${renderRoundNoteBtnHtml(c.advNoteRows, `data-action="round-note" data-pid="${esc(c._projId || proj.id || '')}" data-cid="${esc(c.id)}" data-id="__ADV__"`)}</td>
-              </tr>`);
+            const advDelay = calcPayDelay(c.advInvDate, c.advDate, c.payTermDays, todayMsRounds);
+            const advTk = classifyPaymentRoundTimeliness(c.advInvDate, c.advDate, advDelay);
+            rdCounts.total++;
+            if (advSt === 'Đã thanh toán') rdCounts.paid++;
+            else if (advSt === 'Đã xuất HĐ – Chờ TT') rdCounts.waiting++;
+            else if (advSt === 'TT một phần') rdCounts.partial++;
+            else rdCounts.noInv++;
+            if (advTk === 'ontime') rdCounts.ontime++;
+            if (advTk === 'late_paid' || advTk === 'overdue_pending') rdCounts.lateAll++;
+
+            if (matchesPaymentRoundFilters(advSt, advDelay, c.advInvDate, c.advDate, curStatusFilter, curTimelyFilter)) {
+              const advFm = getFiscalMeta(c, proj, true);
+              const advNum = Number(c.adv) || 0;
+              sumRdCnt++; sumRdAmt += advNum;
+              if (c.advDate) sumRdPaid += advNum; else if (c.advInvDate) sumRdSub += advNum;
+              roundRows.push(`
+                <tr class="bg-blue-50/30 hover:bg-blue-50/50">
+                  <td class="py-2.5 px-3"><div class="font-semibold text-slate-900 text-xs">${projTagHtml(c)}${esc(c.code)} — ${esc(c.contractor)}</div></td>
+                  <td class="py-2.5 px-3 font-semibold text-brand-800 text-xs">Tạm ứng hợp đồng</td>
+                  <td class="py-2.5 px-3 whitespace-nowrap">
+                    <select data-adv-field="advFiscalTag" data-adv-cid="${esc(c.id)}" class="text-[11px] font-semibold border rounded-lg px-2 py-1 ${advFm.kind === 'carryover' ? 'bg-amber-50 text-amber-900 border-amber-300' : 'bg-indigo-50 text-indigo-800 border-indigo-200'}">
+                      ${buildFiscalSelectOptions(advFm.key, proj)}
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-3 text-right"><input type="text" inputmode="numeric" value="${fmtVndInput(c.adv || 0)}" data-adv-field="adv" data-adv-cid="${esc(c.id)}" class="w-28 text-right text-xs font-semibold text-slate-900 border border-slate-300 rounded-lg px-2 py-1 bg-white" /></td>
+                  <td class="py-2.5 px-3"><input type="date" value="${esc(c.advInvDate || '')}" data-adv-field="advInvDate" data-adv-cid="${esc(c.id)}" class="text-xs border border-slate-300 rounded-lg px-2 py-1 bg-white" /></td>
+                  <td class="py-2.5 px-3"><input type="date" value="${esc(c.advDate || '')}" data-adv-field="advDate" data-adv-cid="${esc(c.id)}" class="text-xs border border-slate-300 rounded-lg px-2 py-1 bg-white" /></td>
+                  <td class="py-2.5 px-3">${advDelay.html}</td>
+                  <td class="py-2.5 px-3">${statusBadge(advSt)}</td>
+                  <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1.5">
+                    <button type="button" data-action="create-adv-form" data-cid="${esc(c.id)}" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200" title="Mở biểu mẫu Đề nghị Tạm ứng (BMKT_02)">${linkedAdvPay ? '📝 Sửa BMKT_02' : '📝 Tạo BMKT_02'}</button>
+                    ${!c.advDate && Number(c.adv) > 0 ? `<button type="button" data-action="approve-adv" data-cid="${esc(c.id)}" class="px-2 py-1 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white">✓ Duyệt chi</button>` : `<span class="text-xs text-emerald-600 font-semibold">${c.advDate ? 'Đã duyệt' : 'Nhập số tiền'}</span>`}
+                  </td>
+                  <td class="py-2.5 px-3 text-left align-top">${renderRoundNoteBtnHtml(c.advNoteRows, `data-action="round-note" data-pid="${esc(c._projId || proj.id || '')}" data-cid="${esc(c.id)}" data-id="__ADV__"`)}</td>
+                </tr>`);
+            }
           }
           (c.rounds || []).forEach((r, rIdx) => {
             if (!matchesFiscalFilter(r, proj, curFiscalFilter, false)) return;
@@ -8304,6 +8374,18 @@
             const rm = getRoundPaidAndSubmitted(r);
             const rdFm = getFiscalMeta(r, proj, false);
             const effPayDate = rm.hasSplits ? (rm.isFullyPaid ? rm.lastPayDate : '') : (r.payDate || '');
+            const rdDelay = calcPayDelay(r.invDate, effPayDate, c.payTermDays, todayMsRounds);
+            r.lateDays = rdDelay.lateDays;
+            const rdTk = classifyPaymentRoundTimeliness(r.invDate, effPayDate, rdDelay);
+            rdCounts.total++;
+            if (st === 'Đã thanh toán') rdCounts.paid++;
+            else if (st === 'Đã xuất HĐ – Chờ TT') rdCounts.waiting++;
+            else if (st === 'TT một phần') rdCounts.partial++;
+            else rdCounts.noInv++;
+            if (rdTk === 'ontime') rdCounts.ontime++;
+            if (rdTk === 'late_paid' || rdTk === 'overdue_pending') rdCounts.lateAll++;
+
+            if (!matchesPaymentRoundFilters(st, rdDelay, r.invDate, effPayDate, curStatusFilter, curTimelyFilter)) return;
             sumRdCnt++; sumRdAmt += (Number(rm.total) || 0); sumRdPaid += (Number(rm.paid) || 0); sumRdSub += (Number(rm.submitted) || 0);
             roundRows.push(`
               <tr class="hover:bg-slate-50/80 ${rm.hasSplits ? 'bg-indigo-50/20' : ''}">
@@ -8320,7 +8402,7 @@
                 <td class="py-2.5 px-3 text-right"><input type="text" inputmode="numeric" value="${fmtVndInput(r.amount)}" data-round-cid="${esc(c.id)}" data-round-id="${esc(r.id)}" data-round-field="amount" class="w-28 text-right text-xs font-semibold text-brand-700 border border-slate-300 rounded-lg px-2 py-1 bg-white" /></td>
                 <td class="py-2.5 px-3"><input type="date" value="${esc(r.invDate || '')}" data-round-cid="${esc(c.id)}" data-round-id="${esc(r.id)}" data-round-field="invDate" class="text-xs border border-slate-300 rounded-lg px-2 py-1 bg-white" /></td>
                 <td class="py-2.5 px-3">${rm.hasSplits ? `<span class="text-[11px] font-medium text-indigo-700">${rm.isFullyPaid ? fmtDateVN(rm.lastPayDate) : 'Theo từng lần chi ↓'}</span>` : `<input type="date" value="${esc(r.payDate || '')}" data-round-cid="${esc(c.id)}" data-round-id="${esc(r.id)}" data-round-field="payDate" class="text-xs border border-slate-300 rounded-lg px-2 py-1 bg-white" />`}</td>
-                <td class="py-2.5 px-3">${(() => { const d = calcPayDelay(r.invDate, effPayDate, c.payTermDays, getTodayMs()); r.lateDays = d.lateDays; return d.html; })()}</td>
+                <td class="py-2.5 px-3">${rdDelay.html}</td>
                 <td class="py-2.5 px-3">${statusBadge(st)}</td>
                 <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1.5">
                   ${!rm.isFullyPaid ? `<button type="button" data-action="split-round" data-cid="${esc(c.id)}" data-id="${esc(r.id)}" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200" title="Chia nhỏ thanh toán nhiều lần trong đợt này">✂ Chia nhỏ TT</button>` : ''}
@@ -8348,8 +8430,33 @@
             }
           });
         });
+
+        const rdPillsEl = document.getElementById('rounds-quick-filter-pills');
+        if (rdPillsEl) {
+          const pillDefs = [
+            { key: 'all', st: 'all', tm: 'all', label: `Tất cả (${rdCounts.total})`, active: curStatusFilter === 'all' && curTimelyFilter === 'all', actCls: 'bg-slate-800 text-white border-slate-800', idleCls: 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200' },
+            { key: 'ontime', st: 'all', tm: 'ontime', label: `✓ Đúng hạn (${rdCounts.ontime})`, active: curTimelyFilter === 'ontime' && curStatusFilter === 'all', actCls: 'bg-emerald-600 text-white border-emerald-600', idleCls: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200' },
+            { key: 'late_all', st: 'all', tm: 'late_all', label: `🔥 Trễ hạn / Quá hạn (${rdCounts.lateAll})`, active: curTimelyFilter === 'late_all' && curStatusFilter === 'all', actCls: 'bg-rose-600 text-white border-rose-600', idleCls: 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-200' },
+            { key: 'paid', st: 'Đã thanh toán', tm: 'all', label: `✅ Đã thanh toán (${rdCounts.paid})`, active: curStatusFilter === 'Đã thanh toán' && curTimelyFilter === 'all', actCls: 'bg-teal-600 text-white border-teal-600', idleCls: 'bg-teal-50 hover:bg-teal-100 text-teal-800 border-teal-200' },
+            { key: 'waiting', st: 'Đã xuất HĐ – Chờ TT', tm: 'all', label: `⏳ Đã XHĐ – Chờ TT (${rdCounts.waiting})`, active: curStatusFilter === 'Đã xuất HĐ – Chờ TT' && curTimelyFilter === 'all', actCls: 'bg-amber-500 text-white border-amber-500', idleCls: 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200' },
+            { key: 'noinv', st: 'Chưa xuất HĐ', tm: 'all', label: `📄 Chưa xuất HĐ (${rdCounts.noInv})`, active: curStatusFilter === 'Chưa xuất HĐ' && curTimelyFilter === 'all', actCls: 'bg-indigo-600 text-white border-indigo-600', idleCls: 'bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border-indigo-200' }
+          ];
+          if (rdCounts.partial > 0) {
+            pillDefs.push({ key: 'partial', st: 'TT một phần', tm: 'all', label: `✂ TT một phần (${rdCounts.partial})`, active: curStatusFilter === 'TT một phần' && curTimelyFilter === 'all', actCls: 'bg-violet-600 text-white border-violet-600', idleCls: 'bg-violet-50 hover:bg-violet-100 text-violet-800 border-violet-200' });
+          }
+          rdPillsEl.innerHTML = pillDefs.map(p => `<button type="button" data-rd-qst="${esc(p.st)}" data-rd-qtm="${esc(p.tm)}" class="allow-readonly px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${p.active ? p.actCls : p.idleCls}">${p.label}</button>`).join('')
+            + (hasExtraRoundFilter ? `<button type="button" data-rd-qst="all" data-rd-qtm="all" class="allow-readonly ml-auto px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 transition">✕ Bỏ lọc</button>` : '');
+        }
+
+        const activeFilterParts = [];
+        if (curFiscalFilter !== 'all') activeFilterParts.push(getFiscalFilterLabel(curFiscalFilter));
+        if (curStatusFilter !== 'all') activeFilterParts.push(curStatusFilter === 'unpaid' ? 'Chưa TT xong' : curStatusFilter);
+        if (curTimelyFilter !== 'all') {
+          const tmLabels = { ontime: 'Đúng hạn', late_all: 'Trễ hạn / Quá hạn', late_paid: 'Đã TT trễ hạn', overdue_pending: 'Chờ TT quá hạn', pending_in_term: 'Chờ TT còn hạn', no_inv: 'Chưa có XHĐ' };
+          activeFilterParts.push(tmLabels[curTimelyFilter] || curTimelyFilter);
+        }
         const roundTopSumRow = roundRows.length ? `<tr class="bg-amber-50/95 border-b-2 border-amber-400 font-extrabold text-xs text-slate-900">
-          <td class="py-2.5 px-3" colspan="3">Σ TỔNG CỘNG CÁC ĐỢT (${sumRdCnt} đợt${curFiscalFilter !== 'all' ? ` • ${esc(getFiscalFilterLabel(curFiscalFilter))}` : ''})</td>
+          <td class="py-2.5 px-3" colspan="3">Σ TỔNG CỘNG CÁC ĐỢT (${sumRdCnt} đợt${activeFilterParts.length ? ` • ${esc(activeFilterParts.join(' • '))}` : ''})</td>
           <td class="py-2.5 px-3 text-right whitespace-nowrap text-brand-700">${fmtTy(sumRdAmt)}</td>
           <td class="py-2.5 px-3 text-[11px] font-semibold text-slate-700" colspan="6">
             Đã giải ngân: <strong class="text-emerald-700">${fmtTy(sumRdPaid)}</strong> • Đang trình: <strong class="text-rose-700">${fmtTy(sumRdSub)}</strong> • Chưa chi: <strong class="text-amber-800">${fmtTy(Math.max(0, sumRdAmt - sumRdPaid))}</strong>
@@ -15998,7 +16105,20 @@
         renderFinanceTab(p, cm.reduce((s, c) => s + c.base, 0), cm.reduce((s, c) => s + c.rem, 0));
         applyUserPermissions();
       };
-      document.getElementById('filter-contract-rounds').addEventListener('change', () => { const p = getViewProject(); const cm = p.contracts.map(calcContract); renderFinanceTab(p, cm.reduce((s, c) => s + c.base, 0), cm.reduce((s, c) => s + c.rem, 0)); applyUserPermissions(); });
+      const rerenderFinanceRounds = () => { const p = getViewProject(); const cm = p.contracts.map(calcContract); renderFinanceTab(p, cm.reduce((s, c) => s + c.base, 0), cm.reduce((s, c) => s + c.rem, 0)); applyUserPermissions(); };
+      ['filter-contract-rounds', 'filter-status-rounds', 'filter-timely-rounds'].forEach(fid => {
+        const el = document.getElementById(fid);
+        if (el) el.addEventListener('change', rerenderFinanceRounds);
+      });
+      document.getElementById('rounds-quick-filter-pills')?.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-rd-qst]');
+        if (!btn) return;
+        const stEl = document.getElementById('filter-status-rounds');
+        const tmEl = document.getElementById('filter-timely-rounds');
+        if (stEl) stEl.value = btn.dataset.rdQst || 'all';
+        if (tmEl) tmEl.value = btn.dataset.rdQtm || 'all';
+        rerenderFinanceRounds();
+      });
       document.getElementById('filter-fiscal-rounds')?.addEventListener('change', e => setFinFiscalFilterAndRender(e.target.value));
       document.getElementById('filter-budget-fiscal')?.addEventListener('change', e => setFinFiscalFilterAndRender(e.target.value));
       document.getElementById('fin-fiscal-summary-bar')?.addEventListener('click', e => {
@@ -23753,7 +23873,7 @@ function setupDailyBackupTrigger() {
               const isSafeFilter = [
                 'proj-dir-search', 'proj-dir-status', 'proj-dir-type', 'proj-dir-fiscal', 'ov-fiscal-filter', 'sel-carryover-pair',
                 'task-search', 'task-filter-status', 'gantt-crit-only',
-                'filter-contract-rounds', 'budget-search', 'contract-search',
+                'filter-contract-rounds', 'filter-status-rounds', 'filter-timely-rounds', 'budget-search', 'contract-search',
                 'mytask-filter-project', 'mytask-filter-status', 'mytask-filter-user', 'mytask-show-hidden', 'mytask-monthly-month',
                 'doc-search', 'doc-filter-project', 'doc-filter-cat',
                 'contractor-rev-compare-sel', 'tracking-eval-filter',
@@ -25771,7 +25891,10 @@ function setupDailyBackupTrigger() {
           if (stF === 'active_unpaid' && !isPayRoundVisibleInDefaultView(r)) return false;
           else if (stF === 'unpaid_submitted' && !(!r.isFullyPaid && Boolean(r.invDate))) return false;
           else if (stF === 'partial' && !r.isPartiallyPaid) return false;
-          else if (stF !== 'all' && stF !== 'active_unpaid' && stF !== 'unpaid_submitted' && stF !== 'partial' && r.statusKey !== stF) return false;
+          else if (stF === 'late_all' && !((r.delay && (r.delay.pendingOver > 0 || r.delay.lateDays > 0)))) return false;
+          else if (stF === 'paid_ontime' && !(r.isFullyPaid && Boolean(r.invDate) && (!r.delay || r.delay.lateDays === 0))) return false;
+          else if (stF === 'paid_late' && !(r.isFullyPaid && r.delay && r.delay.lateDays > 0)) return false;
+          else if (!['all', 'active_unpaid', 'unpaid_submitted', 'partial', 'late_all', 'paid_ontime', 'paid_late'].includes(stF) && r.statusKey !== stF) return false;
           return true;
         });
 
@@ -26312,6 +26435,42 @@ function setupDailyBackupTrigger() {
         return { syncedWarranty: false };
       }
 
+      function countUnsyncedManualWarrantyDates(projects) {
+        const isIso = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '').trim());
+        let cnt = 0;
+        (projects || []).forEach(p => {
+          (p.contracts || []).forEach(c => {
+            if (!c || !isIso(c.warrantyStartDate)) return;
+            const rd = findContractSettlementRound(c);
+            if (rd && String(rd.invDate || '').trim() !== String(c.warrantyStartDate).trim()) cnt++;
+          });
+        });
+        return cnt;
+      }
+
+      function syncAllManualWarrantyDatesToPaymentRounds(projects) {
+        const isIso = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '').trim());
+        const syncedCodes = [];
+        const noRoundCodes = [];
+        (projects || []).forEach(p => {
+          (p.contracts || []).forEach(c => {
+            if (!c || !isIso(c.warrantyStartDate)) return;
+            const targetDt = String(c.warrantyStartDate).trim();
+            const rd = findContractSettlementRound(c);
+            if (!rd) {
+              noRoundCodes.push(c.code || c.name || 'HĐ');
+              return;
+            }
+            const prevInv = String(rd.invDate || '').trim();
+            const res = syncWarrantyStartDateToPaymentRound(c, p, targetDt);
+            if (res.syncedRound && (prevInv !== targetDt || !c.warrantyStartDate)) {
+              syncedCodes.push(c.code || c.name || 'HĐ');
+            }
+          });
+        });
+        return { syncedCount: syncedCodes.length, syncedCodes, noRoundCodes };
+      }
+
       function calcContractWarranty(c, proj, refDateStr) {
         const det = detectContractSettlementInvoiceDate(c, proj);
         const startDate = det.startDate;
@@ -26421,6 +26580,18 @@ function setupDailyBackupTrigger() {
         if (btnAll && btnAct) {
           btnAll.className = `allow-readonly px-2.5 py-1 rounded-lg transition ${scopeMode === 'all' ? 'font-semibold bg-white text-indigo-700 shadow-sm' : 'font-medium text-slate-600 hover:text-slate-900'}`;
           btnAct.className = `allow-readonly px-2.5 py-1 rounded-lg transition ${scopeMode === 'active' ? 'font-semibold bg-white text-indigo-700 shadow-sm' : 'font-medium text-slate-600 hover:text-slate-900'}`;
+        }
+        const btnSyncWr = document.getElementById('btn-sync-warranty-to-rounds');
+        if (btnSyncWr) {
+          const canEdW = canEditModule('warranty');
+          btnSyncWr.classList.toggle('hidden', !canEdW);
+          const unsyncedCnt = countUnsyncedManualWarrantyDates(scopeProjs);
+          btnSyncWr.textContent = unsyncedCnt > 0
+            ? `🔄 Đồng bộ ${unsyncedCnt} ngày đã nhập tay → Đợt TT`
+            : '🔄 Đồng bộ Ngày XHĐ → Đợt TT';
+          btnSyncWr.className = unsyncedCnt > 0
+            ? 'px-3 py-2 text-xs font-bold rounded-xl bg-amber-500 hover:bg-amber-600 text-white transition shadow-sm'
+            : 'px-3 py-2 text-xs font-semibold rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition';
         }
 
         // Populate project & expiry year filter dropdowns
@@ -26633,6 +26804,23 @@ function setupDailyBackupTrigger() {
         document.getElementById('btn-warranty-scope-active')?.addEventListener('click', () => {
           window._warrantyScope = 'active';
           renderWarrantyTab(getActiveProject());
+        });
+        document.getElementById('btn-sync-warranty-to-rounds')?.addEventListener('click', () => {
+          if (!canEditModule('warranty')) { showToast('Không có quyền đồng bộ Theo dõi Bảo hành', 'error'); return; }
+          const allowedProjs = typeof getAllowedProjects === 'function' ? getAllowedProjects() : (state.projects || []);
+          const scopeProjs = (window._warrantyScope === 'active' && !state.viewAllProjects) ? [getActiveProject()].filter(Boolean) : allowedProjs;
+          const res = syncAllManualWarrantyDatesToPaymentRounds(scopeProjs);
+          if (res.syncedCount > 0) {
+            saveState();
+            if (latestNotifRef) latestNotifRef.location = `Bảo hành HĐ → Đồng bộ ${res.syncedCount} Ngày XHĐ sang Đợt TT`;
+            renderAll();
+            const listTxt = res.syncedCodes.slice(0, 6).join(', ') + (res.syncedCodes.length > 6 ? ` (+${res.syncedCodes.length - 6})` : '');
+            showToast(`Đã đồng bộ Ngày XHĐ Quyết toán cho ${res.syncedCount} HĐ (${listTxt}) sang Theo dõi Thanh toán Đợt!`);
+          } else if (res.noRoundCodes.length > 0) {
+            showToast(`Có ${res.noRoundCodes.length} HĐ (${res.noRoundCodes.slice(0, 4).join(', ')}) chưa tạo Đợt thanh toán nào để đồng bộ.`, 'info');
+          } else {
+            showToast('Toàn bộ Ngày XHĐ Bảo hành đã khớp với Theo dõi Thanh toán Đợt!', 'info');
+          }
         });
         document.getElementById('btn-export-warranty-xlsx')?.addEventListener('click', () => {
           exportWarrantyExcel(window._lastWarrantyFiltered || []);
