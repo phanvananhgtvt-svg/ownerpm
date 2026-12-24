@@ -406,7 +406,7 @@
         <button id="btn-reset-demo" type="button" class="w-full text-xs text-slate-400 hover:text-rose-300 py-1 px-3 rounded-lg transition text-center">
           Khôi phục dữ liệu mẫu
         </button>
-        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.9.75 • Chọn loại Thanh toán đợt / Thanh toán quyết toán (Bảo hành lấy đúng Ngày XHĐ quyết toán)</div>
+        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.9.76 • Bảo hành lấy đúng Ngày XHĐ đợt Quyết toán (hoặc XHĐ thanh toán đủ 100% GT Quyết toán)</div>
       </div>
     </aside>
 
@@ -2150,7 +2150,7 @@
                 <span>🛡️ Theo dõi Bảo hành Hợp đồng</span>
                 <span id="warranty-scope-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Toàn bộ dự án</span>
               </h3>
-              <p class="text-xs text-slate-500 mt-0.5">Tự động tổng hợp &amp; lọc các hợp đồng đã có <strong>Ngày xuất hóa đơn quyết toán</strong> • Nhập số tháng bảo hành trực tiếp theo từng hợp đồng. <strong>Hợp đồng đã hết bảo hành sẽ tự động ẩn</strong> khỏi bảng theo dõi (vẫn xem lại được qua bộ lọc).</p>
+              <p class="text-xs text-slate-500 mt-0.5">Chỉ lấy mốc theo <strong>Ngày xuất HĐ của đợt 🏁 Quyết toán / QT</strong> (hoặc <strong>Ngày XHĐ đợt thanh toán đủ 100%</strong> khi đã có Giá trị quyết toán &amp; đã thanh toán hết) • <strong>Hợp đồng đã hết bảo hành sẽ tự động ẩn</strong> khỏi bảng theo dõi.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
               <div class="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-xs">
@@ -26435,8 +26435,48 @@ function setupDailyBackupTrigger() {
         if (!r || typeof r !== 'object') return false;
         if (r.roundType === 'settlement' || r.isSettlement === true) return true;
         if (r.roundType === 'progress' || r.isSettlement === false) return false;
-        const settleRe = /quyết\s*toán|quyet\s*toan|\bqt\b|hoàn\s*thành|hoan\s*thanh|bàn\s*giao|ban\s*giao|nghiệm\s*thu\s*cuối|đợt\s*cuối/i;
+        const settleRe = /quyết\s*toán|quyet\s*toan|\bqt\b/i;
         return settleRe.test(`${r.label || ''} ${r.note || ''}`);
+      }
+
+      function findFullPaymentInvoiceRound(c) {
+        if (!c || typeof c !== 'object') return null;
+        const settleVal = (c.settle !== '' && c.settle != null) ? Number(c.settle) : 0;
+        if (!(settleVal > 0)) return null;
+        const m = typeof calcContract === 'function' ? calcContract(c) : { base: settleVal, paid: 0 };
+        if (!(m.paid >= settleVal - 1)) return null;
+        const isIsoDate = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '').trim());
+        const rounds = Array.isArray(c.rounds) ? c.rounds : [];
+        const paidEntries = [];
+        rounds.forEach((r, idx) => {
+          if (!r || typeof r !== 'object') return;
+          const rm = typeof getRoundPaidAndSubmitted === 'function'
+            ? getRoundPaidAndSubmitted(r)
+            : { paid: r.payDate ? (Number(r.amount) || 0) : 0, lastPayDate: r.payDate || '', isFullyPaid: Boolean(r.payDate) };
+          if (rm.paid > 0) {
+            const effPay = String(rm.lastPayDate || r.payDate || '').trim();
+            paidEntries.push({ r, idx, paid: rm.paid, effPay, inv: String(r.invDate || '').trim() });
+          }
+        });
+        if (!paidEntries.length) return null;
+        paidEntries.sort((a, b) => {
+          const ka = isIsoDate(a.effPay) ? a.effPay : (isIsoDate(a.inv) ? a.inv : '9999-99-99');
+          const kb = isIsoDate(b.effPay) ? b.effPay : (isIsoDate(b.inv) ? b.inv : '9999-99-99');
+          return ka.localeCompare(kb) || (a.idx - b.idx);
+        });
+        let cum = (c.advDate && Number(c.adv) > 0) ? Number(c.adv) : 0;
+        let completing = null;
+        for (const item of paidEntries) {
+          cum += item.paid;
+          if (cum >= settleVal - 1) {
+            completing = item;
+            break;
+          }
+        }
+        if (completing && isIsoDate(completing.inv)) return completing.r;
+        const withInv = paidEntries.filter(x => isIsoDate(x.inv));
+        if (withInv.length) return withInv[withInv.length - 1].r;
+        return completing ? completing.r : paidEntries[paidEntries.length - 1].r;
       }
 
       function setContractRoundSettlementMode(c, proj, targetRound, makeSettlement) {
@@ -26475,12 +26515,12 @@ function setupDailyBackupTrigger() {
         if (!c) return { startDate: '', source: '', isAuto: false, isSettled: false };
         const isIsoDate = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '').trim());
         const latestIso = arr => arr.map(s => String(s || '').trim()).filter(isIsoDate).sort().slice(-1)[0] || '';
-        const settleRe = /quyết\s*toán|quyet\s*toan|\bqt\b|hoàn\s*thành|hoan\s*thanh|bàn\s*giao|ban\s*giao|nghiệm\s*thu\s*cuối|đợt\s*cuối/i;
+        const settleRe = /quyết\s*toán|quyet\s*toan|\bqt\b/i;
 
         const m = typeof calcContract === 'function' ? calcContract(c) : { base: Number(c.settle || c.value) || 0, paid: 0 };
-        const isSettledFlag = c.status === 'Đã quyết toán'
-          || (c.settle !== '' && c.settle != null && Number(c.settle) > 0)
-          || (m.base > 0 && m.paid >= m.base * 0.99);
+        const hasSettleVal = c.settle !== '' && c.settle != null && Number(c.settle) > 0;
+        const isFullyPaidSettle = hasSettleVal && m.paid >= Number(c.settle) - 1;
+        const isSettledFlag = c.status === 'Đã quyết toán' || hasSettleVal || (m.base > 0 && m.paid >= m.base * 0.99);
 
         // Priority 1: Explicit user override date saved on contract
         if (isIsoDate(c.warrantyStartDate)) {
@@ -26505,7 +26545,7 @@ function setupDailyBackupTrigger() {
           return { startDate: '', source: 'Chờ XHĐ đợt Quyết toán', isAuto: false, isSettled: true };
         }
 
-        // Priority 2b: Legacy settlement round matched by label/note (excluding rounds explicitly marked as progress)
+        // Priority 2b: Legacy settlement round whose label/note explicitly contains "Quyết toán" or "QT" (and not marked as progress)
         const qtRoundsWithInv = rounds.filter(r => isIsoDate(r.invDate) && isSettlementRound(r));
         if (qtRoundsWithInv.length) {
           qtRoundsWithInv.sort((a, b) => String(a.invDate).localeCompare(String(b.invDate)));
@@ -26513,7 +26553,7 @@ function setupDailyBackupTrigger() {
           return { startDate: String(best.invDate).trim(), source: `HĐ QT (${best.label || 'Quyết toán'})`, isAuto: true, isSettled: true };
         }
 
-        // Priority 3: Explicit settlement payment proposal with invoice date
+        // Priority 3: Explicit settlement payment proposal with invoice date (marked Quyết toán or title contains Quyết toán / QT)
         const qtPaysWithInv = linkedPays.filter(p => isIsoDate(p.invDate) && (
           p.roundType === 'settlement' || p.isSettlement === true
           || (p.roundType !== 'progress' && p.isSettlement !== false && settleRe.test(`${p.title || ''} ${p.note || ''}`))
@@ -26523,25 +26563,16 @@ function setupDailyBackupTrigger() {
           return { startDate: dt, source: 'Hồ sơ QT (XHĐ)', isAuto: true, isSettled: true };
         }
 
-        // Priority 4 (Legacy fallback only): Contract is settled AND has legacy rounds not explicitly marked as 'progress'
-        if (isSettledFlag) {
-          const legacyRounds = rounds.filter(r => r && r.roundType !== 'progress' && r.isSettlement !== false);
-          const allInvRounds = legacyRounds.filter(r => isIsoDate(r.invDate));
-          if (allInvRounds.length) {
-            allInvRounds.sort((a, b) => String(a.invDate).localeCompare(String(b.invDate)));
-            const best = allInvRounds[allInvRounds.length - 1];
-            return { startDate: String(best.invDate).trim(), source: `XHĐ đợt cuối (${best.label || 'Đợt cuối'})`, isAuto: true, isSettled: true };
+        // Priority 4: Normal rounds — ONLY when contract has BOTH a settlement value (c.settle > 0) AND is paid 100% in full
+        // -> record the invoice date of the exact round that completed full payment!
+        if (isFullyPaidSettle) {
+          const fullRound = findFullPaymentInvoiceRound(c);
+          if (fullRound && isIsoDate(fullRound.invDate)) {
+            return { startDate: String(fullRound.invDate).trim(), source: `XHĐ TT đủ tiền (${fullRound.label || 'Đợt cuối'})`, isAuto: true, isSettled: true };
           }
-          const latestPayInv = latestIso(linkedPays.filter(p => p.roundType !== 'progress' && p.isSettlement !== false).map(p => p.invDate));
+          const latestPayInv = latestIso(linkedPays.filter(p => p.status === 'Đã duyệt').map(p => p.invDate));
           if (latestPayInv) {
-            return { startDate: latestPayInv, source: 'XHĐ đề nghị TT cuối', isAuto: true, isSettled: true };
-          }
-          // Fallback for settled legacy contracts that only recorded payDate without invDate
-          const allPayRounds = legacyRounds.filter(r => isIsoDate(r.payDate));
-          if (allPayRounds.length) {
-            allPayRounds.sort((a, b) => String(a.payDate).localeCompare(String(b.payDate)));
-            const best = allPayRounds[allPayRounds.length - 1];
-            return { startDate: String(best.payDate).trim(), source: `Ngày TT cuối (${best.label || 'QT'})`, isAuto: true, isSettled: true };
+            return { startDate: latestPayInv, source: 'XHĐ TT đủ tiền', isAuto: true, isSettled: true };
           }
         }
 
@@ -26554,8 +26585,9 @@ function setupDailyBackupTrigger() {
         if (explicitQt.length) return explicitQt[explicitQt.length - 1];
         const legacyQt = c.rounds.filter(r => r && isSettlementRound(r));
         if (legacyQt.length) return legacyQt[legacyQt.length - 1];
-        const nonProgress = c.rounds.filter(r => r && r.roundType !== 'progress' && r.isSettlement !== false);
-        return nonProgress.length ? nonProgress[nonProgress.length - 1] : null;
+        const fullRound = findFullPaymentInvoiceRound(c);
+        if (fullRound) return fullRound;
+        return null;
       }
 
       function syncWarrantyStartDateToPaymentRound(c, proj, newDateStr) {
@@ -26583,7 +26615,6 @@ function setupDailyBackupTrigger() {
 
       function syncPaymentRoundInvDateToWarranty(c, proj, roundObj, newDateStr, prevInvDate) {
         if (!c || !roundObj) return { syncedWarranty: false };
-        if (roundObj.roundType === 'progress' || roundObj.isSettlement === false) return { syncedWarranty: false };
         const settleRound = findContractSettlementRound(c);
         const isTargetSettlement = (settleRound && String(settleRound.id || '') === String(roundObj.id || '') && settleRound === roundObj)
           || isSettlementRound(roundObj);
