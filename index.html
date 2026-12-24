@@ -406,7 +406,7 @@
         <button id="btn-reset-demo" type="button" class="w-full text-xs text-slate-400 hover:text-rose-300 py-1 px-3 rounded-lg transition text-center">
           Khôi phục dữ liệu mẫu
         </button>
-        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.9.74 • Bộ lọc Trạng thái &amp; Đúng hạn / Trễ hạn (kèm nút lọc nhanh) cho bảng Theo dõi Đợt thanh toán</div>
+        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.9.75 • Chọn loại Thanh toán đợt / Thanh toán quyết toán (Bảo hành lấy đúng Ngày XHĐ quyết toán)</div>
       </div>
     </aside>
 
@@ -3643,6 +3643,12 @@
             ...r,
             id: String(r.id || ('rd_' + j)),
             label: String(r.label || ('Đợt ' + (j + 1))),
+            roundType: (r.roundType === 'settlement' || r.isSettlement === true)
+              ? 'settlement'
+              : ((r.roundType === 'progress' || r.isSettlement === false) ? 'progress' : ''),
+            isSettlement: (r.roundType === 'settlement' || r.isSettlement === true)
+              ? true
+              : ((r.roundType === 'progress' || r.isSettlement === false) ? false : null),
             noteRows: normalizeRoundNoteRows(r.noteRows),
             splits: Array.isArray(r.splits) ? r.splits.filter(sp => sp && typeof sp === 'object').map((sp, k) => ({
               id: String(sp.id || ('sp_' + j + '_' + k)),
@@ -8391,7 +8397,7 @@
               <tr class="hover:bg-slate-50/80 ${rm.hasSplits ? 'bg-indigo-50/20' : ''}">
                 <td class="py-2.5 px-3"><div class="font-semibold text-slate-900 text-xs">${esc(c.code)} — ${esc(c.contractor)}</div></td>
                 <td class="py-2.5 px-3">
-                  <div class="flex items-center gap-1.5"><span class="inline-flex items-center px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 border border-brand-200 text-[11px] font-bold shrink-0">Đợt ${dotNum}</span>${(r.carryoverFromYear || r.isCarryoverRound) ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold shrink-0 whitespace-nowrap">🔄 Tồn ${r.carryoverFromYear || (rdFm.year - 1)}→${rdFm.year}</span>` : ''}<input type="text" value="${esc(r.label)}" data-round-cid="${esc(c.id)}" data-round-id="${esc(r.id)}" data-round-field="label" class="w-full min-w-[130px] text-xs font-medium text-slate-800 border border-slate-200 rounded-lg px-2 py-1 bg-white focus:outline-none focus:ring-1 focus:ring-brand-500" /></div>
+                  <div class="flex items-center gap-1.5"><span class="inline-flex items-center px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 border border-brand-200 text-[11px] font-bold shrink-0">Đợt ${dotNum}</span><select data-round-cid="${esc(c.id)}" data-round-id="${esc(r.id)}" data-round-field="roundType" title="Chọn Thanh toán đợt hoặc Thanh toán quyết toán (dùng làm mốc Ngày XHĐ Bảo hành HĐ)" class="text-[10.5px] font-bold border rounded-md px-1.5 py-0.5 shrink-0 cursor-pointer ${isSettlementRound(r) ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-slate-50 text-slate-600 border-slate-200'}"><option value="progress" ${!isSettlementRound(r) ? 'selected' : ''}>TT đợt</option><option value="settlement" ${isSettlementRound(r) ? 'selected' : ''}>🏁 Quyết toán</option></select>${(r.carryoverFromYear || r.isCarryoverRound) ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold shrink-0 whitespace-nowrap">🔄 Tồn ${r.carryoverFromYear || (rdFm.year - 1)}→${rdFm.year}</span>` : ''}<input type="text" value="${esc(r.label)}" data-round-cid="${esc(c.id)}" data-round-id="${esc(r.id)}" data-round-field="label" class="w-full min-w-[130px] text-xs font-medium text-slate-800 border border-slate-200 rounded-lg px-2 py-1 bg-white focus:outline-none focus:ring-1 focus:ring-brand-500" /></div>
                   ${rm.hasSplits ? `<div class="text-[10px] text-indigo-700 font-medium mt-1">✂ Chia ${r.splits.length} lần chi: Đã chi <strong>${fmtTy(rm.paid)}</strong> • Còn lại <strong class="${rm.remaining > 0 ? 'text-rose-600' : 'text-emerald-700'}">${fmtTy(rm.remaining)}</strong></div>` : ''}
                 </td>
                 <td class="py-2.5 px-3 whitespace-nowrap">
@@ -16511,7 +16517,19 @@
           if (r) {
             const fld = el.dataset.roundField;
             let wrSynced = false;
-            if (fld === 'fiscalTag') {
+            let customToast = '';
+            if (fld === 'roundType') {
+              const makeSettle = el.value === 'settlement';
+              const resSet = setContractRoundSettlementMode(c, proj, r, makeSettle);
+              wrSynced = Boolean(resSet && resSet.syncedWarranty);
+              if (r.paymentId) {
+                const lp = (proj.payments || []).find(x => String(x.id) === String(r.paymentId));
+                if (lp) { lp.roundType = makeSettle ? 'settlement' : 'progress'; lp.isSettlement = makeSettle; }
+              }
+              customToast = makeSettle
+                ? (r.invDate ? 'Đã gắn đợt Quyết toán & đồng bộ Ngày XHĐ sang Theo dõi Bảo hành HĐ' : 'Đã gắn đợt Quyết toán (nhập Ngày xuất HĐ để tự động tính Bảo hành HĐ)')
+                : 'Đã chuyển về Thanh toán đợt thường (không tính làm mốc Bảo hành HĐ)';
+            } else if (fld === 'fiscalTag') {
               const pf = parseFiscalTag(el.value, getProjectBudgetYear(proj));
               r.fiscalKind = pf.kind;
               r.fiscalYear = pf.year;
@@ -16531,7 +16549,7 @@
               r[fld] = fld === 'amount' ? parseVnd(el.value) : el.value;
             }
             saveState(); renderAll();
-            showToast(wrSynced ? 'Đã cập nhật Ngày xuất HĐ & đồng bộ sang Theo dõi Bảo hành HĐ' : 'Đã cập nhật chi tiết đợt thanh toán');
+            showToast(customToast || (wrSynced ? 'Đã cập nhật Ngày xuất HĐ & đồng bộ sang Theo dõi Bảo hành HĐ' : 'Đã cập nhật chi tiết đợt thanh toán'));
           }
         } else if (el.dataset.budgetId && el.dataset.budgetField) {
           if (!isAdminUser()) { showToast('Chỉ Quản trị viên (Admin) mới được phép chỉnh sửa Bảng phân bổ Ngân sách', 'error'); renderAll(); return; }
@@ -19929,7 +19947,20 @@
         if (!proj.contracts.length) { showToast('Vui lòng thêm hợp đồng trước', 'error'); return; }
         openModal('Thêm đợt thanh toán hợp đồng', `
           <div><label class="block text-xs font-semibold text-slate-600 mb-1">Chọn hợp đồng</label><select name="cid" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2 bg-white">${proj.contracts.map(c => `<option value="${esc(c.id)}">${esc(c.code)} — ${esc(c.contractor)}</option>`).join('')}</select></div>
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Tên đợt thanh toán</label><input name="label" placeholder="VD: Đợt 3 — Hoàn thành khung kèo" required class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2" /></div>
+          <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5 space-y-1.5">
+            <label class="block text-xs font-bold text-emerald-900">Loại đợt thanh toán</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-200 hover:border-brand-400 cursor-pointer">
+                <input type="radio" name="roundType" value="progress" checked class="mt-0.5 text-brand-600 focus:ring-brand-500" />
+                <span class="text-xs leading-tight"><strong class="block text-slate-800">💳 Thanh toán đợt</strong><span class="text-[10.5px] text-slate-500">Thanh toán tiến độ bình thường</span></span>
+              </label>
+              <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-emerald-300 hover:border-emerald-500 cursor-pointer">
+                <input type="radio" name="roundType" value="settlement" class="mt-0.5 text-emerald-600 focus:ring-emerald-500" />
+                <span class="text-xs leading-tight"><strong class="block text-emerald-800">🏁 Thanh toán quyết toán</strong><span class="text-[10.5px] text-emerald-700">Lấy Ngày XHĐ làm mốc Bảo hành HĐ</span></span>
+              </label>
+            </div>
+          </div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Tên đợt thanh toán</label><input id="add-round-label" name="label" placeholder="VD: Đợt 3 — Hoàn thành khung kèo" required class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2" /></div>
           <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5">
             <label class="block text-xs font-bold text-amber-900 mb-1">📆 Năm thanh toán</label>
             <select name="fiscalTag" class="w-full text-sm font-semibold border border-amber-300 rounded-xl px-3 py-2 bg-white">
@@ -19942,13 +19973,48 @@
             <div><label class="block text-xs font-semibold text-slate-600 mb-1">Ngày thanh toán</label><input name="payDate" type="date" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2" /></div>
           </div>
         `, fd => {
-          const c = proj.contracts.find(x => x.id === fd.get('cid'));
+          const liveP = (state.projects || []).find(x => String(x.id) === String(proj.id)) || proj;
+          const c = (liveP.contracts || []).find(x => String(x.id) === String(fd.get('cid')));
           if (c) {
-            const pf = parseFiscalTag(fd.get('fiscalTag'), getProjectBudgetYear(proj));
-            c.rounds.push({ id: 'rd' + Date.now(), label: fd.get('label').trim(), amount: Number(fd.get('amount')) || 0, invDate: fd.get('invDate'), payDate: fd.get('payDate'), fiscalKind: pf.kind, fiscalYear: pf.year, note: '' });
-            saveState(); closeModal(); renderAll(); showToast('Đã thêm đợt thanh toán mới');
+            const pf = parseFiscalTag(fd.get('fiscalTag'), getProjectBudgetYear(liveP));
+            const isSettle = fd.get('roundType') === 'settlement';
+            const newRd = {
+              id: 'rd' + Date.now(),
+              label: fd.get('label').trim(),
+              roundType: isSettle ? 'settlement' : 'progress',
+              isSettlement: isSettle,
+              amount: Number(fd.get('amount')) || 0,
+              invDate: fd.get('invDate') || '',
+              payDate: fd.get('payDate') || '',
+              fiscalKind: pf.kind,
+              fiscalYear: pf.year,
+              note: ''
+            };
+            c.rounds.push(newRd);
+            let wrSynced = false;
+            if (isSettle && typeof setContractRoundSettlementMode === 'function') {
+              wrSynced = Boolean(setContractRoundSettlementMode(c, liveP, newRd, true).syncedWarranty);
+            }
+            saveState(); closeModal(); renderAll();
+            showToast(isSettle
+              ? (wrSynced ? 'Đã thêm đợt Thanh toán quyết toán & tự động đồng bộ Ngày XHĐ sang Bảo hành HĐ' : 'Đã thêm đợt Thanh toán quyết toán mới')
+              : 'Đã thêm đợt thanh toán mới');
           }
         });
+        setTimeout(() => {
+          const lblEl = document.getElementById('add-round-label');
+          document.querySelectorAll('#modal-form input[name="roundType"]').forEach(rdo => {
+            rdo.addEventListener('change', () => {
+              if (!lblEl) return;
+              const cur = lblEl.value.trim();
+              if (rdo.value === 'settlement' && (!cur || /^đợt\s*\d+/i.test(cur))) {
+                lblEl.value = 'Quyết toán hợp đồng';
+              } else if (rdo.value === 'progress' && cur === 'Quyết toán hợp đồng') {
+                lblEl.value = '';
+              }
+            });
+          });
+        }, 25);
       });
 
       document.getElementById('btn-add-budget-item').addEventListener('click', () => {
@@ -20352,16 +20418,25 @@
               if (Array.isArray(rd.splits) && rd.splits.length === 1 && prev && Number(rd.splits[0].amount) === prevAmt) {
                 rd.splits[0].amount = rd.amount;
               }
+              if (pay.roundType === 'settlement' || pay.isSettlement === true) {
+                setContractRoundSettlementMode(c, proj, rd, true);
+              } else if (pay.roundType === 'progress' || pay.isSettlement === false) {
+                rd.roundType = 'progress';
+                rd.isSettlement = false;
+              }
               rd.paymentId = pay.id;
               pay.roundId = rd.id;
             } else {
               const nextDot = c.rounds.length + 1;
               const dotLabel = /^đợt\s*\d+/i.test(shortTitle) ? shortTitle : `Đợt ${nextDot}${shortTitle ? ' — ' + shortTitle : ''}`;
               const fmNew = getFiscalMeta(pay, proj, false);
+              const isPaySettle = pay.roundType === 'settlement' || pay.isSettlement === true;
               const newRd = {
                 id: 'rd' + Date.now() + '_' + Math.random().toString(36).slice(2, 4),
                 paymentId: pay.id,
                 label: dotLabel,
+                roundType: isPaySettle ? 'settlement' : (pay.roundType === 'progress' || pay.isSettlement === false ? 'progress' : ''),
+                isSettlement: isPaySettle ? true : (pay.roundType === 'progress' || pay.isSettlement === false ? false : null),
                 amount: Number(pay.amount) || 0,
                 invDate: pay.invDate || state.reportDate,
                 payDate: pay.status === 'Đã duyệt' ? (pay.payDate || state.reportDate) : '',
@@ -20370,6 +20445,9 @@
                 note: pay.status === 'Đã duyệt' ? 'Đã duyệt chi' : 'Theo Đề nghị TT'
               };
               c.rounds.push(newRd);
+              if (isPaySettle && typeof setContractRoundSettlementMode === 'function') {
+                setContractRoundSettlementMode(c, proj, newRd, true);
+              }
               pay.roundId = newRd.id;
             }
           }
@@ -20432,6 +20510,13 @@
             <label class="block text-xs font-semibold text-slate-600 mb-1">Gói thầu / Hợp đồng</label>
             <select id="pm-contract-id" name="contractId" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2 bg-white">${proj.contracts.map(c => `<option value="${esc(c.id)}" ${String(c.id) === String(defC.id) ? 'selected' : ''}>${esc(c.code)} — ${esc(c.contractor)}</option>`).join('')}</select>
           </div>
+          <div id="pm-round-type-wrap" class="${defForm === 'BMKT_02' ? 'hidden' : ''} bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5">
+            <label class="block text-xs font-bold text-emerald-900 mb-1">Loại thanh toán (BMKT_03)</label>
+            <select id="pm-round-type" name="roundType" class="w-full text-xs font-semibold border border-emerald-300 rounded-xl px-3 py-1.5 bg-white text-slate-800">
+              <option value="progress" ${!(p && (p.roundType === 'settlement' || p.isSettlement === true)) ? 'selected' : ''}>💳 Thanh toán đợt (tiến độ)</option>
+              <option value="settlement" ${(p && (p.roundType === 'settlement' || p.isSettlement === true)) ? 'selected' : ''}>🏁 Thanh toán quyết toán (tự động lấy Ngày XHĐ tính Bảo hành HĐ)</option>
+            </select>
+          </div>
           <div class="grid grid-cols-3 gap-2">
             <div><label class="block text-xs font-semibold text-slate-600 mb-1">Người đề nghị</label><input name="requester" value="${esc(p ? (p.requester || 'Phan Văn Anh') : 'Phan Văn Anh')}" class="w-full text-xs border border-slate-300 rounded-xl px-2.5 py-2" /></div>
             <div><label class="block text-xs font-semibold text-slate-600 mb-1">Chức vụ</label><input name="position" value="${esc(p ? (p.position || 'Nhân Viên') : 'Nhân Viên')}" class="w-full text-xs border border-slate-300 rounded-xl px-2.5 py-2" /></div>
@@ -20472,6 +20557,8 @@
           const rec = {
             id: p ? p.id : ('pay' + Date.now()),
             formType: fd.get('formType') || 'BMKT_03',
+            roundType: (fd.get('formType') || 'BMKT_03') === 'BMKT_02' ? '' : (fd.get('roundType') === 'settlement' ? 'settlement' : 'progress'),
+            isSettlement: (fd.get('formType') || 'BMKT_03') !== 'BMKT_02' && fd.get('roundType') === 'settlement',
             fiscalKind: pfPay.kind,
             fiscalYear: pfPay.year,
             contractId: c ? c.id : '',
@@ -20530,28 +20617,41 @@
             });
           }
           const fSel = document.getElementById('pm-form-type');
+          const rtWrap = document.getElementById('pm-round-type-wrap');
+          const rtSel = document.getElementById('pm-round-type');
           const cSel = document.getElementById('pm-contract-id');
           const attEl = document.getElementById('pm-attachments');
           const titEl = document.getElementById('pm-title');
           const accEl = document.getElementById('pm-bank-acc-name');
-          if (fSel && !p) {
+          const updatePmTitle = () => {
+            if (p || !cSel || !fSel || !titEl) return;
+            const cObj = proj.contracts.find(x => String(x.id) === String(cSel.value)) || defC;
+            if (fSel.value === 'BMKT_02') {
+              titEl.value = `Thanh toán tạm ứng Hợp đồng số ${cObj.code} về gói thầu “${cObj.name}” thuộc dự án “${proj.name}”. Địa chỉ: ${proj.location}`;
+            } else if (rtSel && rtSel.value === 'settlement') {
+              titEl.value = `Thanh toán quyết toán hợp đồng số ${cObj.code} về gói thầu “${cObj.name}” thuộc dự án “${proj.name}”. Địa chỉ: ${proj.location}`;
+            } else {
+              titEl.value = `Thanh toán đợt ${nextDotNum(cObj)} hợp đồng số ${cObj.code} về gói thầu “${cObj.name}” thuộc dự án “${proj.name}”. Địa chỉ: ${proj.location}`;
+            }
+          };
+          if (fSel) {
             fSel.addEventListener('change', () => {
-              const cObj = proj.contracts.find(x => String(x.id) === String(cSel.value)) || defC;
-              if (fSel.value === 'BMKT_02') {
-                attEl.value = defDocsAdv;
-                titEl.value = `Thanh toán tạm ứng Hợp đồng số ${cObj.code} về gói thầu “${cObj.name}” thuộc dự án “${proj.name}”. Địa chỉ: ${proj.location}`;
-              } else {
-                attEl.value = defDocsPay;
-                titEl.value = `Thanh toán đợt ${nextDotNum(cObj)} hợp đồng số ${cObj.code} về gói thầu “${cObj.name}” thuộc dự án “${proj.name}”. Địa chỉ: ${proj.location}`;
+              if (rtWrap) rtWrap.classList.toggle('hidden', fSel.value === 'BMKT_02');
+              if (!p) {
+                if (attEl) attEl.value = fSel.value === 'BMKT_02' ? defDocsAdv : defDocsPay;
+                updatePmTitle();
               }
             });
+          }
+          if (rtSel && !p) {
+            rtSel.addEventListener('change', updatePmTitle);
           }
           if (cSel && !p) {
             cSel.addEventListener('change', () => {
               const cObj = proj.contracts.find(x => String(x.id) === String(cSel.value));
               if (cObj) {
-                accEl.value = cObj.contractor;
-                titEl.value = (fSel.value === 'BMKT_02' ? 'Thanh toán tạm ứng Hợp đồng số ' : `Thanh toán đợt ${nextDotNum(cObj)} hợp đồng số `) + `${cObj.code} về gói thầu “${cObj.name}” thuộc dự án “${proj.name}”. Địa chỉ: ${proj.location}`;
+                if (accEl) accEl.value = cObj.contractor;
+                updatePmTitle();
               }
             });
           }
@@ -25746,6 +25846,7 @@ function setupDailyBackupTrigger() {
                 contractId: c.id, contractCode: c.code || '', contractName: c.name || '',
                 contractor: c.contractor || '', payTermDays: term,
                 roundId: r.id, kind: 'round', dotNum: idx + 1, dotLabel: `Đợt ${idx + 1}`,
+                isSettlement: typeof isSettlementRound === 'function' ? isSettlementRound(r) : false,
                 label: String(r.label || `Đợt ${idx + 1}`),
                 fiscalYear: Number(rdFm.year) || fallbackYr,
                 fiscalKey: rdFm.key || `year:${fallbackYr}`,
@@ -25983,6 +26084,9 @@ function setupDailyBackupTrigger() {
             <td class="py-2.5 px-2.5">
               <div class="flex flex-wrap items-center gap-1">
                 <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${r.kind === 'advance' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-brand-50 text-brand-700 border-brand-200'}">${esc(r.dotLabel)}</span>
+                ${r.kind === 'round' ? (canEd
+                  ? `<select data-pt-field="roundType" ${dataAttrs} title="Chọn Thanh toán đợt hoặc Thanh toán quyết toán (mốc tính Bảo hành HĐ)" class="text-[10px] font-bold border rounded px-1 py-0.5 cursor-pointer ${r.isSettlement ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-slate-50 text-slate-600 border-slate-200'}"><option value="progress" ${!r.isSettlement ? 'selected' : ''}>TT đợt</option><option value="settlement" ${r.isSettlement ? 'selected' : ''}>🏁 Quyết toán</option></select>`
+                  : (r.isSettlement ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">🏁 Quyết toán</span>` : '')) : ''}
                 <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">Năm ${r.fiscalYear}</span>
               </div>
               <div class="text-[11px] text-slate-700 font-medium mt-0.5">${esc(r.label)}</div>
@@ -26234,11 +26338,23 @@ function setupDailyBackupTrigger() {
             if (!p || !c) return;
             const val = String(el.value || '').trim();
             let wrSynced = false;
+            let ptCustomToast = '';
             if (isAdv) {
               if (el.dataset.ptField === 'invDate') c.advInvDate = val;
               else if (el.dataset.ptField === 'payDate') c.advDate = val;
             } else if (r) {
-              if (el.dataset.ptField === 'invDate') {
+              if (el.dataset.ptField === 'roundType') {
+                const makeSettle = val === 'settlement';
+                const resSet = setContractRoundSettlementMode(c, p, r, makeSettle);
+                wrSynced = Boolean(resSet && resSet.syncedWarranty);
+                if (r.paymentId && Array.isArray(p.payments)) {
+                  const lp = p.payments.find(x => String(x.id) === String(r.paymentId));
+                  if (lp) { lp.roundType = makeSettle ? 'settlement' : 'progress'; lp.isSettlement = makeSettle; }
+                }
+                ptCustomToast = makeSettle
+                  ? `Đã chọn [${p.code}] ${c.code} (${r.label}) là Thanh toán quyết toán${wrSynced ? ' & đồng bộ sang Bảo hành HĐ' : ''}`
+                  : `Đã chuyển [${p.code}] ${c.code} (${r.label}) về Thanh toán đợt thường`;
+              } else if (el.dataset.ptField === 'invDate') {
                 const prevInv = r.invDate || '';
                 r.invDate = val;
                 if (r.paymentId && Array.isArray(p.payments)) {
@@ -26252,7 +26368,7 @@ function setupDailyBackupTrigger() {
             saveState();
             if (latestNotifRef) latestNotifRef.location = `Theo dõi Đợt TT → [${p.code}] ${c.code}`;
             renderAll();
-            showToast(`Đã cập nhật ${el.dataset.ptField === 'invDate' ? 'Ngày xuất HĐ' : 'Ngày thanh toán'} cho [${p.code}] ${c.code}${wrSynced ? ' (đã đồng bộ sang Theo dõi Bảo hành HĐ)' : ''}`);
+            showToast(ptCustomToast || `Đã cập nhật ${el.dataset.ptField === 'invDate' ? 'Ngày xuất HĐ' : 'Ngày thanh toán'} cho [${p.code}] ${c.code}${wrSynced ? ' (đã đồng bộ sang Theo dõi Bảo hành HĐ)' : ''}`);
           });
 
           tabEl.addEventListener('click', e => {
@@ -26315,6 +26431,46 @@ function setupDailyBackupTrigger() {
         return `${String(y1).padStart(4, '0')}-${String(mo1 + 1).padStart(2, '0')}-${String(d1).padStart(2, '0')}`;
       }
 
+      function isSettlementRound(r) {
+        if (!r || typeof r !== 'object') return false;
+        if (r.roundType === 'settlement' || r.isSettlement === true) return true;
+        if (r.roundType === 'progress' || r.isSettlement === false) return false;
+        const settleRe = /quyết\s*toán|quyet\s*toan|\bqt\b|hoàn\s*thành|hoan\s*thanh|bàn\s*giao|ban\s*giao|nghiệm\s*thu\s*cuối|đợt\s*cuối/i;
+        return settleRe.test(`${r.label || ''} ${r.note || ''}`);
+      }
+
+      function setContractRoundSettlementMode(c, proj, targetRound, makeSettlement) {
+        if (!c || !targetRound) return { syncedWarranty: false };
+        const rounds = Array.isArray(c.rounds) ? c.rounds : [];
+        if (makeSettlement) {
+          rounds.forEach(r => {
+            if (!r) return;
+            if (r === targetRound || String(r.id || '') === String(targetRound.id || '')) {
+              r.roundType = 'settlement';
+              r.isSettlement = true;
+            } else if (r.roundType === 'settlement' || r.isSettlement === true || isSettlementRound(r)) {
+              r.roundType = 'progress';
+              r.isSettlement = false;
+            }
+          });
+          targetRound.roundType = 'settlement';
+          targetRound.isSettlement = true;
+          const invVal = String(targetRound.invDate || '').trim();
+          if (/^\d{4}-\d{2}-\d{2}$/.test(invVal)) {
+            return syncPaymentRoundInvDateToWarranty(c, proj, targetRound, invVal, '');
+          }
+          return { syncedWarranty: false };
+        } else {
+          targetRound.roundType = 'progress';
+          targetRound.isSettlement = false;
+          const invVal = String(targetRound.invDate || '').trim();
+          if (c.warrantyStartDate && invVal && String(c.warrantyStartDate).trim() === invVal) {
+            c.warrantyStartDate = '';
+          }
+          return { syncedWarranty: false };
+        }
+      }
+
       function detectContractSettlementInvoiceDate(c, proj) {
         if (!c) return { startDate: '', source: '', isAuto: false, isSettled: false };
         const isIsoDate = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '').trim());
@@ -26336,8 +26492,21 @@ function setupDailyBackupTrigger() {
           ? proj.payments.filter(p => String(p.contractId) === String(c.id) && p.status !== 'Từ chối')
           : [];
 
-        // Priority 2: Explicit settlement round with invoice date (Ngày xuất hóa đơn quyết toán)
-        const qtRoundsWithInv = rounds.filter(r => isIsoDate(r.invDate) && settleRe.test(`${r.label || ''} ${r.note || ''}`));
+        // Priority 2a: Explicitly selected "Thanh toán quyết toán" round (roundType === 'settlement' / isSettlement === true)
+        const explicitQtRounds = rounds.filter(r => r && (r.roundType === 'settlement' || r.isSettlement === true));
+        if (explicitQtRounds.length) {
+          const explicitWithInv = explicitQtRounds.filter(r => isIsoDate(r.invDate));
+          if (explicitWithInv.length) {
+            explicitWithInv.sort((a, b) => String(a.invDate).localeCompare(String(b.invDate)));
+            const best = explicitWithInv[explicitWithInv.length - 1];
+            return { startDate: String(best.invDate).trim(), source: `HĐ Quyết toán (${best.label || 'Quyết toán'})`, isAuto: true, isSettled: true };
+          }
+          // Contract already has an explicit QT round, wait for its invoice date instead of taking a progress round!
+          return { startDate: '', source: 'Chờ XHĐ đợt Quyết toán', isAuto: false, isSettled: true };
+        }
+
+        // Priority 2b: Legacy settlement round matched by label/note (excluding rounds explicitly marked as progress)
+        const qtRoundsWithInv = rounds.filter(r => isIsoDate(r.invDate) && isSettlementRound(r));
         if (qtRoundsWithInv.length) {
           qtRoundsWithInv.sort((a, b) => String(a.invDate).localeCompare(String(b.invDate)));
           const best = qtRoundsWithInv[qtRoundsWithInv.length - 1];
@@ -26345,26 +26514,30 @@ function setupDailyBackupTrigger() {
         }
 
         // Priority 3: Explicit settlement payment proposal with invoice date
-        const qtPaysWithInv = linkedPays.filter(p => isIsoDate(p.invDate) && settleRe.test(`${p.title || ''} ${p.note || ''}`));
+        const qtPaysWithInv = linkedPays.filter(p => isIsoDate(p.invDate) && (
+          p.roundType === 'settlement' || p.isSettlement === true
+          || (p.roundType !== 'progress' && p.isSettlement !== false && settleRe.test(`${p.title || ''} ${p.note || ''}`))
+        ));
         if (qtPaysWithInv.length) {
           const dt = latestIso(qtPaysWithInv.map(p => p.invDate));
           return { startDate: dt, source: 'Hồ sơ QT (XHĐ)', isAuto: true, isSettled: true };
         }
 
-        // Priority 4: Contract is settled (Đã quyết toán / có GT Quyết toán / TT >= 99%) → take latest invoice date across rounds/payments
+        // Priority 4 (Legacy fallback only): Contract is settled AND has legacy rounds not explicitly marked as 'progress'
         if (isSettledFlag) {
-          const allInvRounds = rounds.filter(r => isIsoDate(r.invDate));
+          const legacyRounds = rounds.filter(r => r && r.roundType !== 'progress' && r.isSettlement !== false);
+          const allInvRounds = legacyRounds.filter(r => isIsoDate(r.invDate));
           if (allInvRounds.length) {
             allInvRounds.sort((a, b) => String(a.invDate).localeCompare(String(b.invDate)));
             const best = allInvRounds[allInvRounds.length - 1];
             return { startDate: String(best.invDate).trim(), source: `XHĐ đợt cuối (${best.label || 'Đợt cuối'})`, isAuto: true, isSettled: true };
           }
-          const latestPayInv = latestIso(linkedPays.map(p => p.invDate));
+          const latestPayInv = latestIso(linkedPays.filter(p => p.roundType !== 'progress' && p.isSettlement !== false).map(p => p.invDate));
           if (latestPayInv) {
             return { startDate: latestPayInv, source: 'XHĐ đề nghị TT cuối', isAuto: true, isSettled: true };
           }
-          // Fallback for settled contracts that only recorded payDate without invDate
-          const allPayRounds = rounds.filter(r => isIsoDate(r.payDate));
+          // Fallback for settled legacy contracts that only recorded payDate without invDate
+          const allPayRounds = legacyRounds.filter(r => isIsoDate(r.payDate));
           if (allPayRounds.length) {
             allPayRounds.sort((a, b) => String(a.payDate).localeCompare(String(b.payDate)));
             const best = allPayRounds[allPayRounds.length - 1];
@@ -26377,10 +26550,12 @@ function setupDailyBackupTrigger() {
 
       function findContractSettlementRound(c) {
         if (!c || !Array.isArray(c.rounds) || !c.rounds.length) return null;
-        const settleRe = /quyết\s*toán|quyet\s*toan|\bqt\b|hoàn\s*thành|hoan\s*thanh|bàn\s*giao|ban\s*giao|nghiệm\s*thu\s*cuối|đợt\s*cuối/i;
-        const qtRounds = c.rounds.filter(r => r && settleRe.test(`${r.label || ''} ${r.note || ''}`));
-        if (qtRounds.length) return qtRounds[qtRounds.length - 1];
-        return c.rounds[c.rounds.length - 1] || null;
+        const explicitQt = c.rounds.filter(r => r && (r.roundType === 'settlement' || r.isSettlement === true));
+        if (explicitQt.length) return explicitQt[explicitQt.length - 1];
+        const legacyQt = c.rounds.filter(r => r && isSettlementRound(r));
+        if (legacyQt.length) return legacyQt[legacyQt.length - 1];
+        const nonProgress = c.rounds.filter(r => r && r.roundType !== 'progress' && r.isSettlement !== false);
+        return nonProgress.length ? nonProgress[nonProgress.length - 1] : null;
       }
 
       function syncWarrantyStartDateToPaymentRound(c, proj, newDateStr) {
@@ -26408,10 +26583,10 @@ function setupDailyBackupTrigger() {
 
       function syncPaymentRoundInvDateToWarranty(c, proj, roundObj, newDateStr, prevInvDate) {
         if (!c || !roundObj) return { syncedWarranty: false };
-        const settleRe = /quyết\s*toán|quyet\s*toan|\bqt\b|hoàn\s*thành|hoan\s*thanh|bàn\s*giao|ban\s*giao|nghiệm\s*thu\s*cuối|đợt\s*cuối/i;
+        if (roundObj.roundType === 'progress' || roundObj.isSettlement === false) return { syncedWarranty: false };
         const settleRound = findContractSettlementRound(c);
         const isTargetSettlement = (settleRound && String(settleRound.id || '') === String(roundObj.id || '') && settleRound === roundObj)
-          || settleRe.test(`${roundObj.label || ''} ${roundObj.note || ''}`);
+          || isSettlementRound(roundObj);
         if (!isTargetSettlement) return { syncedWarranty: false };
 
         const val = String(newDateStr || '').trim();
