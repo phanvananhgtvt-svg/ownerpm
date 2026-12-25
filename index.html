@@ -406,7 +406,7 @@
         <button id="btn-reset-demo" type="button" class="w-full text-xs text-slate-400 hover:text-rose-300 py-1 px-3 rounded-lg transition text-center">
           Khôi phục dữ liệu mẫu
         </button>
-        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.9.76 • Bảo hành lấy đúng Ngày XHĐ đợt Quyết toán (hoặc XHĐ thanh toán đủ 100% GT Quyết toán)</div>
+        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.9.79 • Bảo hành HĐ chỉ lấy theo Ngày XHĐ của Hợp đồng chính (gộp phụ lục con, không tách dòng riêng)</div>
       </div>
     </aside>
 
@@ -3636,6 +3636,7 @@
           code: String(c.code || ('HĐ-' + (i + 1))),
           name: String(c.name || ''),
           contractor: String(c.contractor || ''),
+          parentContractId: String(c.parentContractId || '').trim(),
           value: Number(c.value) || 0,
           budgetItemId: bid,
           advNoteRows: normalizeRoundNoteRows(c.advNoteRows),
@@ -3664,6 +3665,21 @@
             })()
           }))
         };
+        });
+        const validContractIds = new Set(p.contracts.map(c => String(c.id)));
+        p.contracts.forEach(c => {
+          if (c.parentContractId && (String(c.parentContractId) === String(c.id) || !validContractIds.has(String(c.parentContractId)))) {
+            c.parentContractId = '';
+          }
+        });
+        // Keep strictly 1-level hierarchy (Hợp đồng chính -> Phụ lục con)
+        const parentMapNorm = new Map(p.contracts.map(c => [String(c.id), c]));
+        p.contracts.forEach(c => {
+          if (c.parentContractId) {
+            const par = parentMapNorm.get(String(c.parentContractId));
+            if (par && par.parentContractId) c.parentContractId = String(par.parentContractId);
+            if (String(c.parentContractId) === String(c.id)) c.parentContractId = '';
+          }
         });
         p.holidays = p.holidays.map((h, i) => {
           if (typeof h === 'string' && /^\d{4}-\d{2}-\d{2}/.test(h)) {
@@ -5152,6 +5168,7 @@
         let expiringWarrantyCnt = 0;
         if (typeof calcContractWarranty === 'function') {
           (rawP.contracts || []).forEach(c => {
+            if (typeof isLinkedAddendumContract === 'function' && isLinkedAddendumContract(c, rawP)) return;
             const wr = calcContractWarranty(c, rawP, refDateStr);
             if (wr && wr.statusKey === 'expiring') expiringWarrantyCnt++;
           });
@@ -6932,6 +6949,83 @@
       }
 
       // Transfer a contract atomically from one project to another and synchronize ALL linked records across the entire system
+      function getContractAddenda(contracts, parentId) {
+        if (!parentId) return [];
+        const pid = String(parentId);
+        return (contracts || []).filter(x => x && String(x.parentContractId || '') === pid && String(x.id) !== pid);
+      }
+
+      function getMainContractCandidates(contracts, excludeId) {
+        const list = Array.isArray(contracts) ? contracts : [];
+        const ex = excludeId ? String(excludeId) : '';
+        if (ex && getContractAddenda(list, ex).length > 0) return [];
+        return list.filter(x => x && String(x.id) !== ex && !String(x.parentContractId || '').trim());
+      }
+
+      function suggestAddendumCode(contracts, parentContract) {
+        if (!parentContract) return '';
+        const pCode = String(parentContract.code || 'HD').trim();
+        const existing = getContractAddenda(contracts, parentContract.id);
+        const usedCodes = new Set((contracts || []).map(x => String(x && x.code || '').trim().toUpperCase()));
+        let n = existing.length + 1;
+        while (n < 999) {
+          const cand = `${pCode}-PL${n}`;
+          if (!usedCodes.has(cand.toUpperCase())) return cand;
+          n++;
+        }
+        return `${pCode}-PL${existing.length + 1}`;
+      }
+
+      function buildContractTreeOrder(entries, allProjectContracts) {
+        const list = Array.isArray(entries) ? entries : [];
+        const allC = Array.isArray(allProjectContracts) && allProjectContracts.length ? allProjectContracts : list.map(x => x.c);
+        const allById = new Map(allC.map(c => [String(c.id), c]));
+        const inViewById = new Map(list.map(x => [String(x.c.id), x]));
+        const childrenByParent = new Map();
+        const roots = [];
+        list.forEach(item => {
+          const pid = String(item.c.parentContractId || '').trim();
+          if (pid && pid !== String(item.c.id) && inViewById.has(pid)) {
+            if (!childrenByParent.has(pid)) childrenByParent.set(pid, []);
+            childrenByParent.get(pid).push(item);
+          } else {
+            roots.push(item);
+          }
+        });
+        const ordered = [];
+        let mainCount = 0;
+        let addendumCount = 0;
+        roots.forEach(item => {
+          const pid = String(item.c.parentContractId || '').trim();
+          const extParent = (pid && !inViewById.has(pid)) ? (allById.get(pid) || null) : null;
+          const kids = childrenByParent.get(String(item.c.id)) || [];
+          let combined = null;
+          if (kids.length > 0) {
+            const grp = [item, ...kids];
+            const val = grp.reduce((s, x) => s + (Number(x.m.contractTotal) || 0), 0);
+            const base = grp.reduce((s, x) => s + (Number(x.m.base) || 0), 0);
+            const settle = grp.reduce((s, x) => s + (Number(x.c.settle) || 0), 0);
+            const adv = grp.reduce((s, x) => s + (Number(x.c.adv) || 0), 0);
+            const paid = grp.reduce((s, x) => s + (Number(x.m.paid) || 0), 0);
+            const sub = grp.reduce((s, x) => s + (Number(x.m.submitted) || 0), 0);
+            const rem = grp.reduce((s, x) => s + (Number(x.m.rem) || 0), 0);
+            combined = { val, base, settle, adv, paid, sub, rem, pct: base > 0 ? (paid / base) * 100 : 0, count: kids.length };
+          }
+          if (extParent) {
+            addendumCount++;
+            ordered.push({ ...item, isAddendum: true, isOrphanParent: true, parentContract: extParent, addendumIdx: 1, childCount: 0, combined: null });
+          } else {
+            mainCount++;
+            ordered.push({ ...item, isAddendum: false, isOrphanParent: false, parentContract: null, addendumIdx: 0, childCount: kids.length, combined });
+            kids.forEach((kItem, kIdx) => {
+              addendumCount++;
+              ordered.push({ ...kItem, isAddendum: true, isOrphanParent: false, parentContract: item.c, addendumIdx: kIdx + 1, childCount: 0, combined: null });
+            });
+          }
+        });
+        return { ordered, mainCount, addendumCount };
+      }
+
       function transferContractToProject(srcProjId, contractId, destProjId, opts = {}) {
         const projects = (state && Array.isArray(state.projects)) ? state.projects : [];
         const srcProj = projects.find(p => String(p.id) === String(srcProjId));
@@ -6961,6 +7055,11 @@
 
         // 1) Remove contract from source project and clean transient view metadata
         srcProj.contracts.splice(cIdx, 1);
+        // Clean parent-child link if transferred separately
+        if (c.parentContractId) c.parentContractId = '';
+        (srcProj.contracts || []).forEach(other => {
+          if (other && String(other.parentContractId || '') === oldCid) other.parentContractId = '';
+        });
         delete c._projId;
         delete c._projCode;
         delete c._projName;
@@ -7938,8 +8037,12 @@
           return { val, base, settle, adv, paid, sub, rem, pct: base > 0 ? (paid / base) * 100 : 0 };
         };
         const sCurC = sumListC(curContractList);
+        const curTree = buildContractTreeOrder(curContractList, proj.contracts || []);
+        const treeCntLabel = curTree.addendumCount > 0
+          ? `${curContractList.length} gói thầu: ${curTree.mainCount} HĐ chính + ${curTree.addendumCount} phụ lục`
+          : `${curContractList.length} gói thầu`;
         const contractTopSumRow = curContractList.length ? `<tr class="bg-amber-50/95 border-b-2 border-amber-400 font-extrabold text-xs text-slate-900">
-            <td class="py-2.5 px-3" colspan="2">Σ TỔNG CỘNG HĐ ĐÃ KÝ TRONG KỲ (${curContractList.length} gói thầu${finFiscalLbl ? ` • ${esc(finFiscalLbl)}` : ''})</td>
+            <td class="py-2.5 px-3" colspan="2">Σ TỔNG CỘNG HĐ ĐÃ KÝ TRONG KỲ (${treeCntLabel}${finFiscalLbl ? ` • ${esc(finFiscalLbl)}` : ''})</td>
             <td class="py-2.5 px-3 text-right whitespace-nowrap text-slate-900">${fmtTy(sCurC.val)}</td>
             <td class="py-2.5 px-3 text-right whitespace-nowrap text-slate-700">${sCurC.settle > 0 ? fmtTy(sCurC.settle) : '—'}</td>
             <td class="py-2.5 px-3 text-right whitespace-nowrap text-slate-700">${fmtTy(sCurC.adv)}</td>
@@ -7948,11 +8051,42 @@
             <td class="py-2.5 px-3 text-right whitespace-nowrap ${sCurC.rem < 0 ? 'text-rose-700' : 'text-emerald-700'}">${fmtTy(sCurC.rem)}</td>
             <td class="py-2.5 px-3" colspan="2"></td>
           </tr>` : '';
-        document.getElementById('contract-table-body').innerHTML = curContractList.length ? (contractTopSumRow + curContractList.map(({ c, m }) => {
+        document.getElementById('contract-table-body').innerHTML = curTree.ordered.length ? (contractTopSumRow + curTree.ordered.map(({ c, m, isAddendum, isOrphanParent, parentContract, addendumIdx, childCount, combined }) => {
           const cYrVal = Number(c.fiscalYear) >= 2020 && Number(c.fiscalYear) <= 2099 ? Number(c.fiscalYear) : getContractOriginYear(c, proj);
-          return `<tr class="hover:bg-slate-50/80">
-            <td class="py-3 px-3">
-              <div class="font-medium text-slate-900">${projTagHtml(c)}${esc(c.name)}</div>
+          const hasGroupHeader = !isAddendum && childCount > 0 && Boolean(combined);
+          const groupTotalRow = hasGroupHeader ? `
+          <tr class="bg-sky-50/90 border-t-2 border-t-sky-300 border-b border-b-sky-200 font-bold text-slate-900">
+            <td class="py-2.5 px-3">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-sky-700 text-white text-[10px] font-extrabold tracking-wide uppercase">Σ HĐ TỔNG</span>
+                ${projTagHtml(c)}
+                <span class="font-extrabold text-slate-900">${esc(c.name)}</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold">HĐ chính + ${combined.count} phụ lục</span>
+              </div>
+              <div class="text-[11px] font-medium text-sky-900/80 mt-0.5">${esc(c.code)} &amp; ${combined.count} phụ lục con • Tự động tổng hợp (không cộng trùng vào Σ Tổng cộng bảng)</div>
+            </td>
+            <td class="py-2.5 px-3 text-xs font-bold text-slate-800">${esc(c.contractor || '—')}</td>
+            <td class="py-2.5 px-3 text-right font-extrabold text-slate-950 whitespace-nowrap">${fmtTy(combined.val)}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-slate-800 whitespace-nowrap">${combined.settle > 0 ? fmtTy(combined.settle) : '—'}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-slate-700 whitespace-nowrap">${fmtTy(combined.adv)}</td>
+            <td class="py-2.5 px-3 text-right font-extrabold text-brand-700 whitespace-nowrap">${fmtTy(combined.paid)} <span class="text-xs font-semibold text-slate-500">(${combined.pct.toFixed(0)}%)</span></td>
+            <td class="py-2.5 px-3 text-right font-extrabold whitespace-nowrap ${combined.sub > 0 ? 'text-rose-700' : 'text-slate-400'}">${combined.sub > 0 ? fmtTy(combined.sub) : '—'}</td>
+            <td class="py-2.5 px-3 text-right font-extrabold whitespace-nowrap ${combined.rem < 0 ? 'text-rose-700' : 'text-emerald-700'}">${fmtTy(combined.rem)}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-300">HĐ chính + ${combined.count} PL</span></td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap"><button type="button" data-action="add-addendum" data-id="${esc(c.id)}" data-proj-id="${esc(c._projId || proj.id)}" title="Tạo thêm Phụ lục con liên kết vào Hợp đồng chính ${esc(c.code)}" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 transition">+ Thêm PL</button></td>
+          </tr>` : '';
+          const rowCls = isAddendum
+            ? 'bg-amber-50/35 hover:bg-amber-50/65 border-l-4 border-l-amber-400'
+            : (hasGroupHeader ? 'bg-white hover:bg-slate-50/80 border-l-4 border-l-brand-500' : 'hover:bg-slate-50/80');
+          const subPrefixHtml = isAddendum && parentContract
+            ? `<div class="flex flex-wrap items-center gap-1.5 mb-0.5"><span class="text-amber-600 font-extrabold text-sm leading-none">↳</span><span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold">📎 Phụ lục ${addendumIdx} • HĐ chính: ${esc(parentContract.code)}</span>${isOrphanParent ? `<span class="text-[10px] text-slate-500 italic">(${esc(parentContract.name)})</span>` : ''}</div>`
+            : (hasGroupHeader
+              ? `<div class="flex flex-wrap items-center gap-1.5 mb-0.5"><span class="text-brand-600 font-extrabold text-sm leading-none">↳</span><span class="inline-flex items-center px-1.5 py-0.5 rounded bg-brand-50 text-brand-800 border border-brand-200 text-[10px] font-bold">📄 Hợp đồng chính</span></div>`
+              : '');
+          return groupTotalRow + `<tr class="${rowCls}">
+            <td class="py-3 ${(isAddendum || hasGroupHeader) ? 'pl-7 pr-3' : 'px-3'}">
+              ${subPrefixHtml}
+              <div class="font-medium text-slate-900 flex flex-wrap items-center gap-1">${!hasGroupHeader ? projTagHtml(c) : ''}<span>${esc(c.name)}</span></div>
               <div class="text-xs text-slate-400 flex flex-wrap items-center gap-1 mt-0.5">
                 <span>${esc(c.code)} •</span>
                 <select data-contract-fiscal-cid="${esc(c.id)}" data-contract-proj-id="${esc(c._projId || proj.id)}" title="Chọn hoặc chỉnh năm áp dụng cho hợp đồng này" class="text-[10.5px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 focus:outline-none focus:ring-1 focus:ring-indigo-400 cursor-pointer">
@@ -7989,7 +8123,7 @@
             <td class="py-3 px-3 text-right font-semibold ${m.submitted > 0 ? 'text-rose-600' : 'text-slate-400'}">${m.submitted > 0 ? fmtTy(m.submitted) : '—'}</td>
             <td class="py-3 px-3 text-right font-semibold ${m.rem < 0 ? 'text-rose-600' : 'text-emerald-600'}">${fmtTy(m.rem)}</td>
             <td class="py-3 px-3">${statusBadge(c.status)}</td>
-            <td class="py-3 px-3 text-right whitespace-nowrap space-x-1.5"><button type="button" data-action="transfer-contract" data-id="${esc(c.id)}" data-proj-id="${esc(c._projId || proj.id)}" title="Chuyển hợp đồng này (kèm toàn bộ đợt TT, VO, hồ sơ) sang dự án khác" class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">⇄ Chuyển DA</button><button type="button" data-action="edit-contract" data-id="${esc(c.id)}" data-proj-id="${esc(c._projId || proj.id)}" class="text-xs text-brand-600 hover:underline">Sửa</button><button type="button" data-action="del-contract" data-id="${esc(c.id)}" data-proj-id="${esc(c._projId || proj.id)}" class="text-xs text-rose-600 hover:underline">Xóa</button></td>
+            <td class="py-3 px-3 text-right whitespace-nowrap space-x-1.5">${!isAddendum && !hasGroupHeader ? `<button type="button" data-action="add-addendum" data-id="${esc(c.id)}" data-proj-id="${esc(c._projId || proj.id)}" title="Tạo nhanh Phụ lục con liên kết vào Hợp đồng chính ${esc(c.code)}" class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition">+ PL</button>` : ''}<button type="button" data-action="transfer-contract" data-id="${esc(c.id)}" data-proj-id="${esc(c._projId || proj.id)}" title="Chuyển hợp đồng này (kèm toàn bộ đợt TT, VO, hồ sơ) sang dự án khác" class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">⇄ Chuyển DA</button><button type="button" data-action="edit-contract" data-id="${esc(c.id)}" data-proj-id="${esc(c._projId || proj.id)}" class="text-xs text-brand-600 hover:underline">Sửa</button><button type="button" data-action="del-contract" data-id="${esc(c.id)}" data-proj-id="${esc(c._projId || proj.id)}" class="text-xs text-rose-600 hover:underline">Xóa</button></td>
           </tr>` + (() => {
             const linkedVos = (proj.vos || []).filter(v => String(v.contractId) === String(c.id));
             if (!linkedVos.length) return '';
@@ -8393,9 +8527,10 @@
 
             if (!matchesPaymentRoundFilters(st, rdDelay, r.invDate, effPayDate, curStatusFilter, curTimelyFilter)) return;
             sumRdCnt++; sumRdAmt += (Number(rm.total) || 0); sumRdPaid += (Number(rm.paid) || 0); sumRdSub += (Number(rm.submitted) || 0);
+            const parentOfC = c.parentContractId ? (proj.contracts || []).find(x => String(x.id) === String(c.parentContractId)) : null;
             roundRows.push(`
               <tr class="hover:bg-slate-50/80 ${rm.hasSplits ? 'bg-indigo-50/20' : ''}">
-                <td class="py-2.5 px-3"><div class="font-semibold text-slate-900 text-xs">${esc(c.code)} — ${esc(c.contractor)}</div></td>
+                <td class="py-2.5 px-3"><div class="font-semibold text-slate-900 text-xs">${esc(c.code)} — ${esc(c.contractor)}</div>${parentOfC ? `<div class="text-[10px] font-semibold text-amber-800 mt-0.5">↳ Phụ lục của ${esc(parentOfC.code)}</div>` : ''}</td>
                 <td class="py-2.5 px-3">
                   <div class="flex items-center gap-1.5"><span class="inline-flex items-center px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 border border-brand-200 text-[11px] font-bold shrink-0">Đợt ${dotNum}</span><select data-round-cid="${esc(c.id)}" data-round-id="${esc(r.id)}" data-round-field="roundType" title="Chọn Thanh toán đợt hoặc Thanh toán quyết toán (dùng làm mốc Ngày XHĐ Bảo hành HĐ)" class="text-[10.5px] font-bold border rounded-md px-1.5 py-0.5 shrink-0 cursor-pointer ${isSettlementRound(r) ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-slate-50 text-slate-600 border-slate-200'}"><option value="progress" ${!isSettlementRound(r) ? 'selected' : ''}>TT đợt</option><option value="settlement" ${isSettlementRound(r) ? 'selected' : ''}>🏁 Quyết toán</option></select>${(r.carryoverFromYear || r.isCarryoverRound) ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold shrink-0 whitespace-nowrap">🔄 Tồn ${r.carryoverFromYear || (rdFm.year - 1)}→${rdFm.year}</span>` : ''}<input type="text" value="${esc(r.label)}" data-round-cid="${esc(c.id)}" data-round-id="${esc(r.id)}" data-round-field="label" class="w-full min-w-[130px] text-xs font-medium text-slate-800 border border-slate-200 rounded-lg px-2 py-1 bg-white focus:outline-none focus:ring-1 focus:ring-brand-500" /></div>
                   ${rm.hasSplits ? `<div class="text-[10px] text-indigo-700 font-medium mt-1">✂ Chia ${r.splits.length} lần chi: Đã chi <strong>${fmtTy(rm.paid)}</strong> • Còn lại <strong class="${rm.remaining > 0 ? 'text-rose-600' : 'text-emerald-700'}">${fmtTy(rm.remaining)}</strong></div>` : ''}
@@ -18193,10 +18328,45 @@
           } else {
             doDelete();
           }
+        } else if (action === 'add-addendum') {
+          if (!canEditModule('finance')) { showToast('Tài khoản Chỉ xem không có quyền thêm Phụ lục', 'error'); return; }
+          openAddContractModal(id);
         } else if (action === 'edit-contract') {
           const c = proj.contracts.find(x => String(x.id) === String(id)); if (!c) return;
           const curHasAdv = c.hasAdvance !== undefined ? Boolean(c.hasAdvance) : (Number(c.adv) > 0 || Boolean(c.advDate) || Boolean(c.advInvDate));
+          const childAddenda = getContractAddenda(proj.contracts, c.id);
+          const parentCandidates = getMainContractCandidates(proj.contracts, c.id);
+          const curParentId = String(c.parentContractId || '').trim();
+          const isCurAddendum = Boolean(curParentId && parentCandidates.some(x => String(x.id) === curParentId));
           openModal(`Sửa gói thầu ${c.code}`, `
+            <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5 space-y-2">
+              <div class="text-xs font-bold text-amber-950">Loại gói thầu &amp; Liên kết Hợp đồng chính</div>
+              ${childAddenda.length > 0 ? `
+                <div class="text-[11px] text-amber-900 bg-white/80 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                  📄 Đây là <strong>Hợp đồng chính</strong> đang có <strong>${childAddenda.length} phụ lục con</strong> (${esc(childAddenda.map(x => x.code).join(', '))}).
+                </div>
+                <input type="hidden" name="contractKind" value="main" />
+                <input type="hidden" name="parentContractId" value="" />
+              ` : `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer text-xs">
+                    <input type="radio" name="contractKind" value="main" ${!isCurAddendum ? 'checked' : ''} class="mt-0.5 accent-slate-700" />
+                    <span><strong class="block text-slate-900">📄 Hợp đồng chính</strong><span class="text-[10.5px] text-slate-500">Hiển thị độc lập cấp cha</span></span>
+                  </label>
+                  <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-amber-300 cursor-pointer text-xs ${parentCandidates.length ? '' : 'opacity-50'}">
+                    <input type="radio" name="contractKind" value="addendum" ${isCurAddendum ? 'checked' : ''} ${parentCandidates.length ? '' : 'disabled'} class="mt-0.5 accent-amber-600" />
+                    <span><strong class="block text-amber-900">📎 Phụ lục của HĐ chính</strong><span class="text-[10.5px] text-amber-800">Liên kết con vào Hợp đồng chính</span></span>
+                  </label>
+                </div>
+                <div id="ec-parent-wrap" class="${isCurAddendum ? '' : 'hidden'}">
+                  <label class="block text-[11px] font-semibold text-amber-900 mb-1">Chọn Hợp đồng chính để gắn phụ lục này vào:</label>
+                  <select id="ec-parent-sel" name="parentContractId" class="w-full text-xs font-semibold border border-amber-300 rounded-lg px-2.5 py-1.5 bg-white">
+                    <option value="">-- Chọn Hợp đồng chính --</option>
+                    ${parentCandidates.map(pc => `<option value="${esc(pc.id)}" ${String(pc.id) === curParentId ? 'selected' : ''}>${esc(pc.code)} — ${esc(pc.name)} (${esc(pc.contractor)})</option>`).join('')}
+                  </select>
+                </div>
+              `}
+            </div>
             <div class="grid grid-cols-3 gap-3">
               <div><label class="block text-xs font-semibold text-slate-600 mb-1">Mã gói</label><input name="code" value="${esc(c.code)}" required class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2" /></div>
               <div class="col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1">Tên gói thầu</label><input name="name" value="${esc(c.name)}" required class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2" /></div>
@@ -18263,6 +18433,10 @@
             liveC.code = (fd.get('code') || '').trim();
             liveC.name = (fd.get('name') || '').trim();
             liveC.contractor = (fd.get('contractor') || '').trim();
+            const ecKind = fd.get('contractKind') === 'addendum' ? 'addendum' : 'main';
+            const ecParentId = ecKind === 'addendum' ? String(fd.get('parentContractId') || '').trim() : '';
+            const validPar = ecParentId && String(ecParentId) !== String(liveC.id) && (liveProj.contracts || []).some(x => String(x.id) === ecParentId && !x.parentContractId);
+            liveC.parentContractId = (getContractAddenda(liveProj.contracts, liveC.id).length === 0 && validPar) ? ecParentId : '';
             liveC.isExtra = Boolean(fd.get('isExtra'));
             liveC.note = (fd.get('note') || '').trim();
             (liveProj.payments || []).forEach(p => { if (String(p.contractId) === String(liveC.id)) p.contractor = liveC.contractor; });
@@ -18307,6 +18481,15 @@
             const box = document.getElementById('ec-adv-box');
             const valEl = document.getElementById('ec-val');
             const advEl = document.getElementById('ec-adv-amt');
+            const ecParWrap = document.getElementById('ec-parent-wrap');
+            const ecParSel = document.getElementById('ec-parent-sel');
+            document.querySelectorAll('#modal-form input[name="contractKind"]').forEach(r => {
+              r.addEventListener('change', () => {
+                const isAdd = r.value === 'addendum' && r.checked;
+                if (ecParWrap) ecParWrap.classList.toggle('hidden', !isAdd);
+                if (ecParSel) ecParSel.required = isAdd;
+              });
+            });
             document.querySelectorAll('#modal-form input[name="advMode"]').forEach(r => {
               r.addEventListener('change', () => { if (box) box.classList.toggle('hidden', r.value !== 'advance' || !r.checked); });
             });
@@ -18484,8 +18667,10 @@
           const c = (delProj.contracts || []).find(x => String(x.id) === String(id)); if (!c) return;
           archiveBeforeDelete('Hợp đồng', `${c.code} — ${c.name}`, { contract: c }, delProj);
           delProj.contracts = delProj.contracts.filter(x => String(x.id) !== String(id));
+          let detachedCnt = 0;
+          delProj.contracts.forEach(x => { if (x && String(x.parentContractId || '') === String(id)) { x.parentContractId = ''; detachedCnt++; } });
           (delProj.vos || []).forEach(v => { if (String(v.contractId) === String(id)) { v.contractId = ''; v.appliedContractId = ''; v.appliedAmount = 0; } });
-          saveState(); renderAll(); showToast(`Đã xóa gói thầu ${c.code}`, 'info');
+          saveState(); renderAll(); showToast(detachedCnt ? `Đã xóa gói thầu ${c.code} (${detachedCnt} phụ lục con được tách thành HĐ độc lập)` : `Đã xóa gói thầu ${c.code}`, 'info');
         } else if (action === 'pass-ins' || action === 'fail-ins') {
           const ins = proj.inspections.find(i => i.id === id);
           if (ins) { ins.status = action === 'pass-ins' ? 'Đạt' : 'Không đạt'; saveState(); renderAll(); showToast(`Nghiệm thu: ${ins.status}`); }
@@ -20059,21 +20244,51 @@
         });
       });
 
-      document.getElementById('btn-add-contract').addEventListener('click', () => {
+      function openAddContractModal(presetParentId) {
         const proj = getActiveProject();
-        openModal('Thêm gói thầu & Hợp đồng', `
+        const mainCands = getMainContractCandidates(proj.contracts, '');
+        const preParent = presetParentId ? mainCands.find(x => String(x.id) === String(presetParentId)) : null;
+        const isPreAdd = Boolean(preParent);
+        const defCode = preParent ? suggestAddendumCode(proj.contracts, preParent) : '';
+        const defContractor = preParent ? (preParent.contractor || '') : '';
+        const defBudgetId = preParent ? (preParent.budgetItemId || '') : '';
+        const defPayTerm = preParent ? (Number(preParent.payTermDays) || 15) : 15;
+        const defFiscalKey = preParent && Number(preParent.fiscalYear) >= 2020
+          ? `year:${Number(preParent.fiscalYear)}`
+          : (() => { const curF = (document.getElementById('filter-fiscal-rounds') || {}).value || ''; const mY = curF.match(/(?:year|budget|carryover):(\d{4})/); return mY ? `year:${mY[1]}` : `year:${getProjectBudgetYear(proj)}`; })();
+        openModal(isPreAdd ? `Thêm Phụ lục cho HĐ ${preParent.code}` : 'Thêm gói thầu & Hợp đồng', `
+          <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-2.5 space-y-2">
+            <div class="text-xs font-bold text-amber-950">Loại gói thầu &amp; Liên kết Hợp đồng chính</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer text-xs">
+                <input type="radio" name="contractKind" value="main" ${!isPreAdd ? 'checked' : ''} class="mt-0.5 accent-slate-700" />
+                <span><strong class="block text-slate-900">📄 Hợp đồng chính</strong><span class="text-[10.5px] text-slate-500">Gói thầu / hợp đồng độc lập</span></span>
+              </label>
+              <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-amber-300 cursor-pointer text-xs ${mainCands.length ? '' : 'opacity-50'}">
+                <input type="radio" name="contractKind" value="addendum" ${isPreAdd ? 'checked' : ''} ${mainCands.length ? '' : 'disabled'} class="mt-0.5 accent-amber-600" />
+                <span><strong class="block text-amber-900">📎 Phụ lục của HĐ chính</strong><span class="text-[10.5px] text-amber-800">${mainCands.length ? 'Liên kết con trực tiếp vào HĐ chính' : 'Chưa có HĐ chính để liên kết'}</span></span>
+              </label>
+            </div>
+            <div id="nc-parent-wrap" class="${isPreAdd ? '' : 'hidden'}">
+              <label class="block text-[11px] font-semibold text-amber-900 mb-1">Chọn Hợp đồng chính (Phụ lục này sẽ gắn làm con bên dưới):</label>
+              <select id="nc-parent-sel" name="parentContractId" ${isPreAdd ? 'required' : ''} class="w-full text-xs font-semibold border border-amber-300 rounded-lg px-2.5 py-1.5 bg-white">
+                <option value="">-- Chọn Hợp đồng chính --</option>
+                ${mainCands.map(pc => `<option value="${esc(pc.id)}" ${preParent && String(pc.id) === String(preParent.id) ? 'selected' : ''}>${esc(pc.code)} — ${esc(pc.name)} (${esc(pc.contractor)})</option>`).join('')}
+              </select>
+            </div>
+          </div>
           <div class="grid grid-cols-3 gap-3">
-            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Mã gói</label><input name="code" placeholder="XL-04" required class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2" /></div>
-            <div class="col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1">Tên gói thầu</label><input name="name" required class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Mã gói / Mã PL</label><input id="nc-code" name="code" value="${esc(defCode)}" placeholder="XL-04 hoặc HD-01-PL1" required class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2" /></div>
+            <div class="col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1">Tên gói thầu / Nội dung phụ lục</label><input id="nc-name" name="name" placeholder="${isPreAdd ? 'VD: Phụ lục bổ sung đấu nối hạ tầng...' : ''}" required class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2" /></div>
           </div>
           <div class="grid grid-cols-2 gap-3">
-            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Nhà thầu</label><input name="contractor" required class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2" /></div>
-            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Giá trị HĐ (VNĐ)</label><input id="nc-val" name="value" type="text" inputmode="numeric" required class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Nhà thầu</label><input id="nc-contractor" name="contractor" value="${esc(defContractor)}" required class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Giá trị HĐ / Phụ lục (VNĐ)</label><input id="nc-val" name="value" type="text" inputmode="numeric" required class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2" /></div>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Liên kết Mục Ngân sách</label><select name="budgetItemId" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2 bg-white"><option value="">-- Không liên kết --</option>${buildBudgetSelectOptionsHtml(proj, '')}</select></div>
-            <div><label class="block text-xs font-bold text-amber-800 mb-1">📆 Năm Hợp đồng</label><select name="fiscalTag" class="w-full text-sm font-semibold border border-amber-300 rounded-xl px-3 py-2 bg-amber-50/50">${buildFiscalSelectOptions((() => { const curF = (document.getElementById('filter-fiscal-rounds') || {}).value || ''; const mY = curF.match(/(?:year|budget|carryover):(\d{4})/); return mY ? `year:${mY[1]}` : `year:${getProjectBudgetYear(proj)}`; })(), proj)}</select></div>
-            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Hạn TT (ngày từ XHĐ)</label><input name="payTermDays" type="number" min="1" value="15" required class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Liên kết Mục Ngân sách</label><select id="nc-budget" name="budgetItemId" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2 bg-white"><option value="">-- Không liên kết --</option>${buildBudgetSelectOptionsHtml(proj, defBudgetId)}</select></div>
+            <div><label class="block text-xs font-bold text-amber-800 mb-1">📆 Năm Hợp đồng</label><select id="nc-fiscal" name="fiscalTag" class="w-full text-sm font-semibold border border-amber-300 rounded-xl px-3 py-2 bg-amber-50/50">${buildFiscalSelectOptions(defFiscalKey, proj)}</select></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Hạn TT (ngày từ XHĐ)</label><input id="nc-payterm" name="payTermDays" type="number" min="1" value="${defPayTerm}" required class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2" /></div>
             <div><label class="block text-xs font-semibold text-emerald-700 mb-1">🛡️ Bảo hành (tháng)</label><input name="warrantyMonths" type="number" min="0" max="120" placeholder="VD: 12, 24" class="w-full text-sm border border-emerald-300 rounded-xl px-3 py-2 bg-emerald-50/30" /></div>
           </div>
           <div class="bg-rose-50/50 border border-rose-200 rounded-xl p-2.5 space-y-1.5">
@@ -20127,17 +20342,22 @@
             </div>
           </div>
         `, fd => {
+          const liveP = (state.projects || []).find(x => String(x.id) === String(proj.id)) || proj;
           const hasAdv = fd.get('advMode') === 'advance';
           const advAmt = hasAdv ? parseVnd(fd.get('adv')) : 0;
           const advDt = hasAdv ? (fd.get('advDate') || '') : '';
           const openAdvAfter = hasAdv && fd.get('openAdvForm') === 'on';
-          const pfNewC = parseFiscalTag(fd.get('fiscalTag'), getProjectBudgetYear(proj));
+          const pfNewC = parseFiscalTag(fd.get('fiscalTag'), getProjectBudgetYear(liveP));
           const isNewCo = fd.get('isPriorCarryover') === 'on';
+          const isAddendum = fd.get('contractKind') === 'addendum';
+          const parCid = isAddendum ? String(fd.get('parentContractId') || '').trim() : '';
+          const parObj = parCid ? (liveP.contracts || []).find(x => String(x.id) === parCid && !x.parentContractId) : null;
           const newContract = {
             id: 'c' + Date.now(),
             code: fd.get('code').trim(),
             name: fd.get('name').trim(),
             contractor: fd.get('contractor').trim(),
+            parentContractId: parObj ? String(parObj.id) : '',
             value: parseVnd(fd.get('value')),
             budgetItemId: isNewCo ? '' : (fd.get('budgetItemId') || ''),
             settle: '',
@@ -20158,12 +20378,14 @@
             rounds: [],
             status: 'Đã ký'
           };
-          proj.contracts.push(newContract);
-          if (newContract.advDate) syncContractorScheduleFromAdv(proj, newContract);
+          liveP.contracts.push(newContract);
+          if (newContract.advDate) syncContractorScheduleFromAdv(liveP, newContract);
           saveState();
           closeModal();
           renderAll();
-          showToast(hasAdv ? `Đã thêm gói thầu ${newContract.code} (Có tạm ứng)` : `Đã thêm gói thầu ${newContract.code} (Không tạm ứng)`);
+          showToast(parObj
+            ? `Đã thêm Phụ lục ${newContract.code} liên kết con vào HĐ chính ${parObj.code}`
+            : (hasAdv ? `Đã thêm gói thầu ${newContract.code} (Có tạm ứng)` : `Đã thêm gói thầu ${newContract.code} (Không tạm ứng)`));
           if (openAdvAfter) {
             setTimeout(() => openPaymentModal(null, { formType: 'BMKT_02', contractId: newContract.id, amount: advAmt }), 60);
           }
@@ -20172,6 +20394,42 @@
           const box = document.getElementById('nc-adv-box');
           const valEl = document.getElementById('nc-val');
           const advEl = document.getElementById('nc-adv-amt');
+          const parWrap = document.getElementById('nc-parent-wrap');
+          const parSel = document.getElementById('nc-parent-sel');
+          const codeEl = document.getElementById('nc-code');
+          const ctrEl = document.getElementById('nc-contractor');
+          const budEl = document.getElementById('nc-budget');
+          const payTermEl = document.getElementById('nc-payterm');
+          const fiscalEl = document.getElementById('nc-fiscal');
+          const applyParentDefaults = () => {
+            if (!parSel) return;
+            const pc = mainCands.find(x => String(x.id) === String(parSel.value));
+            if (!pc) return;
+            if (codeEl && (!codeEl.value.trim() || /-PL\d+$/i.test(codeEl.value.trim()))) {
+              codeEl.value = suggestAddendumCode(proj.contracts, pc);
+            }
+            if (ctrEl) ctrEl.value = pc.contractor || '';
+            if (budEl && pc.budgetItemId) budEl.value = pc.budgetItemId;
+            if (payTermEl && Number(pc.payTermDays) > 0) payTermEl.value = Number(pc.payTermDays);
+            if (fiscalEl && Number(pc.fiscalYear) >= 2020) {
+              const targetKey = `year:${Number(pc.fiscalYear)}`;
+              if ([...fiscalEl.options].some(o => o.value === targetKey)) fiscalEl.value = targetKey;
+            }
+          };
+          document.querySelectorAll('#modal-form input[name="contractKind"]').forEach(r => {
+            r.addEventListener('change', () => {
+              const isAdd = r.value === 'addendum' && r.checked;
+              if (parWrap) parWrap.classList.toggle('hidden', !isAdd);
+              if (parSel) {
+                parSel.required = isAdd;
+                if (isAdd && !parSel.value && mainCands.length) {
+                  parSel.value = mainCands[0].id;
+                  applyParentDefaults();
+                }
+              }
+            });
+          });
+          if (parSel) parSel.addEventListener('change', applyParentDefaults);
           document.querySelectorAll('#modal-form input[name="advMode"]').forEach(r => {
             r.addEventListener('change', () => {
               if (box) box.classList.toggle('hidden', r.value !== 'advance' || !r.checked);
@@ -20185,7 +20443,8 @@
             });
           });
         }, 25);
-      });
+      }
+      document.getElementById('btn-add-contract').addEventListener('click', () => openAddContractModal(''));
 
       let _previewPayContext = null;
       let _previewVoContext = null;
@@ -26431,6 +26690,14 @@ function setupDailyBackupTrigger() {
         return `${String(y1).padStart(4, '0')}-${String(mo1 + 1).padStart(2, '0')}-${String(d1).padStart(2, '0')}`;
       }
 
+      function isLinkedAddendumContract(c, proj) {
+        if (!c || !c.parentContractId) return false;
+        const pid = String(c.parentContractId || '').trim();
+        if (!pid || pid === String(c.id)) return false;
+        const list = (proj && Array.isArray(proj.contracts)) ? proj.contracts : [];
+        return list.some(x => x && String(x.id) === pid);
+      }
+
       function isSettlementRound(r) {
         if (!r || typeof r !== 'object') return false;
         if (r.roundType === 'settlement' || r.isSettlement === true) return true;
@@ -26615,6 +26882,7 @@ function setupDailyBackupTrigger() {
 
       function syncPaymentRoundInvDateToWarranty(c, proj, roundObj, newDateStr, prevInvDate) {
         if (!c || !roundObj) return { syncedWarranty: false };
+        if (isLinkedAddendumContract(c, proj)) return { syncedWarranty: false };
         const settleRound = findContractSettlementRound(c);
         const isTargetSettlement = (settleRound && String(settleRound.id || '') === String(roundObj.id || '') && settleRound === roundObj)
           || isSettlementRound(roundObj);
@@ -26646,7 +26914,7 @@ function setupDailyBackupTrigger() {
         let cnt = 0;
         (projects || []).forEach(p => {
           (p.contracts || []).forEach(c => {
-            if (!c || !isIso(c.warrantyStartDate)) return;
+            if (!c || !isIso(c.warrantyStartDate) || isLinkedAddendumContract(c, p)) return;
             const rd = findContractSettlementRound(c);
             if (rd && String(rd.invDate || '').trim() !== String(c.warrantyStartDate).trim()) cnt++;
           });
@@ -26660,7 +26928,7 @@ function setupDailyBackupTrigger() {
         const noRoundCodes = [];
         (projects || []).forEach(p => {
           (p.contracts || []).forEach(c => {
-            if (!c || !isIso(c.warrantyStartDate)) return;
+            if (!c || !isIso(c.warrantyStartDate) || isLinkedAddendumContract(c, p)) return;
             const targetDt = String(c.warrantyStartDate).trim();
             const rd = findContractSettlementRound(c);
             if (!rd) {
@@ -26694,6 +26962,14 @@ function setupDailyBackupTrigger() {
         const progressPct = totalDays > 0 ? Math.max(0, Math.min(100, (elapsedDays / totalDays) * 100)) : 0;
         const released = Boolean(c && c.warrantyReleased);
         const m = typeof calcContract === 'function' ? calcContract(c) : { base: Number(c.settle || c.value) || 0, contractTotal: Number(c.value) || 0 };
+        const linkedAddenda = (proj && Array.isArray(proj.contracts) && c && !isLinkedAddendumContract(c, proj))
+          ? proj.contracts.filter(x => x && String(x.parentContractId || '') === String(c.id) && String(x.id) !== String(c.id))
+          : [];
+        const addendaValue = linkedAddenda.reduce((s, a) => {
+          const am = typeof calcContract === 'function' ? calcContract(a) : { base: Number(a.settle || a.value) || 0, contractTotal: Number(a.value) || 0 };
+          return s + Math.round(am.base || am.contractTotal || 0);
+        }, 0);
+        const mainSettledValue = Math.round(m.base || m.contractTotal || 0);
 
         let statusKey = 'no_invoice';
         let statusLabel = 'Chờ XHĐ quyết toán';
@@ -26735,7 +27011,10 @@ function setupDailyBackupTrigger() {
           progressPct,
           released,
           note: (c && c.warrantyNote) || '',
-          settledValue: Math.round(m.base || m.contractTotal || 0),
+          mainSettledValue,
+          addendaCount: linkedAddenda.length,
+          addendaCodes: linkedAddenda.map(a => String(a.code || a.name || '').trim()).filter(Boolean),
+          settledValue: mainSettledValue + addendaValue,
           statusKey,
           statusLabel
         };
@@ -26749,6 +27028,7 @@ function setupDailyBackupTrigger() {
         const out = [];
         (scopeProjList || []).filter(Boolean).forEach(p => {
           (p.contracts || []).forEach(c => {
+            if (isLinkedAddendumContract(c, p)) return;
             out.push(calcContractWarranty(c, p, refDateStr));
           });
         });
@@ -26918,7 +27198,8 @@ function setupDailyBackupTrigger() {
                 <span class="text-[11px] text-slate-500 truncate max-w-[170px]" title="${esc(r.projName)}">${esc(r.projName)}</span>
               </div>
               <div class="font-semibold text-slate-900">${esc(c.code)} — ${esc(c.name)}</div>
-              <div class="text-[11px] text-slate-500">GT QT/HĐ: <strong class="text-slate-700">${fmtTy(r.settledValue)}</strong></div>
+              ${r.addendaCount > 0 ? `<div class="mt-0.5"><span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-bold">📎 Gồm ${r.addendaCount} PL (${esc(r.addendaCodes.join(', '))}) • Tính theo ngày HĐ chính</span></div>` : ''}
+              <div class="text-[11px] text-slate-500">${r.addendaCount > 0 ? `GT QT/HĐ (HĐ + ${r.addendaCount} PL)` : 'GT QT/HĐ'}: <strong class="text-slate-700">${fmtTy(r.settledValue)}</strong></div>
             </td>
             <td class="py-2.5 px-2.5 text-slate-700 font-medium">${esc(c.contractor || '—')}</td>
             <td class="py-2.5 px-2.5">
