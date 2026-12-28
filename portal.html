@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cổng Nộp Khối lượng Thanh toán — KIMTIN GROUP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #f1f5f9; color: #0f172a; }
+    .num { font-variant-numeric: tabular-nums; }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type=number] { -moz-appearance: textfield; }
+    .tab-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 font-black text-sm flex items-center justify-center shadow">KT</div>
+        <div>
+          <div class="text-sm font-extrabold tracking-tight">KIMTIN GROUP — Cổng Nộp Khối lượng Nhà thầu</div>
+          <div id="hdr-sub" class="text-[11px] text-slate-300">Hệ thống tiếp nhận khối lượng thanh toán độc lập (chỉ xem &amp; nhập KL đợt này)</div>
+        </div>
+      </div>
+      <div id="hdr-status-wrap" class="flex items-center gap-2"></div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="app-root" class="max-w-7xl w-full mx-auto px-3 sm:px-4 py-5 flex-1">
+    <div class="bg-white border border-slate-200 rounded-2xl p-10 text-center shadow-sm max-w-lg mx-auto mt-10">
+      <div class="text-3xl mb-2">⏳</div>
+      <div class="font-bold text-slate-800">Đang tải thông tin gói thầu...</div>
+      <div class="text-xs text-slate-500 mt-1">Vui lòng chờ trong giây lát</div>
+    </div>
+  </main>
+
+  <footer class="text-center text-[11px] text-slate-400 py-4 no-print">
+    KIMTIN GROUP • Cổng Nộp Khối lượng Nhà thầu độc lập (OwnerPM Portal v1.0)
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-md px-4 py-3 rounded-xl shadow-xl text-xs font-semibold text-white transition"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DEFAULT_FB_URL = 'https://ownerpm-kimtin-default-rtdb.asia-southeast1.firebasedatabase.app';
+      const params = new URLSearchParams(window.location.search);
+      const TOKEN = String(params.get('t') || params.get('token') || '').trim();
+      const FB_BASE = String(params.get('fb') || DEFAULT_FB_URL).trim().replace(/\/+$/, '');
+
+      let portalData = null;
+      let qtyMap = {};
+      let noteMap = {};
+      let activeView = '__SUMMARY__'; // '__SUMMARY__' or sheet.id
+      let filterMode = 'all'; // 'all' | 'filled' | 'over'
+      let searchQuery = '';
+      let isPinUnlocked = false;
+      let isSubmitting = false;
+
+      const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const fmtNum = n => {
+        const v = Number(n) || 0;
+        if (Math.abs(v) < 1e-9) return '0';
+        return Math.abs(v - Math.round(v)) < 1e-6
+          ? Math.round(v).toLocaleString('vi-VN')
+          : Number(v.toFixed(3)).toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+      };
+      const fmtMoney = n => Math.round(Number(n) || 0).toLocaleString('vi-VN');
+      const normKey = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim();
+
+      let toastTimer = null;
+      function showToast(msg, tone = 'ok') {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.className = `fixed bottom-5 right-5 z-50 max-w-md px-4 py-3 rounded-xl shadow-xl text-xs font-semibold text-white transition ${
+          tone === 'error' ? 'bg-rose-600' : (tone === 'warn' ? 'bg-amber-600' : 'bg-emerald-600')
+        }`;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
+      }
+
+      function getPortalEndpoint(subPath = '') {
+        const safeToken = encodeURIComponent(TOKEN);
+        return `${FB_BASE}/boq_portal/${safeToken}${subPath}.json`;
+      }
+
+      function isEditable() {
+        if (!portalData) return false;
+        const st = portalData.status || 'open';
+        if (st !== 'open' && st !== 'revision') return false;
+        if (portalData.deadline) {
+          const today = new Date().toISOString().slice(0, 10);
+          if (today > portalData.deadline) return false;
+        }
+        return true;
+      }
+
+      function isExpired() {
+        if (!portalData || !portalData.deadline) return false;
+        const st = portalData.status || 'open';
+        if (st === 'submitted' || st === 'approved' || st === 'closed') return false;
+        const today = new Date().toISOString().slice(0, 10);
+        return today > portalData.deadline;
+      }
+
+      function computeMetrics() {
+        const sheets = Array.isArray(portalData && portalData.sheets) ? portalData.sheets : [];
+        const vatRate = Number((portalData && portalData.meta && portalData.meta.vatRate) ?? 8) || 0;
+        let totalBoq = 0, totalPrev = 0, totalCur = 0, totalCum = 0;
+        let totalItems = 0, filledCount = 0, overCount = 0;
+
+        const sheetResults = sheets.map(sh => {
+          const rows = Array.isArray(sh.rows) ? sh.rows : [];
+          let amtBoq = 0, amtPrev = 0, amtCur = 0, amtCum = 0, shOver = 0, shFilled = 0, shItems = 0;
+          const rowMetrics = rows.map(r => {
+            if (r.type !== 'item') {
+              return { row: r, isGroup: true, qtyBoq: 0, qtyPrev: 0, qtyCur: 0, qtyCum: 0, amtBoq: 0, amtPrev: 0, amtCur: 0, amtCum: 0, pct: 0, isOver: false };
+            }
+            const unitRate = Number(r.unitRate) || 0;
+            const qtyBoq = Number(r.qtyBoq) || 0;
+            const qtyPrev = Number(r.qtyPrev) || 0;
+            const rawCur = qtyMap[r.id];
+            const qtyCur = (rawCur !== undefined && rawCur !== '' && Number.isFinite(Number(rawCur))) ? Number(rawCur) : 0;
+            const qtyCum = qtyPrev + qtyCur;
+            const aBoq = Math.round(qtyBoq * unitRate);
+            const aPrev = Math.round(qtyPrev * unitRate);
+            const aCum = Math.round(qtyCum * unitRate);
+            const aCur = aCum - aPrev;
+            const pct = aBoq > 0 ? (aCum / aBoq) * 100 : (qtyBoq > 0 ? (qtyCum / qtyBoq) * 100 : 0);
+            const isOver = (qtyBoq > 0 && qtyCum > qtyBoq + 1e-6) || (aBoq > 0 && aCum > aBoq + 1);
+
+            amtBoq += aBoq; amtPrev += aPrev; amtCur += aCur; amtCum += aCum;
+            shItems++;
+            if (Math.abs(qtyCur) > 1e-9) shFilled++;
+            if (isOver) shOver++;
+            return { row: r, isGroup: false, unitRate, qtyBoq, qtyPrev, qtyCur, qtyCum, amtBoq: aBoq, amtPrev: aPrev, amtCur: aCur, amtCum: aCum, pct, isOver };
+          });
+
+          totalBoq += amtBoq; totalPrev += amtPrev; totalCur += amtCur; totalCum += amtCum;
+          totalItems += shItems; filledCount += shFilled; overCount += shOver;
+          return { sheet: sh, rowMetrics, amtBoq, amtPrev, amtCur, amtCum, pct: amtBoq > 0 ? (amtCum / amtBoq) * 100 : 0, shItems, shFilled, shOver };
+        });
+
+        const vatBoq = Math.round(totalBoq * vatRate / 100);
+        const vatPrev = Math.round(totalPrev * vatRate / 100);
+        const vatCur = Math.round(totalCur * vatRate / 100);
+        const vatCum = Math.round(totalCum * vatRate / 100);
+        return {
+          sheetResults, vatRate,
+          totalBoq, totalPrev, totalCur, totalCum,
+          vatBoq, vatPrev, vatCur, vatCum,
+          grandBoq: totalBoq + vatBoq,
+          grandPrev: totalPrev + vatPrev,
+          grandCur: totalCur + vatCur,
+          grandCum: totalCum + vatCum,
+          pctCum: totalBoq > 0 ? (totalCum / totalBoq) * 100 : 0,
+          totalItems, filledCount, overCount
+        };
+      }
+
+      function renderError(title, desc) {
+        document.getElementById('app-root').innerHTML = `
+          <div class="bg-white border border-rose-200 rounded-2xl p-8 text-center shadow-sm max-w-lg mx-auto mt-10 space-y-2">
+            <div class="text-4xl">🔒</div>
+            <h2 class="text-base font-extrabold text-slate-900">${esc(title)}</h2>
+            <p class="text-xs text-slate-600 leading-relaxed">${esc(desc)}</p>
+          </div>`;
+      }
+
+      function renderPinGate() {
+        const m = portalData.meta || {};
+        document.getElementById('hdr-sub').textContent = `${m.contractCode || ''} — ${m.contractName || ''}`;
+        document.getElementById('app-root').innerHTML = `
+          <div class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm max-w-md mx-auto mt-8 space-y-4">
+            <div class="text-center space-y-1.5">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 text-2xl flex items-center justify-center mx-auto">🔐</div>
+              <h2 class="text-base font-extrabold text-slate-900">Xác thực Mã PIN Nhà thầu</h2>
+              <p class="text-xs text-slate-500">
+                Gói thầu: <strong class="text-slate-800">${esc(m.contractCode)} — ${esc(m.contractName)}</strong><br/>
+                Đợt thanh toán: <strong class="text-indigo-700">${esc(m.periodName)}</strong> • Nhà thầu: <strong>${esc(m.contractor)}</strong>
+              </p>
+            </div>
+            <form id="pin-form" class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1 text-center">Nhập Mã PIN 4 số do Chủ đầu tư cung cấp</label>
+                <input id="pin-input" type="password" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••" required autofocus
+                  class="w-full text-center text-2xl font-black tracking-[0.5em] border-2 border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+              </div>
+              <div id="pin-err" class="hidden text-xs text-rose-600 font-semibold text-center"></div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-sm transition">
+                🔓 Mở bảng nhập khối lượng
+              </button>
+            </form>
+          </div>`;
+        document.getElementById('pin-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const val = String(document.getElementById('pin-input').value || '').trim();
+          if (val === String(portalData.pin || '').trim()) {
+            isPinUnlocked = true;
+            try { sessionStorage.setItem('kt_portal_pin_' + TOKEN, val); } catch (_) {}
+            renderPortal();
+          } else {
+            const err = document.getElementById('pin-err');
+            err.textContent = 'Mã PIN không đúng. Vui lòng kiểm tra lại với Chủ đầu tư.';
+            err.classList.remove('hidden');
+          }
+        });
+      }
+
+      function exportPortalExcelTemplate() {
+        if (typeof XLSX === 'undefined') { showToast('Thư viện Excel chưa sẵn sàng', 'error'); return; }
+        const m = portalData.meta || {};
+        const calc = computeMetrics();
+        const wb = XLSX.utils.book_new();
+        const usedNames = new Set();
+
+        calc.sheetResults.forEach((sr, idx) => {
+          const rows = [
+            [`BẢNG KHAI BÁO KHỐI LƯỢNG ${String(m.periodName || '').toUpperCase()} — ${m.contractCode || ''} (${m.contractor || ''})`],
+            ['HƯỚNG DẪN: Chỉ nhập số liệu vào cột [KL Đợt này] và [Ghi chú]. KHÔNG xóa/sửa cột [Mã dòng].'],
+            ['Mã dòng (KHÔNG SỬA)', 'STT', 'Nội dung công việc', 'ĐVT', 'KL Hợp đồng', 'Đơn giá (VNĐ)', 'Lũy kế trước', 'KL Đợt này', 'Ghi chú']
+          ];
+          sr.rowMetrics.forEach(rm => {
+            const r = rm.row;
+            if (rm.isGroup) {
+              rows.push(['', r.stt || '', r.desc || '', '', '', '', '', '', '']);
+            } else {
+              rows.push([
+                r.id,
+                r.stt || '',
+                r.desc || '',
+                r.unit || '',
+                rm.qtyBoq,
+                rm.unitRate,
+                rm.qtyPrev,
+                rm.qtyCur || '',
+                noteMap[r.id] || ''
+              ]);
+            }
+          });
+          const ws = XLSX.utils.aoa_to_sheet(rows);
+          ws['!cols'] = [{ wch: 18 }, { wch: 8 }, { wch: 46 }, { wch: 9 }, { wch: 13 }, { wch: 15 }, { wch: 13 }, { wch: 15 }, { wch: 24 }];
+          let shName = String(sr.sheet.shortName || sr.sheet.name || `Sheet_${idx + 1}`).replace(/[\\/?*[\]:]/g, ' ').trim().slice(0, 28) || `Sheet_${idx + 1}`;
+          let base = shName, n = 2;
+          while (usedNames.has(shName.toLowerCase())) { shName = base.slice(0, 25) + '_' + (n++); }
+          usedNames.add(shName.toLowerCase());
+          XLSX.utils.book_append_sheet(wb, ws, shName);
+        });
+
+        const safeCode = String(m.contractCode || 'HD').replace(/[^a-zA-Z0-9_-]+/g, '_');
+        const safePer = normKey(m.periodName || 'Dot').replace(/\s+/g, '_');
+        XLSX.writeFile(wb, `Mau_KL_NhaThau_${safeCode}_${safePer}.xlsx`);
+        showToast('Đã tải file Excel mẫu! Hãy nhập cột "KL Đợt này" rồi bấm "⬆ Up Excel đã điền KL".');
+      }
+
+      function importPortalExcelFile(file) {
+        if (!file || typeof XLSX === 'undefined') return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+            const allItemById = new Map();
+            const allItemByKey = new Map();
+            (portalData.sheets || []).forEach(sh => {
+              (sh.rows || []).forEach(r => {
+                if (r.type !== 'item') return;
+                allItemById.set(String(r.id), r);
+                const k1 = normKey((r.stt || '') + ' ' + (r.desc || ''));
+                const k2 = normKey(r.desc || '');
+                if (k1) allItemByKey.set(k1, r);
+                if (k2 && !allItemByKey.has(k2)) allItemByKey.set(k2, r);
+              });
+            });
+
+            let matched = 0, updated = 0;
+            wb.SheetNames.forEach(sn => {
+              const ws = wb.Sheets[sn];
+              const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+              if (!aoa.length) return;
+              // Detect header row
+              let hdrIdx = -1, colId = -1, colStt = -1, colDesc = -1, colQty = -1, colNote = -1;
+              for (let i = 0; i < Math.min(12, aoa.length); i++) {
+                const row = aoa[i].map(c => normKey(c));
+                const qIdx = row.findIndex(c => c.includes('kl dot nay') || c.includes('khoi luong dot nay') || c === 'dot nay' || c.includes('kl thuc hien'));
+                const dIdx = row.findIndex(c => c.includes('noi dung') || c.includes('hang muc') || c.includes('cong viec'));
+                if (qIdx >= 0 && (dIdx >= 0 || row[0].includes('ma dong'))) {
+                  hdrIdx = i;
+                  colId = row.findIndex(c => c.includes('ma dong') || c === 'id' || c === 'rowid');
+                  colStt = row.findIndex(c => c === 'stt' || c === 'tt');
+                  colDesc = dIdx;
+                  colQty = qIdx;
+                  colNote = row.findIndex(c => c.includes('ghi chu') || c.includes('note'));
+                  break;
+                }
+              }
+              if (hdrIdx < 0 || colQty < 0) return;
+
+              for (let r = hdrIdx + 1; r < aoa.length; r++) {
+                const row = aoa[r];
+                if (!row || !row.length) continue;
+                let item = null;
+                if (colId >= 0 && String(row[colId] || '').trim()) {
+                  item = allItemById.get(String(row[colId]).trim()) || null;
+                }
+                if (!item && colDesc >= 0) {
+                  const stt = colStt >= 0 ? String(row[colStt] || '').trim() : '';
+                  const desc = String(row[colDesc] || '').trim();
+                  if (desc) item = allItemByKey.get(normKey(stt + ' ' + desc)) || allItemByKey.get(normKey(desc)) || null;
+                }
+                if (!item) continue;
+                matched++;
+                const rawVal = row[colQty];
+                if (rawVal !== '' && rawVal !== null && rawVal !== undefined) {
+                  const num = typeof rawVal === 'number' ? rawVal : Number(String(rawVal).replace(/\s+/g, '').replace(/,/g, '.'));
+                  if (Number.isFinite(num)) {
+                    qtyMap[item.id] = num;
+                    updated++;
+                  }
+                }
+                if (colNote >= 0) {
+                  const nt = String(row[colNote] || '').trim();
+                  if (nt) noteMap[item.id] = nt;
+                }
+              }
+            });
+
+            if (!matched) {
+              showToast('Không nhận diện được cột "KL Đợt này" hoặc dòng công việc khớp. Vui lòng dùng đúng file Excel mẫu tải từ cổng này.', 'error');
+              return;
+            }
+            renderPortal();
+            showToast(`Đã nạp thành công ${updated} dòng khối lượng từ file Excel (khớp ${matched} hạng mục)! Hãy kiểm tra lại rồi bấm "Gửi hồ sơ".`);
+          } catch (err) {
+            showToast('Lỗi đọc file Excel: ' + err.message, 'error');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      async function submitToOwner(submitterName, submitterPhone, attachUrl, submitterNote) {
+        if (isSubmitting) return;
+        isSubmitting = true;
+        renderPortal();
+        try {
+          const calc = computeMetrics();
+          const cleanQty = {};
+          Object.keys(qtyMap).forEach(k => {
+            const v = Number(qtyMap[k]);
+            if (Number.isFinite(v) && Math.abs(v) > 1e-9) cleanQty[k] = v;
+          });
+          const cleanNote = {};
+          Object.keys(noteMap).forEach(k => {
+            const v = String(noteMap[k] || '').trim();
+            if (v) cleanNote[k] = v;
+          });
+          const submission = {
+            submittedAt: new Date().toISOString(),
+            submitterName: submitterName.trim(),
+            submitterPhone: submitterPhone.trim(),
+            attachUrl: attachUrl.trim(),
+            submitterNote: submitterNote.trim(),
+            qtyMap: cleanQty,
+            noteMap: cleanNote,
+            summary: {
+              totalCur: calc.totalCur,
+              grandCur: calc.grandCur,
+              grandCum: calc.grandCum,
+              pctCum: Number(calc.pctCum.toFixed(2)),
+              filledCount: calc.filledCount,
+              overCount: calc.overCount
+            }
+          };
+
+          const res = await fetch(getPortalEndpoint(), {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'submitted', submission })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          portalData.status = 'submitted';
+          portalData.submission = submission;
+          showToast('Đã gửi hồ sơ khối lượng thành công về Chủ đầu tư!');
+        } catch (err) {
+          showToast('Lỗi gửi dữ liệu lên máy chủ: ' + err.message, 'error');
+        } finally {
+          isSubmitting = false;
+          renderPortal();
+        }
+      }
+
+      function renderPortal() {
+        const m = portalData.meta || {};
+        const calc = computeMetrics();
+        const editable = isEditable();
+        const expired = isExpired();
+        const st = portalData.status || 'open';
+        const sub = portalData.submission || null;
+
+        document.getElementById('hdr-sub').textContent = `${m.projCode || ''} • HĐ ${m.contractCode || ''} — ${m.periodName || ''}`;
+        const stBadgeMap = {
+          open: { cls: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40', txt: '🟢 Đang mở nhận KL' },
+          revision: { cls: 'bg-amber-500/20 text-amber-200 border-amber-400/40', txt: '↩ CĐT yêu cầu sửa lại' },
+          submitted: { cls: 'bg-sky-500/20 text-sky-200 border-sky-400/40', txt: '📩 Đã gửi CĐT (Chờ duyệt)' },
+          approved: { cls: 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40', txt: '✅ CĐT đã duyệt & nạp' },
+          closed: { cls: 'bg-slate-600 text-slate-200 border-slate-500', txt: '🔒 Link đã đóng' }
+        };
+        const sb = expired ? { cls: 'bg-rose-500/20 text-rose-200 border-rose-400/40', txt: '⏰ Đã quá hạn nộp' } : (stBadgeMap[st] || stBadgeMap.open);
+        document.getElementById('hdr-status-wrap').innerHTML = `<span class="px-2.5 py-1 rounded-full text-xs font-bold border ${sb.cls}">${sb.txt}</span>`;
+
+        // Banner for status / owner note / revision
+        let bannerHtml = '';
+        if (st === 'revision' && portalData.revisionNote) {
+          bannerHtml += `<div class="rounded-2xl border-2 border-amber-400 bg-amber-50 p-3.5 text-xs text-amber-950"><strong>↩ Chủ đầu tư yêu cầu điều chỉnh:</strong> ${esc(portalData.revisionNote)}</div>`;
+        } else if (st === 'submitted' && sub) {
+          bannerHtml += `<div class="rounded-2xl border-2 border-sky-300 bg-sky-50 p-4 text-xs text-sky-950 flex flex-wrap items-center justify-between gap-2">
+            <div>✅ <strong>Đã gửi hồ sơ thành công về Chủ đầu tư</strong> lúc <strong>${new Date(sub.submittedAt).toLocaleString('vi-VN')}</strong> bởi <strong>${esc(sub.submitterName)}</strong> (${esc(sub.submitterPhone)}). Dữ liệu đã được khóa để CĐT kiểm tra &amp; đối soát.</div>
+          </div>`;
+        } else if (st === 'approved') {
+          bannerHtml += `<div class="rounded-2xl border-2 border-emerald-300 bg-emerald-50 p-4 text-xs text-emerald-950">✅ <strong>Hồ sơ khối lượng đợt này đã được Chủ đầu tư tiếp nhận và nạp vào phần mềm QLDA.</strong></div>`;
+        } else if (st === 'closed' || expired) {
+          bannerHtml += `<div class="rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 text-xs text-rose-950">🔒 <strong>${expired ? `Link đã quá hạn nộp (${esc(portalData.deadline)})` : 'Link nhập khối lượng này đã được Chủ đầu tư đóng lại'}</strong>. Liên hệ Ban QLDA nếu cần mở lại.</div>`;
+        }
+        if (portalData.ownerNote) {
+          bannerHtml += `<div class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2.5 text-xs text-indigo-950"><strong>📌 Lưu ý từ Chủ đầu tư:</strong> ${esc(portalData.ownerNote)}${portalData.deadline ? ` • Hạn nộp: <strong>${esc(portalData.deadline)}</strong>` : ''}</div>`;
+        }
+
+        // Tabs
+        const tabsHtml = [
+          `<button type="button" data-view="__SUMMARY__" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition ${activeView === '__SUMMARY__' ? 'active' : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300'}">📊 TỔNG HỢP ${esc(String(m.periodName || '').toUpperCase())}</button>`,
+          ...calc.sheetResults.map((sr, i) => {
+            const act = activeView === sr.sheet.id;
+            const ovBadge = sr.shOver > 0 ? `<span class="ml-1 px-1 rounded bg-rose-500 text-white text-[9px] font-black">!</span>` : '';
+            const flBadge = sr.shFilled > 0 ? `<span class="ml-1 px-1.5 rounded bg-emerald-100 text-emerald-800 text-[9.5px] font-bold">${sr.shFilled}</span>` : '';
+            return `<button type="button" data-view="${esc(sr.sheet.id)}" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${act ? 'active' : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'}">${esc(sr.sheet.shortName || `${i + 1}. ${sr.sheet.name}`)}${flBadge}${ovBadge}</button>`;
+          })
+        ].join('');
+
+        // Main table body (Summary vs Sheet Detail)
+        let tableHtml = '';
+        if (activeView === '__SUMMARY__') {
+          tableHtml = `
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm overflow-x-auto">
+              <div class="text-center mb-3">
+                <div class="text-sm font-black text-slate-900 uppercase">BẢNG TỔNG HỢP GIÁ TRỊ THANH TOÁN ${esc(m.periodName || '')}</div>
+                <div class="text-xs text-slate-600 mt-0.5">Công trình: <strong>${esc(m.projName)}</strong> • Hợp đồng: <strong>${esc(m.contractCode)} — ${esc(m.contractName)}</strong></div>
+              </div>
+              <table class="w-full text-xs border-collapse border border-slate-300">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-800 text-[11px] uppercase">
+                    <th class="border border-slate-300 px-2 py-2 w-10">STT</th>
+                    <th class="border border-slate-300 px-3 py-2 text-left">Hạng mục / Sheet BOQ</th>
+                    <th class="border border-slate-300 px-3 py-2 text-right">GT Hợp đồng</th>
+                    <th class="border border-slate-300 px-3 py-2 text-right">Lũy kế kỳ trước</th>
+                    <th class="border border-slate-300 px-3 py-2 text-right bg-emerald-50 text-emerald-900">Thực hiện đợt này</th>
+                    <th class="border border-slate-300 px-3 py-2 text-right">Lũy kế đến đợt này</th>
+                    <th class="border border-slate-300 px-2 py-2 text-center">% HĐ</th>
+                    <th class="border border-slate-300 px-2 py-2 text-center no-print">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${calc.sheetResults.map((sr, i) => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="border border-slate-300 px-2 py-2 text-center font-bold">${i + 1}</td>
+                      <td class="border border-slate-300 px-3 py-2 font-bold text-slate-900">${esc(sr.sheet.name)} <span class="text-[10.5px] font-normal text-slate-500">(${sr.shFilled}/${sr.shItems} mục đã nhập)</span></td>
+                      <td class="border border-slate-300 px-3 py-2 text-right num">${fmtMoney(sr.amtBoq)}</td>
+                      <td class="border border-slate-300 px-3 py-2 text-right num text-slate-600">${fmtMoney(sr.amtPrev)}</td>
+                      <td class="border border-slate-300 px-3 py-2 text-right num font-extrabold text-emerald-800 bg-emerald-50/40">${fmtMoney(sr.amtCur)}</td>
+                      <td class="border border-slate-300 px-3 py-2 text-right num font-bold text-indigo-900">${fmtMoney(sr.amtCum)}</td>
+                      <td class="border border-slate-300 px-2 py-2 text-center num font-bold ${sr.pct > 100.05 ? 'text-rose-700' : 'text-slate-700'}">${sr.pct.toFixed(1)}%</td>
+                      <td class="border border-slate-300 px-2 py-2 text-center no-print">
+                        <button type="button" data-view="${esc(sr.sheet.id)}" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-bold transition">${editable ? '✏️ Nhập KL' : '👁 Xem'}</button>
+                      </td>
+                    </tr>`).join('')}
+                  <tr class="bg-slate-50 font-bold">
+                    <td class="border border-slate-300 px-3 py-2 text-center" colspan="2">TỔNG CỘNG (TRƯỚC VAT)</td>
+                    <td class="border border-slate-300 px-3 py-2 text-right num">${fmtMoney(calc.totalBoq)}</td>
+                    <td class="border border-slate-300 px-3 py-2 text-right num">${fmtMoney(calc.totalPrev)}</td>
+                    <td class="border border-slate-300 px-3 py-2 text-right num text-emerald-900">${fmtMoney(calc.totalCur)}</td>
+                    <td class="border border-slate-300 px-3 py-2 text-right num text-indigo-900">${fmtMoney(calc.totalCum)}</td>
+                    <td class="border border-slate-300 px-2 py-2 text-center num">${calc.pctCum.toFixed(1)}%</td>
+                    <td class="border border-slate-300 no-print"></td>
+                  </tr>
+                  <tr class="bg-slate-50 font-semibold text-slate-700">
+                    <td class="border border-slate-300 px-3 py-1.5 text-center" colspan="2">THUẾ VAT (${calc.vatRate}%)</td>
+                    <td class="border border-slate-300 px-3 py-1.5 text-right num">${fmtMoney(calc.vatBoq)}</td>
+                    <td class="border border-slate-300 px-3 py-1.5 text-right num">${fmtMoney(calc.vatPrev)}</td>
+                    <td class="border border-slate-300 px-3 py-1.5 text-right num">${fmtMoney(calc.vatCur)}</td>
+                    <td class="border border-slate-300 px-3 py-1.5 text-right num">${fmtMoney(calc.vatCum)}</td>
+                    <td class="border border-slate-300" colspan="2"></td>
+                  </tr>
+                  <tr class="bg-amber-100/80 font-black text-slate-950">
+                    <td class="border border-slate-300 px-3 py-2.5 text-center" colspan="2">TỔNG GIÁ TRỊ SAU THUẾ (CÓ VAT)</td>
+                    <td class="border border-slate-300 px-3 py-2.5 text-right num">${fmtMoney(calc.grandBoq)}</td>
+                    <td class="border border-slate-300 px-3 py-2.5 text-right num">${fmtMoney(calc.grandPrev)}</td>
+                    <td class="border border-slate-300 px-3 py-2.5 text-right num text-emerald-900">${fmtMoney(calc.grandCur)}</td>
+                    <td class="border border-slate-300 px-3 py-2.5 text-right num text-indigo-950">${fmtMoney(calc.grandCum)}</td>
+                    <td class="border border-slate-300 px-2 py-2.5 text-center num">${calc.pctCum.toFixed(1)}%</td>
+                    <td class="border border-slate-300 no-print"></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>`;
+        } else {
+          const sr = calc.sheetResults.find(x => x.sheet.id === activeView) || calc.sheetResults[0];
+          const qNorm = normKey(searchQuery);
+          const rowsHtml = sr ? sr.rowMetrics.map(rm => {
+            const r = rm.row;
+            if (rm.isGroup) {
+              if (qNorm || filterMode !== 'all') return '';
+              return `<tr class="bg-slate-100/90 font-bold text-slate-800"><td class="border border-slate-200 px-2 py-1.5 text-center">${esc(r.stt)}</td><td class="border border-slate-200 px-2.5 py-1.5" colspan="10">${esc(r.desc)}</td></tr>`;
+            }
+            if (filterMode === 'filled' && Math.abs(rm.qtyCur) <= 1e-9) return '';
+            if (filterMode === 'over' && !rm.isOver) return '';
+            if (qNorm && !normKey(`${r.stt} ${r.desc} ${r.unit}`).includes(qNorm)) return '';
+            const curInputVal = qtyMap[r.id] !== undefined && qtyMap[r.id] !== '' ? qtyMap[r.id] : '';
+            return `<tr class="${rm.isOver ? 'bg-rose-50/70' : (Math.abs(rm.qtyCur) > 1e-9 ? 'bg-emerald-50/35' : 'hover:bg-slate-50')}">
+              <td class="border border-slate-200 px-2 py-1.5 text-center text-slate-500 font-semibold">${esc(r.stt)}</td>
+              <td class="border border-slate-200 px-2.5 py-1.5 text-slate-900 font-medium min-w-[220px]">${esc(r.desc)}</td>
+              <td class="border border-slate-200 px-2 py-1.5 text-center text-slate-600">${esc(r.unit)}</td>
+              <td class="border border-slate-200 px-2 py-1.5 text-right num text-slate-700">${fmtNum(rm.qtyBoq)}</td>
+              <td class="border border-slate-200 px-2 py-1.5 text-right num text-slate-600">${fmtMoney(rm.unitRate)}</td>
+              <td class="border border-slate-200 px-2 py-1.5 text-right num text-sky-800">${fmtNum(rm.qtyPrev)}</td>
+              <td class="border border-slate-200 px-1.5 py-1 bg-emerald-50/50">
+                <input type="number" step="any" data-qty-id="${esc(r.id)}" value="${esc(curInputVal)}" placeholder="0" ${editable ? '' : 'disabled'}
+                  class="w-24 text-right text-xs font-extrabold num border ${rm.isOver ? 'border-rose-400 bg-rose-50 text-rose-800' : 'border-emerald-300 bg-white text-emerald-950'} rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+              </td>
+              <td class="border border-slate-200 px-2 py-1.5 text-right num font-bold ${rm.isOver ? 'text-rose-700' : 'text-indigo-900'}">${fmtNum(rm.qtyCum)}</td>
+              <td class="border border-slate-200 px-2 py-1.5 text-center num font-bold ${rm.isOver ? 'text-rose-700' : 'text-slate-600'}">${rm.pct.toFixed(1)}%${rm.isOver ? ' ⚠' : ''}</td>
+              <td class="border border-slate-200 px-2 py-1.5 text-right num font-bold text-emerald-800">${fmtMoney(rm.amtCur)}</td>
+              <td class="border border-slate-200 px-1.5 py-1">
+                <input type="text" data-note-id="${esc(r.id)}" value="${esc(noteMap[r.id] || '')}" placeholder="Ghi chú..." ${editable ? '' : 'disabled'}
+                  class="w-32 text-[11px] border border-slate-200 rounded-lg px-2 py-1 bg-white focus:outline-none focus:border-indigo-400" />
+              </td>
+            </tr>`;
+          }).join('') : '';
+
+          tableHtml = `
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+                <div class="font-extrabold text-sm text-slate-900">${esc(sr ? sr.sheet.name : '')}</div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <input id="sh-search" type="text" value="${esc(searchQuery)}" placeholder="🔍 Tìm tên công việc..." class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white w-48" />
+                  <select id="sh-filter" class="text-xs font-semibold border border-slate-300 rounded-lg px-2 py-1.5 bg-white">
+                    <option value="all" ${filterMode === 'all' ? 'selected' : ''}>Tất cả dòng</option>
+                    <option value="filled" ${filterMode === 'filled' ? 'selected' : ''}>Chỉ dòng đã nhập KL (${sr ? sr.shFilled : 0})</option>
+                    <option value="over" ${filterMode === 'over' ? 'selected' : ''}>⚠ Dòng vượt 100% (${sr ? sr.shOver : 0})</option>
+                  </select>
+                </div>
+              </div>
+              <div class="overflow-x-auto max-h-[62vh] overflow-y-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-xs border-collapse">
+                  <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 text-[10.5px] uppercase shadow-sm">
+                    <tr>
+                      <th class="border border-slate-200 px-2 py-2 w-10">STT</th>
+                      <th class="border border-slate-200 px-2.5 py-2 text-left">Nội dung công việc (Khóa)</th>
+                      <th class="border border-slate-200 px-2 py-2">ĐVT</th>
+                      <th class="border border-slate-200 px-2 py-2 text-right">KL HĐ</th>
+                      <th class="border border-slate-200 px-2 py-2 text-right">Đơn giá</th>
+                      <th class="border border-slate-200 px-2 py-2 text-right text-sky-800">Lũy kế trước</th>
+                      <th class="border border-slate-200 px-2 py-2 text-right bg-emerald-100 text-emerald-950 font-black">✏️ KL Đợt này</th>
+                      <th class="border border-slate-200 px-2 py-2 text-right">Lũy kế mới</th>
+                      <th class="border border-slate-200 px-2 py-2 text-center">% HĐ</th>
+                      <th class="border border-slate-200 px-2 py-2 text-right text-emerald-900">Thành tiền đợt này</th>
+                      <th class="border border-slate-200 px-2 py-2 text-left">Ghi chú</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml || '<tr><td colspan="11" class="py-8 text-center text-slate-400">Không có dòng nào khớp bộ lọc.</td></tr>'}</tbody>
+                </table>
+              </div>
+            </div>`;
+        }
+
+        // Submit Form (only when editable)
+        const submitCardHtml = editable ? `
+          <form id="submit-form" class="bg-white border-2 border-emerald-300 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3 no-print">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-extrabold text-sm text-emerald-950">📤 Xác nhận &amp; Gửi hồ sơ khối lượng ${esc(m.periodName || '')} về Chủ đầu tư</div>
+              <div class="text-xs font-bold text-slate-700">Đề nghị đợt này (Có VAT ${calc.vatRate}%): <span class="text-emerald-700 text-sm font-black num">${fmtMoney(calc.grandCur)} VNĐ</span></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Họ tên người lập (Nhà thầu) *</label>
+                <input name="submitterName" required value="${esc((sub && sub.submitterName) || '')}" placeholder="VD: Nguyễn Văn B — QS / CHT" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Số điện thoại liên hệ *</label>
+                <input name="submitterPhone" required value="${esc((sub && sub.submitterPhone) || '')}" placeholder="VD: 0909 123 456" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Link hồ sơ nghiệm thu (Google Drive, tùy chọn)</label>
+                <input name="attachUrl" type="url" value="${esc((sub && sub.attachUrl) || '')}" placeholder="https://drive.google.com/..." class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Ghi chú gửi Chủ đầu tư</label>
+              <input name="submitterNote" value="${esc((sub && sub.submitterNote) || '')}" placeholder="VD: Đã đính kèm biên bản nghiệm thu đợt 1..." class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2" />
+            </div>
+            ${calc.overCount > 0 ? `<div class="rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-xs text-amber-950 font-semibold">⚠️ Lưu ý: Hiện có <strong>${calc.overCount} dòng</strong> có lũy kế vượt 100% KL Hợp đồng. CĐT sẽ thấy cảnh báo đỏ tại các dòng này khi đối soát.</div>` : ''}
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <button type="submit" ${isSubmitting ? 'disabled' : ''} class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-sm font-extrabold shadow-sm transition">
+                ${isSubmitting ? '⏳ Đang gửi...' : `📤 Gửi hồ sơ ${esc(m.periodName || '')} về Chủ đầu tư`}
+              </button>
+            </div>
+          </form>` : '';
+
+        document.getElementById('app-root').innerHTML = `
+          <div class="space-y-4">
+            ${bannerHtml}
+            <!-- Contract Info & Excel Toolbar -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <div class="space-y-0.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-extrabold">${esc(m.contractCode)}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[11px] font-bold">${esc(m.periodName)}</span>
+                  <h1 class="text-sm sm:text-base font-extrabold text-slate-900">${esc(m.contractName)}</h1>
+                </div>
+                <div class="text-xs text-slate-500">Chủ đầu tư: <strong class="text-slate-700">${esc(m.ownerName)}</strong> • Nhà thầu: <strong class="text-teal-800">${esc(m.contractor)}</strong></div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 no-print">
+                <button id="btn-dl-tpl" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold transition">📋 Tải file Excel mẫu nhập KL</button>
+                ${editable ? `<button id="btn-up-xls" type="button" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-sm transition">⬆ Up Excel đã điền KL</button><input id="inp-up-xls" type="file" accept=".xlsx,.xls" class="hidden" />` : ''}
+              </div>
+            </div>
+
+            <!-- KPI Strip -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="bg-slate-900 text-white rounded-2xl p-3.5 shadow-sm">
+                <div class="text-[11px] text-slate-300 font-semibold">Giá trị Hợp đồng (Có VAT ${calc.vatRate}%)</div>
+                <div class="text-base font-black num mt-0.5">${fmtMoney(calc.grandBoq)} VNĐ</div>
+                <div class="text-[10.5px] text-slate-400 mt-0.5">${calc.sheetResults.length} Sheet • ${calc.totalItems} công việc</div>
+              </div>
+              <div class="bg-white border border-sky-200 rounded-2xl p-3.5 shadow-sm">
+                <div class="text-[11px] text-sky-700 font-semibold">Lũy kế Đợt trước (Có VAT)</div>
+                <div class="text-base font-black text-sky-950 num mt-0.5">${fmtMoney(calc.grandPrev)} VNĐ</div>
+                <div class="text-[10.5px] text-slate-500 mt-0.5">Trước VAT: ${fmtMoney(calc.totalPrev)}</div>
+              </div>
+              <div class="bg-emerald-50 border border-emerald-300 rounded-2xl p-3.5 shadow-sm">
+                <div class="text-[11px] text-emerald-800 font-bold">Đề nghị ${esc(m.periodName || 'Đợt này')} (Có VAT)</div>
+                <div class="text-base font-black text-emerald-950 num mt-0.5">${fmtMoney(calc.grandCur)} VNĐ</div>
+                <div class="text-[10.5px] text-emerald-800 mt-0.5">Trước VAT: <strong>${fmtMoney(calc.totalCur)}</strong> • Đã nhập <strong>${calc.filledCount}</strong> mục</div>
+              </div>
+              <div class="bg-white border ${calc.overCount > 0 ? 'border-rose-300 bg-rose-50/40' : 'border-indigo-200'} rounded-2xl p-3.5 shadow-sm">
+                <div class="text-[11px] text-indigo-700 font-semibold">Lũy kế đến hết đợt này</div>
+                <div class="text-base font-black text-indigo-950 num mt-0.5">${fmtMoney(calc.grandCum)} VNĐ</div>
+                <div class="text-[10.5px] mt-0.5 ${calc.overCount > 0 ? 'text-rose-700 font-bold' : 'text-slate-600'}">${calc.pctCum.toFixed(1)}% HĐ ${calc.overCount > 0 ? `• ⚠ ${calc.overCount} mục vượt 100%` : '• ✓ Đúng phạm vi BOQ'}</div>
+              </div>
+            </div>
+
+            <!-- Sheet Tabs -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-2 shadow-sm flex items-center gap-1.5 overflow-x-auto no-print">
+              ${tabsHtml}
+            </div>
+
+            ${tableHtml}
+            ${submitCardHtml}
+          </div>`;
+
+        // Bind events
+        document.querySelectorAll('[data-view]').forEach(btn => {
+          btn.addEventListener('click', () => { activeView = btn.dataset.view; renderPortal(); });
+        });
+        document.getElementById('btn-dl-tpl')?.addEventListener('click', exportPortalExcelTemplate);
+        document.getElementById('btn-up-xls')?.addEventListener('click', () => document.getElementById('inp-up-xls')?.click());
+        document.getElementById('inp-up-xls')?.addEventListener('change', e => {
+          const f = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (f) importPortalExcelFile(f);
+        });
+        document.getElementById('sh-search')?.addEventListener('input', e => { searchQuery = e.target.value; renderPortal(); });
+        document.getElementById('sh-filter')?.addEventListener('change', e => { filterMode = e.target.value; renderPortal(); });
+        document.querySelectorAll('input[data-qty-id]').forEach(inp => {
+          inp.addEventListener('change', e => {
+            const id = e.target.dataset.qtyId;
+            const raw = String(e.target.value || '').trim();
+            if (raw === '') delete qtyMap[id];
+            else qtyMap[id] = Number(raw) || 0;
+            renderPortal();
+          });
+        });
+        document.querySelectorAll('input[data-note-id]').forEach(inp => {
+          inp.addEventListener('change', e => {
+            const id = e.target.dataset.noteId;
+            const val = String(e.target.value || '').trim();
+            if (!val) delete noteMap[id];
+            else noteMap[id] = val;
+          });
+        });
+        document.getElementById('submit-form')?.addEventListener('submit', e => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const nm = String(fd.get('submitterName') || '').trim();
+          const ph = String(fd.get('submitterPhone') || '').trim();
+          if (!nm || !ph) { showToast('Vui lòng nhập Họ tên và Số điện thoại người lập!', 'error'); return; }
+          if (!confirm(`Xác nhận gửi hồ sơ khối lượng ${m.periodName || ''} (Có VAT: ${fmtMoney(calc.grandCur)} VNĐ) về Chủ đầu tư? Sau khi gửi, bảng sẽ khóa để CĐT đối soát.`)) return;
+          submitToOwner(nm, ph, String(fd.get('attachUrl') || ''), String(fd.get('submitterNote') || ''));
+        });
+      }
+
+      async function init() {
+        if (!TOKEN) {
+          renderError('Thiếu mã phiên truy cập', 'Đường link này không hợp lệ hoặc bị thiếu tham số "?t=...". Vui lòng mở đúng đường link do Chủ đầu tư gửi.');
+          return;
+        }
+        try {
+          const res = await fetch(getPortalEndpoint() + '?_=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (!data || !data.meta || !Array.isArray(data.sheets)) {
+            renderError('Link không tồn tại hoặc đã bị thu hồi', 'Không tìm thấy gói thầu ứng với đường link này. Vui lòng liên hệ Ban QLDA để cấp link mới.');
+            return;
+          }
+          portalData = data;
+          // Hydrate qtyMap & noteMap from previous submission (if revision/submitted) or initial period values
+          qtyMap = {};
+          noteMap = {};
+          if (data.submission && data.submission.qtyMap) {
+            Object.assign(qtyMap, data.submission.qtyMap);
+          } else {
+            (data.sheets || []).forEach(sh => (sh.rows || []).forEach(r => {
+              if (r.type === 'item' && Number(r.qtyCurInit)) qtyMap[r.id] = Number(r.qtyCurInit);
+            }));
+          }
+          if (data.submission && data.submission.noteMap) {
+            Object.assign(noteMap, data.submission.noteMap);
+          }
+
+          if (data.pin) {
+            let savedPin = '';
+            try { savedPin = sessionStorage.getItem('kt_portal_pin_' + TOKEN) || ''; } catch (_) {}
+            if (savedPin === String(data.pin).trim()) {
+              isPinUnlocked = true;
+              renderPortal();
+            } else {
+              renderPinGate();
+            }
+          } else {
+            isPinUnlocked = true;
+            renderPortal();
+          }
+        } catch (err) {
+          renderError('Không thể kết nối máy chủ', 'Chi tiết lỗi: ' + err.message + '. Vui lòng kiểm tra kết nối mạng và tải lại trang.');
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

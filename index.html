@@ -448,7 +448,7 @@
         <button id="btn-reset-demo" type="button" class="w-full text-xs text-slate-400 hover:text-rose-300 py-1 px-3 rounded-lg transition text-center">
           Khôi phục dữ liệu mẫu
         </button>
-        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.11.5 • Thêm thuế suất VAT từng Hợp đồng &amp; Đối chiếu Ngân sách vs Giá trị HĐ/Quyết toán (Chưa VAT)</div>
+        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.12.1 • Cổng Link Nhà thầu nhập KL ẩn/hiện theo quyền Admin &amp; Phân quyền từng User (mặc định chỉ Admin)</div>
       </div>
     </aside>
 
@@ -4794,7 +4794,7 @@
             ? (canViewModule('projects') || canViewModule('overview') || canViewModule('finance') || canViewModule('schedule'))
             : (canViewModule(tabId) && isModuleEnabledForProject(ap, tabId));
           if (!canAccess) {
-            const fallback = (typeof PERM_MODULES !== 'undefined' ? PERM_MODULES : []).find(m => canViewModule(m.key) && isModuleEnabledForProject(ap, m.key));
+            const fallback = (typeof PERM_MODULES !== 'undefined' ? PERM_MODULES : []).find(m => !m.isFeature && canViewModule(m.key) && isModuleEnabledForProject(ap, m.key));
             if (fallback && fallback.key !== tabId) {
               tabId = fallback.key;
               if (PROJECT_DETAIL_TABS.has(tabId)) { window._inProjectMode = true; state.viewAllProjects = false; }
@@ -24881,6 +24881,7 @@ function setupDailyBackupTrigger() {
         { key: 'schedule', label: 'Tiến độ Nhà thầu & Tổng (WBS, Gantt, CPM)' },
         { key: 'finance', label: 'Ngân sách & Đợt Thanh toán / Hợp đồng' },
         { key: 'contractboq', label: 'Quản lý Hợp đồng (BOQ & Thanh toán lũy kế)' },
+        { key: 'boq_portal', label: '🧪 Cổng Link Nhà thầu nhập KL (Thử nghiệm — mặc định chỉ Admin)', isFeature: true },
         { key: 'tmdt', label: 'Tổng mức đầu tư (TMĐT từ MBTT)' },
         { key: 'approvals', label: 'Phát sinh (VO) & Nghiệm thu QA/QC' },
         { key: 'risks', label: 'Rủi ro & Hồ sơ Pháp lý' },
@@ -24906,6 +24907,7 @@ function setupDailyBackupTrigger() {
         const mods = {};
         PERM_MODULES.forEach(m => {
           if (r === 'admin') mods[m.key] = { view: true, edit: true };
+          else if (m.key === 'boq_portal') mods[m.key] = { view: false, edit: false };
           else if (r === 'engineer') mods[m.key] = { view: true, edit: ['schedule', 'tmdt', 'dongia', 'material_codes', 'shared_proposals', 'shared_payments', 'approvals', 'weekly', 'mytasks', 'companies', 'docs', 'paytracker', 'warranty'].includes(m.key) };
           else mods[m.key] = { view: true, edit: false };
         });
@@ -24928,7 +24930,9 @@ function setupDailyBackupTrigger() {
           const existing = u.permissions.modules[m.key];
           if (!existing || typeof existing !== 'object') {
             const finP = u.permissions.modules.finance;
-            const defView = (m.key === 'contractboq' && finP && typeof finP === 'object') ? Boolean(finP.view) : true;
+            const defView = m.key === 'boq_portal'
+              ? isAdminAccount(u)
+              : ((m.key === 'contractboq' && finP && typeof finP === 'object') ? Boolean(finP.view) : true);
             const defEdit = isAdminAccount(u)
               || (m.key === 'contractboq' && finP && typeof finP === 'object' && Boolean(finP.edit))
               || (m.key === 'material_codes' && String(effRole).toLowerCase() === 'engineer');
@@ -25117,7 +25121,7 @@ function setupDailyBackupTrigger() {
           ? canSeeCompanyOv
           : (canViewModule(activeTab) && isModuleEnabledForProject(activeProjObj, activeTab));
         if (!activeTabAllowed) {
-          const firstAllowed = PERM_MODULES.find(m => canViewModule(m.key) && isModuleEnabledForProject(activeProjObj, m.key));
+          const firstAllowed = PERM_MODULES.find(m => !m.isFeature && canViewModule(m.key) && isModuleEnabledForProject(activeProjObj, m.key));
           if (firstAllowed && firstAllowed.key !== activeTab) switchTab(firstAllowed.key);
         }
 
@@ -35975,6 +35979,11 @@ function setupDailyBackupTrigger() {
                   <button id="boq-btn-add-per" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold ${boq.periods.length ? 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200' : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm'} transition">${boq.periods.length ? '+ Tạo Đợt mới' : '+ Tạo Đợt 1'}</button>
                   <button id="boq-btn-add-settle" type="button" class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${existingSettlePer ? 'bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400' : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm'} transition">${existingSettlePer ? '🏁 Mở Đợt Quyết toán' : '🏁 + Tạo Đợt Quyết toán'}</button>
                   <button id="boq-btn-import-per" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white transition">📥 Nhập Excel Đợt TT</button>
+                  ${canViewBoqPortal() ? `<button id="boq-btn-portal-link" type="button" class="allow-readonly px-2.5 py-1 rounded-lg text-xs font-extrabold ${per && per.portal && per.portal.token ? (per.portal.status === 'submitted' ? 'bg-rose-600 hover:bg-rose-500 text-white animate-pulse' : 'bg-teal-600 hover:bg-teal-500 text-white') : 'bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-300'} transition shadow-sm" title="Tạo link độc lập có mã PIN 4 số cho Nhà thầu tự nhập KL (hoặc up Excel) — Tính năng thử nghiệm (ẩn/hiện theo Phân quyền Admin)">
+                    ${per && per.portal && per.portal.token
+                      ? (per.portal.status === 'submitted' ? '📩 NT đã nộp KL (Xem & Duyệt)' : (per.portal.status === 'approved' ? '✅ Link NT (Đã nạp)' : (per.portal.status === 'closed' ? '🔒 Link NT (Đã đóng)' : '🔗 Link NT (Đang mở)')))
+                      : '🔗 Link Nhà thầu nhập KL'}
+                  </button>` : ''}
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${accLink.statusCode === 'paid' ? 'bg-emerald-100 text-emerald-800' : (accLink.statusCode === 'invoiced' ? 'bg-sky-100 text-sky-800' : (isLocked ? 'bg-indigo-100 text-indigo-800' : (per ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700')))}">
@@ -36060,6 +36069,7 @@ function setupDailyBackupTrigger() {
           });
           document.getElementById('boq-btn-import-base')?.addEventListener('click', () => document.getElementById('boq-input-import-base').click());
           document.getElementById('boq-btn-import-per')?.addEventListener('click', () => document.getElementById('boq-input-import-period').click());
+          document.getElementById('boq-btn-portal-link')?.addEventListener('click', () => boqOpenPortalModal(proj.id, c.id, per ? per.id : ''));
           document.getElementById('boq-btn-export-tpl')?.addEventListener('click', () => {
             const wb = boqBuildExcelWorkbook(proj, c, per ? per.id : '', true);
             openExcelExportPreview(wb, `Mau_BOQ_${(c.code || 'HD').replace(/[^a-zA-Z0-9_-]+/g, '_')}.xlsx`, { title: `Xem trước File Excel Mẫu BOQ — ${c.code}`, orientation: 'landscape' });
@@ -37461,7 +37471,453 @@ function setupDailyBackupTrigger() {
         reader.readAsArrayBuffer(file);
       });
 
+      function boqGeneratePortalToken() {
+        return 'kt_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      }
+
+      function boqGeneratePortalPin() {
+        return String(Math.floor(1000 + Math.random() * 9000));
+      }
+
+      function boqGetPortalFirebaseBase() {
+        const raw = (typeof state !== 'undefined' && state && state.cloudUrl && /firebasedatabase\.app|firebaseio\.com/i.test(state.cloudUrl))
+          ? state.cloudUrl
+          : (typeof DEFAULT_FIREBASE_URL !== 'undefined' ? DEFAULT_FIREBASE_URL : 'https://ownerpm-kimtin-default-rtdb.asia-southeast1.firebasedatabase.app');
+        return String(raw).trim().replace(/\/+$/, '');
+      }
+
+      function boqGetPortalBaseUrl() {
+        try {
+          if (typeof location !== 'undefined' && (location.protocol === 'http:' || location.protocol === 'https:')) {
+            return new URL('portal.html', location.href).href;
+          }
+        } catch (_) {}
+        return 'https://phanvananhgtvt-svg.github.io/ownerpm/portal.html';
+      }
+
+      function boqBuildPortalPayload(proj, c, per, opts = {}) {
+        const boq = ensureContractBoqObj(proj, c);
+        const calc = boqComputeContractPeriodMetrics(c, per ? per.id : '');
+        const token = String(opts.token || boqGeneratePortalToken()).trim();
+        const pin = opts.enablePin === false ? '' : String(opts.pin || boqGeneratePortalPin()).trim();
+        return {
+          token,
+          pin,
+          status: 'open',
+          createdAt: new Date().toISOString(),
+          deadline: String(opts.deadline || '').trim(),
+          ownerNote: String(opts.ownerNote || '').trim(),
+          revisionNote: '',
+          meta: {
+            projCode: String((proj && proj.code) || ''),
+            projName: String((proj && proj.name) || ''),
+            ownerName: String(boq.ownerName || (proj && proj.owner) || 'CÔNG TY CỔ PHẦN KIM TÍN'),
+            location: String(boq.location || (proj && proj.location) || ''),
+            contractCode: String((c && c.code) || ''),
+            contractName: String((c && c.name) || ''),
+            contractor: String((c && c.contractor) || ''),
+            periodId: String((per && per.id) || ''),
+            periodName: String((per && per.name) || 'Đợt 1'),
+            roundType: String((per && per.roundType) || 'progress'),
+            vatRate: Number(boq.vatRate ?? 8) || 0
+          },
+          sheets: calc.sheetResults.map(sr => ({
+            id: sr.sheet.id,
+            name: sr.sheet.name,
+            shortName: sr.sheet.shortName || sr.sheet.name,
+            rows: sr.rowMetrics.map(rm => {
+              const r = rm.row;
+              if (rm.isGroup) {
+                return { id: r.id, type: r.type, stt: r.stt || '', desc: r.desc || '' };
+              }
+              return {
+                id: r.id,
+                type: 'item',
+                stt: r.stt || '',
+                desc: r.desc || '',
+                unit: r.unit || '',
+                qtyBoq: Number(rm.qtyBoq) || 0,
+                unitRate: Number(rm.unitRate) || 0,
+                qtyPrev: Number(rm.qtyPrev) || 0,
+                qtyCurInit: Number(rm.qtyCur) || 0
+              };
+            })
+          }))
+        };
+      }
+
+      function boqApplyPortalSubmissionToPeriod(proj, c, per, submission) {
+        if (!c || !per || !submission) return { appliedRows: 0, overCount: 0, grandCur: 0 };
+        const boq = ensureContractBoqObj(proj, c);
+        const validIds = new Set();
+        (boq.sheets || []).forEach(sh => (sh.rows || []).forEach(r => { if (r && r.type === 'item') validIds.add(String(r.id)); }));
+        per.qtyMap = per.qtyMap || {};
+        per.noteMap = per.noteMap || {};
+        const subQty = (submission.qtyMap && typeof submission.qtyMap === 'object') ? submission.qtyMap : {};
+        const subNote = (submission.noteMap && typeof submission.noteMap === 'object') ? submission.noteMap : {};
+        let appliedRows = 0;
+        validIds.forEach(rid => {
+          if (Object.prototype.hasOwnProperty.call(subQty, rid)) {
+            const v = Number(subQty[rid]);
+            if (Number.isFinite(v)) {
+              per.qtyMap[rid] = v;
+              if (Math.abs(v) > 1e-9) appliedRows++;
+            }
+          }
+          if (Object.prototype.hasOwnProperty.call(subNote, rid)) {
+            per.noteMap[rid] = String(subNote[rid] || '').trim();
+          }
+        });
+        per.portal = per.portal || {};
+        per.portal.status = 'approved';
+        per.portal.lastAppliedAt = new Date().toISOString();
+        per.portal.submitterName = String(submission.submitterName || '');
+        per.portal.submitterPhone = String(submission.submitterPhone || '');
+        const calc = boqComputeContractPeriodMetrics(c, per.id);
+        return { appliedRows, overCount: calc.totalOver, grandCur: calc.grandCur };
+      }
+
+      function canViewBoqPortal() {
+        return typeof canViewModule === 'function' ? canViewModule('boq_portal') : true;
+      }
+
+      function canEditBoqPortal() {
+        return typeof canEditModule === 'function' ? canEditModule('boq_portal') : true;
+      }
+
+      function boqOpenPortalModal(projId, cid, periodId) {
+        if (!canViewBoqPortal()) {
+          showToast('Tính năng Cổng Link Nhà thầu đang thử nghiệm — chỉ Admin hoặc tài khoản được cấp quyền mới sử dụng được.', 'error');
+          return;
+        }
+        const canManagePortal = canEditBoqPortal();
+        let lv = boqResolveLive(projId, cid, periodId);
+        if (!lv.proj || !lv.c || !lv.boq) return;
+        if (!lv.boq.sheets.length) {
+          showToast('Hợp đồng chưa có bảng BOQ gốc. Hãy nhập BOQ gốc trước khi tạo link gửi Nhà thầu!', 'error');
+          return;
+        }
+        if (!lv.per) {
+          const newPer = {
+            id: boqUid('bper'),
+            name: 'Đợt 1',
+            date: state.reportDate || new Date().toISOString().slice(0, 10),
+            status: 'draft',
+            roundType: 'progress',
+            qtyMap: {},
+            noteMap: {},
+            advanceRecovery: 0,
+            retentionAmt: 0,
+            deductionNote: ''
+          };
+          lv.boq.periods.push(newPer);
+          boqUi.activePeriodId = newPer.id;
+          saveState();
+          lv = boqResolveLive(projId, cid, newPer.id);
+        }
+        const { proj, c, per } = lv;
+        const fbBase = boqGetPortalFirebaseBase();
+        const portalBase = boqGetPortalBaseUrl();
+
+        const openCreateView = () => {
+          const defPin = boqGeneratePortalPin();
+          openModal(`🔗 Tạo Link Cổng Nhà thầu nhập KL — ${c.code} (${per.name})`, `
+            <div class="space-y-3 text-xs">
+              <div class="rounded-xl bg-teal-50 border border-teal-200 p-3 text-teal-950 space-y-1">
+                <div class="font-bold">🛡️ Bảo mật tách biệt hoàn toàn với Phần mềm QLDA:</div>
+                <div>• Nhà thầu <strong>chỉ mở được trang nhập KL riêng của đúng ${esc(c.code)} — ${esc(per.name)}</strong>, KHÔNG thể vào phần mềm hay xem dự án/ngân sách khác.</div>
+                <div>• Hỗ trợ nhập tay trực tiếp hoặc <strong>tải/up file Excel mẫu</strong> ngay trên trang Portal; dữ liệu gửi về sẽ chờ anh kiểm tra &amp; bấm duyệt nạp.</div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <label class="inline-flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+                    <input id="pt-enable-pin" type="checkbox" name="enablePin" value="1" checked class="accent-teal-600 w-3.5 h-3.5" />
+                    <span>🔐 Bảo vệ bằng Mã PIN 4 số</span>
+                  </label>
+                  <input id="pt-pin-inp" name="pin" type="text" maxlength="6" value="${esc(defPin)}" class="w-full text-center text-base font-black tracking-[0.35em] border border-slate-300 rounded-lg px-2 py-1.5 bg-white" />
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <label class="block font-bold text-slate-700">⏰ Hạn nộp hồ sơ (tùy chọn)</label>
+                  <input name="deadline" type="date" class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white" />
+                </div>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">📌 Ghi chú / Hướng dẫn gửi Nhà thầu (tùy chọn)</label>
+                <input name="ownerNote" placeholder="VD: Đề nghị Nhà thầu nhập KL đợt 1 và gửi trước 17h thứ Sáu kèm link biên bản nghiệm thu..." class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2" />
+              </div>
+            </div>
+          `, async fd => {
+            const enablePin = Boolean(fd.get('enablePin'));
+            const pin = enablePin ? (String(fd.get('pin') || '').trim() || boqGeneratePortalPin()) : '';
+            const payload = boqBuildPortalPayload(proj, c, per, {
+              enablePin,
+              pin,
+              deadline: fd.get('deadline') || '',
+              ownerNote: fd.get('ownerNote') || ''
+            });
+            const url = `${fbBase}/boq_portal/${encodeURIComponent(payload.token)}.json`;
+            try {
+              const res = await fetch(url, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+              });
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              const portalUrl = `${portalBase}?t=${encodeURIComponent(payload.token)}`;
+              per.portal = {
+                token: payload.token,
+                pin: payload.pin,
+                status: 'open',
+                createdAt: payload.createdAt,
+                deadline: payload.deadline,
+                ownerNote: payload.ownerNote,
+                portalUrl
+              };
+              saveState();
+              closeModal();
+              renderContractBoqTab(proj);
+              showToast(`Đã tạo Link Cổng Nhà thầu cho ${c.code} — ${per.name}!`);
+              boqOpenPortalModal(proj.id, c.id, per.id);
+            } catch (err) {
+              showToast('Không thể đẩy BOQ lên Firebase Cloud: ' + err.message, 'error');
+            }
+          });
+        };
+
+        if (!per.portal || !per.portal.token) {
+          if (!canManagePortal) {
+            showToast('Tài khoản của bạn chỉ có quyền xem Cổng Link Nhà thầu (chưa có quyền tạo link mới).', 'info');
+            return;
+          }
+          openCreateView();
+          return;
+        }
+
+        const pInfo = per.portal;
+        const shareUrl = pInfo.portalUrl || `${portalBase}?t=${encodeURIComponent(pInfo.token)}`;
+        const zaloMsg = [
+          `Kính gửi Nhà thầu ${c.contractor || ''},`,
+          `Ban QLDA KIMTIN GROUP gửi đường link nộp khối lượng thanh toán ${per.name} — Hợp đồng ${c.code} (${c.name}):`,
+          `🔗 Link nhập KL: ${shareUrl}`,
+          pInfo.pin ? `🔐 Mã PIN truy cập: ${pInfo.pin}` : '',
+          pInfo.deadline ? `⏰ Hạn nộp: ${pInfo.deadline}` : '',
+          `Anh/Chị mở link để nhập trực tiếp hoặc tải file Excel mẫu trên cổng rồi up lên và bấm "Gửi hồ sơ về CĐT".`
+        ].filter(Boolean).join('\n');
+
+        openModal(`🔗 Cổng Nộp KL Nhà thầu — ${c.code} (${per.name})`, `
+          <div class="space-y-3 text-xs">
+            <div class="rounded-xl border border-teal-200 bg-teal-50/70 p-3 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-bold text-teal-950">Đường link gửi riêng cho Nhà thầu ${esc(c.contractor || '')}</span>
+                <span id="pt-live-badge" class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-slate-200 text-slate-700">⏳ Đang kiểm tra trạng thái...</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input id="pt-share-url" type="text" readonly value="${esc(shareUrl)}" class="flex-1 text-[11px] font-mono bg-white border border-teal-300 rounded-lg px-2.5 py-1.5 text-slate-800 select-all" />
+                <button id="pt-copy-url" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-white font-bold transition shrink-0">📋 Copy Link</button>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                <div>${pInfo.pin ? `🔐 Mã PIN 4 số: <strong class="font-mono text-sm text-indigo-800 bg-white px-2 py-0.5 rounded border border-indigo-200">${esc(pInfo.pin)}</strong>` : '<span class="text-slate-500">Không đặt mã PIN</span>'}${pInfo.deadline ? ` • Hạn nộp: <strong>${esc(pInfo.deadline)}</strong>` : ''}</div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button id="pt-copy-zalo" type="button" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold transition">💬 Copy tin nhắn Zalo (Link + PIN)</button>
+                  <button id="pt-refresh" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold transition">🔄 Kiểm tra NT nộp</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="pt-remote-box" class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center text-slate-500">
+              ⏳ Đang tải trạng thái từ Cổng Nhà thầu...
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${canManagePortal ? `<button id="pt-toggle-close" type="button" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold transition">🔒 Đóng link</button>
+                <button id="pt-recreate" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">♻ Tạo link mới</button>` : '<span class="text-[11px] text-slate-500 italic">Chế độ Chỉ xem (không có quyền đóng/duyệt link)</span>'}
+              </div>
+              <a href="${esc(shareUrl)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold transition">👁 Mở thử trang Portal ↗</a>
+            </div>
+          </div>
+        `, () => closeModal());
+
+        setTimeout(() => {
+          const card = document.getElementById('modal-backdrop')?.querySelector('.max-w-lg, .max-w-xl');
+          if (card) { card.classList.remove('max-w-lg', 'max-w-xl'); card.classList.add('max-w-3xl'); }
+          const subBtn = document.querySelector('#modal-form button[type="submit"]');
+          if (subBtn) subBtn.textContent = 'Đóng cửa sổ';
+
+          document.getElementById('pt-copy-url')?.addEventListener('click', () => {
+            navigator.clipboard?.writeText(shareUrl).then(() => showToast('Đã copy đường link Cổng Nhà thầu!')).catch(() => {});
+          });
+          document.getElementById('pt-copy-zalo')?.addEventListener('click', () => {
+            navigator.clipboard?.writeText(zaloMsg).then(() => showToast('Đã copy tin nhắn kèm Link & Mã PIN — dán thẳng vào Zalo gửi Nhà thầu!')).catch(() => {});
+          });
+          document.getElementById('pt-recreate')?.addEventListener('click', () => {
+            closeModal();
+            openCreateView();
+          });
+
+          const loadRemote = async () => {
+            const box = document.getElementById('pt-remote-box');
+            const badge = document.getElementById('pt-live-badge');
+            const closeBtn = document.getElementById('pt-toggle-close');
+            if (!box) return;
+            box.innerHTML = '⏳ Đang kiểm tra dữ liệu Nhà thầu nộp trên Firebase...';
+            try {
+              const res = await fetch(`${fbBase}/boq_portal/${encodeURIComponent(pInfo.token)}.json?_=${Date.now()}`, { cache: 'no-store' });
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              const remote = await res.json();
+              if (!remote) {
+                if (badge) badge.textContent = '⚠ Không tìm thấy trên Cloud';
+                box.innerHTML = '<div class="text-rose-600 font-semibold">Không tìm thấy phiên link này trên Firebase. Hãy bấm <strong>♻ Tạo link mới</strong>.</div>';
+                return;
+              }
+              const rSt = remote.status || 'open';
+              pInfo.status = rSt;
+              if (remote.submission) {
+                pInfo.lastSubmittedAt = remote.submission.submittedAt || '';
+                pInfo.submitterName = remote.submission.submitterName || '';
+                pInfo.submitterPhone = remote.submission.submitterPhone || '';
+              }
+              saveState();
+
+              const badgeMap = {
+                open: ['bg-emerald-100 text-emerald-800', '🟢 Đang mở — Chờ Nhà thầu nộp'],
+                submitted: ['bg-rose-100 text-rose-800', '📩 Nhà thầu đã nộp KL — Chờ duyệt!'],
+                revision: ['bg-amber-100 text-amber-900', '↩ Đã trả lại — Chờ NT sửa'],
+                approved: ['bg-indigo-100 text-indigo-800', '✅ Đã duyệt & nạp vào BOQ'],
+                closed: ['bg-slate-200 text-slate-700', '🔒 Link đã đóng']
+              };
+              const bm = badgeMap[rSt] || badgeMap.open;
+              if (badge) { badge.className = `px-2 py-0.5 rounded-full text-[10.5px] font-bold ${bm[0]}`; badge.textContent = bm[1]; }
+              if (closeBtn) {
+                closeBtn.textContent = rSt === 'closed' ? '🔓 Mở lại link' : '🔒 Đóng link';
+                closeBtn.onclick = async () => {
+                  const nextSt = rSt === 'closed' ? 'open' : 'closed';
+                  await fetch(`${fbBase}/boq_portal/${encodeURIComponent(pInfo.token)}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: nextSt })
+                  });
+                  pInfo.status = nextSt;
+                  saveState();
+                  renderContractBoqTab(proj);
+                  showToast(nextSt === 'closed' ? 'Đã đóng link Cổng Nhà thầu!' : 'Đã mở lại link cho Nhà thầu!');
+                  loadRemote();
+                };
+              }
+
+              const sub = remote.submission;
+              if (!sub || !sub.qtyMap) {
+                box.innerHTML = `<div class="py-3 text-slate-600">📭 <strong>Nhà thầu chưa bấm gửi hồ sơ khối lượng</strong> cho ${esc(per.name)}. Sau khi Nhà thầu gửi xong, anh bấm <strong>🔄 Kiểm tra NT nộp</strong> để đối soát &amp; nạp vào bảng BOQ.</div>`;
+                return;
+              }
+
+              const subQty = sub.qtyMap || {};
+              const subNote = sub.noteMap || {};
+              const previewRows = [];
+              (remote.sheets || []).forEach(sh => {
+                (sh.rows || []).forEach(r => {
+                  if (r.type !== 'item') return;
+                  const qCur = Number(subQty[r.id]) || 0;
+                  if (Math.abs(qCur) <= 1e-9) return;
+                  const qPrev = Number(r.qtyPrev) || 0;
+                  const qCum = qPrev + qCur;
+                  const qBoq = Number(r.qtyBoq) || 0;
+                  const pct = qBoq > 0 ? (qCum / qBoq) * 100 : 0;
+                  const isOv = qBoq > 0 && qCum > qBoq + 1e-6;
+                  previewRows.push({
+                    sheetName: sh.shortName || sh.name,
+                    stt: r.stt, desc: r.desc, unit: r.unit,
+                    qBoq, qPrev, qCur, qCum, pct, isOv,
+                    amtCur: Math.round(qCur * (Number(r.unitRate) || 0)),
+                    note: subNote[r.id] || ''
+                  });
+                });
+              });
+              const sm = sub.summary || {};
+              box.className = 'rounded-xl border-2 border-emerald-300 bg-white p-3.5 text-left space-y-3';
+              box.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                  <div>
+                    <div class="font-extrabold text-emerald-900">📩 Hồ sơ Nhà thầu đã gửi (${previewRows.length} mục có KL đợt này)</div>
+                    <div class="text-[11px] text-slate-600 mt-0.5">
+                      Người lập: <strong>${esc(sub.submitterName)}</strong> • SĐT: <strong>${esc(sub.submitterPhone)}</strong> • Lúc: <strong>${sub.submittedAt ? new Date(sub.submittedAt).toLocaleString('vi-VN') : '—'}</strong>
+                      ${sub.attachUrl ? ` • <a href="${esc(sub.attachUrl)}" target="_blank" rel="noopener" class="text-sky-700 font-bold hover:underline">📎 Xem hồ sơ đính kèm ↗</a>` : ''}
+                    </div>
+                    ${sub.submitterNote ? `<div class="text-[11px] text-slate-600 italic mt-0.5">Ghi chú NT: "${esc(sub.submitterNote)}"</div>` : ''}
+                  </div>
+                  <div class="text-right">
+                    <div class="text-[10.5px] text-slate-500">GT Đợt này NT đề nghị (Có VAT)</div>
+                    <div class="text-sm font-black text-emerald-800 boq-num">${boqFmtMoneyFull(sm.grandCur || 0)}</div>
+                    ${sm.overCount > 0 ? `<div class="text-[10.5px] font-bold text-rose-600">⚠ ${sm.overCount} mục vượt 100% KL HĐ</div>` : '<div class="text-[10.5px] text-emerald-700 font-semibold">✓ Không vượt KL HĐ</div>'}
+                  </div>
+                </div>
+                <div class="max-h-56 overflow-y-auto border border-slate-200 rounded-xl">
+                  <table class="w-full text-[11px] border-collapse">
+                    <thead class="sticky top-0 bg-slate-100 border-b text-[10px] font-bold uppercase text-slate-600">
+                      <tr><th class="px-2 py-1.5 text-left">Sheet / Công việc</th><th class="px-2 py-1.5 text-right">KL HĐ</th><th class="px-2 py-1.5 text-right">LK trước</th><th class="px-2 py-1.5 text-right bg-emerald-50 text-emerald-900">NT nhập</th><th class="px-2 py-1.5 text-center">% HĐ</th><th class="px-2 py-1.5 text-right">TT đợt này</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      ${previewRows.slice(0, 100).map(pr => `<tr class="${pr.isOv ? 'bg-rose-50/70' : ''}">
+                        <td class="px-2 py-1"><span class="text-[9.5px] font-bold px-1 rounded bg-slate-100 text-slate-600 mr-1">${esc(pr.sheetName)}</span><strong>${esc(pr.stt)}</strong> ${esc(pr.desc)}${pr.note ? `<div class="text-[10px] text-slate-500 italic">📝 ${esc(pr.note)}</div>` : ''}</td>
+                        <td class="px-2 py-1 text-right boq-num">${pr.qBoq}</td>
+                        <td class="px-2 py-1 text-right boq-num text-slate-500">${pr.qPrev}</td>
+                        <td class="px-2 py-1 text-right boq-num font-extrabold text-emerald-800 bg-emerald-50/40">${pr.qCur}</td>
+                        <td class="px-2 py-1 text-center boq-num font-bold ${pr.isOv ? 'text-rose-700' : 'text-slate-700'}">${pr.pct.toFixed(1)}%${pr.isOv ? ' ⚠' : ''}</td>
+                        <td class="px-2 py-1 text-right boq-num font-bold">${boqFmtMoney(pr.amtCur)}</td>
+                      </tr>`).join('')}
+                      ${previewRows.length > 100 ? `<tr><td colspan="6" class="px-2 py-1.5 text-center text-slate-400">... và ${previewRows.length - 100} dòng khác</td></tr>` : ''}
+                    </tbody>
+                  </table>
+                </div>
+                ${canManagePortal ? `<div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+                  <button id="pt-reject-rev" type="button" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold transition">↩ Trả lại Nhà thầu sửa</button>
+                  <button id="pt-approve-apply" type="button" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm transition">✅ Chấp nhận &amp; Nạp KL vào ${esc(per.name)}</button>
+                </div>` : ''}
+              `;
+
+              document.getElementById('pt-approve-apply')?.addEventListener('click', async () => {
+                const liveNow = boqResolveLive(proj.id, c.id, per.id);
+                if (!liveNow.per) return;
+                const applied = boqApplyPortalSubmissionToPeriod(liveNow.proj, liveNow.c, liveNow.per, sub);
+                try {
+                  await fetch(`${fbBase}/boq_portal/${encodeURIComponent(pInfo.token)}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: 'approved' })
+                  });
+                } catch (_) {}
+                saveState();
+                closeModal();
+                renderAll();
+                showToast(`Đã nạp ${applied.appliedRows} dòng KL từ Nhà thầu vào ${liveNow.per.name} (Có VAT: ${boqFmtMoneyFull(applied.grandCur)})!`);
+              });
+
+              document.getElementById('pt-reject-rev')?.addEventListener('click', async () => {
+                const reason = prompt('Nhập nội dung yêu cầu Nhà thầu chỉnh sửa lại:', 'Đề nghị rà soát lại khối lượng các mục vượt 100% và bổ sung biên bản nghiệm thu.');
+                if (reason === null) return;
+                await fetch(`${fbBase}/boq_portal/${encodeURIComponent(pInfo.token)}.json`, {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ status: 'revision', revisionNote: String(reason || '').trim() })
+                });
+                pInfo.status = 'revision';
+                saveState();
+                renderContractBoqTab(proj);
+                showToast('Đã trả lại hồ sơ và mở khóa link cho Nhà thầu chỉnh sửa!', 'info');
+                loadRemote();
+              });
+            } catch (err) {
+              box.innerHTML = `<div class="text-rose-600 font-semibold">Lỗi kiểm tra trạng thái: ${esc(err.message)}</div>`;
+            }
+          };
+
+          document.getElementById('pt-refresh')?.addEventListener('click', loadRemote);
+          loadRemote();
+        }, 25);
+      }
+
       window.__OWNERPM_BOQ_API__ = {
+        boqBuildPortalPayload, boqApplyPortalSubmissionToPeriod,
         createEmptyContractBoq, boqSeedLumpSumSheetIfEmpty, getProjectBoqContracts, boqGetBaseContractGrand, boqSyncContractValueToFinance,
         boqComputeBaseImportDiff, boqImportVoExcelSheets, boqSyncVoSheetToContract, boqGetVoSheetsTotals, boqCheckVoValueMismatch, boqApplyVoReconcileChoice,
         boqDeleteContract, cleanupPaymentsAfterContractDelete, cleanupVosAfterContractDelete,
