@@ -263,83 +263,196 @@
         showToast('Đã tải file Excel mẫu! Hãy nhập cột "KL Đợt này" rồi bấm "⬆ Up Excel đã điền KL".');
       }
 
+      function parseExcelNum(raw) {
+        if (raw === '' || raw === null || raw === undefined) return 0;
+        if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+        let s = String(raw).trim().replace(/\s+/g, '');
+        if (!s || s === '-' || s === '—') return 0;
+        if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+        else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+        else s = s.replace(',', '.');
+        const n = Number(s);
+        return Number.isFinite(n) ? n : 0;
+      }
+
+      function stripSheetPrefix(s) {
+        return normKey(s).replace(/^\d+\s+/, '').trim();
+      }
+
+      function findMatchingPortalSheet(excelName, sheets) {
+        const nEx = normKey(excelName);
+        if (!nEx || nEx.includes('tong hop') || nEx === 'summary') return null;
+        const sEx = stripSheetPrefix(excelName);
+        for (const sh of sheets) {
+          const n1 = normKey(sh.name), n2 = normKey(sh.shortName);
+          if (nEx === n1 || nEx === n2) return sh;
+        }
+        for (const sh of sheets) {
+          const s1 = stripSheetPrefix(sh.name), s2 = stripSheetPrefix(sh.shortName);
+          if (sEx && (sEx === s1 || sEx === s2 || (sEx.length >= 3 && (s1.includes(sEx) || sEx.includes(s1))))) return sh;
+        }
+        return null;
+      }
+
+      function parsePortalSheetAoa(aoa) {
+        const empty = { colId: -1, colStt: -1, colDesc: -1, colQtyCur: -1, colQtyCum: -1, colNote: -1, startRow: -1 };
+        if (!Array.isArray(aoa) || !aoa.length) return empty;
+        const normSp = s => String(s ?? '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ');
+
+        let hdrRow = -1;
+        for (let r = 0; r < Math.min(25, aoa.length); r++) {
+          const line = (aoa[r] || []).map(normSp);
+          const hasId = line.some(x => x.includes('ma dong') || x === 'rowid');
+          const hasStt = line.some(x => x === 'stt' || x === 'no' || x === 'tt');
+          const hasDesc = line.some(x => x.includes('dien giai') || x.includes('noi dung') || x.includes('hang muc') || x.includes('cong viec') || x.includes('description'));
+          if ((hasStt || hasId) && hasDesc) { hdrRow = r; break; }
+        }
+        if (hdrRow < 0) return empty;
+
+        const maxCols = Math.max(...aoa.slice(hdrRow, Math.min(aoa.length, hdrRow + 3)).map(r => (r || []).length));
+        let sttGuess = 0, descGuess = 1;
+        for (let c = 0; c < maxCols; c++) {
+          const t = normSp((aoa[hdrRow] || [])[c]);
+          if (t === 'stt' || t === 'no' || t === 'tt') sttGuess = c;
+          if (t.includes('dien giai') || t.includes('noi dung') || t.includes('hang muc') || t.includes('cong viec') || t.includes('description')) descGuess = c;
+        }
+        const isSubHeaderRow = rIdx => {
+          const rowArr = aoa[rIdx];
+          if (!Array.isArray(rowArr)) return false;
+          const t0 = normSp(rowArr[sttGuess]);
+          const t1 = normSp(rowArr[descGuess]);
+          const joined = rowArr.map(normSp).filter(Boolean).join(' ');
+          if (!joined) return false;
+          if (t0 === 'no' || t1 === 'description' || /^\(\d+\)$/.test(t0)) return true;
+          if (!t0 && !t1) return true;
+          if (t1.includes('theo hop dong') || t1.includes('dien giai') || t1.includes('description')) return true;
+          return false;
+        };
+        const hdrSpanRows = [hdrRow];
+        if (hdrRow + 1 < aoa.length && isSubHeaderRow(hdrRow + 1)) {
+          hdrSpanRows.push(hdrRow + 1);
+          if (hdrRow + 2 < aoa.length && isSubHeaderRow(hdrRow + 2)) hdrSpanRows.push(hdrRow + 2);
+        }
+
+        const colText = c => hdrSpanRows.map(r => normSp((aoa[r] || [])[c])).filter(Boolean).join(' | ');
+        let colId = -1, colStt = -1, colDesc = -1, colQtyCur = -1, colQtyCum = -1, colNote = -1;
+        let inQtyZone = false, inPriceZone = false, inAmtZone = false;
+
+        for (let c = 0; c < maxCols; c++) {
+          const top = normSp((aoa[hdrRow] || [])[c]);
+          const sub = hdrSpanRows.length > 1 ? normSp((aoa[hdrSpanRows[1]] || [])[c]) : '';
+          const full = colText(c);
+          const lbl = sub || top;
+
+          if (top.includes('khoi luong') || top.includes('quantity') || /^kl\b/.test(top)) { inQtyZone = true; inPriceZone = false; inAmtZone = false; }
+          if (top.includes('don gia') || top.includes('unit price') || top.includes('unit rate')) { inQtyZone = false; inPriceZone = true; inAmtZone = false; }
+          if (top.includes('thanh tien') || top.includes('gia tri') || top.includes('amount')) { inQtyZone = false; inPriceZone = false; inAmtZone = true; }
+
+          const isAmtCol = inAmtZone || full.includes('thanh tien') || full.includes('gia tri') || full.includes('amount');
+          const isQtyHint = !isAmtCol && !inPriceZone && (inQtyZone || full.includes('khoi luong') || /\bkl\b/.test(full) || full.includes('qty') || full.includes('quantity') || full.includes('dot nay') || full.includes('ky nay'));
+
+          if (colId < 0 && (full.includes('ma dong') || top === 'id' || top === 'rowid')) colId = c;
+          else if (colStt < 0 && (top === 'stt' || top === 'no' || top === 'tt' || full.startsWith('stt'))) colStt = c;
+          else if (colDesc < 0 && (full.includes('dien giai') || full.includes('noi dung') || full.includes('hang muc') || full.includes('cong viec') || full.includes('description'))) colDesc = c;
+          else if (colNote < 0 && (full.includes('ghi chu') || top === 'note' || top === 'remark' || top === 'remarks')) colNote = c;
+          else if (isQtyHint) {
+            if (colQtyCur < 0 && !lbl.includes('luy ke') && !lbl.includes('truoc') && !lbl.includes('hop dong') && (
+              lbl.includes('dot nay') || lbl.includes('ky nay') || lbl.includes('thuc hien') || lbl.includes('nghiem thu') || lbl.includes('thanh toan') || /\bdot\s*\d+\b/.test(lbl) ||
+              full.includes('dot nay') || full.includes('ky nay') || full.includes('cur')
+            )) {
+              colQtyCur = c;
+            } else if (colQtyCum < 0 && ((lbl.includes('luy ke') && !lbl.includes('truoc')) || (full.includes('luy ke') && !full.includes('truoc')) || full.includes('cum qty'))) {
+              colQtyCum = c;
+            }
+          }
+        }
+
+        return { colId, colStt, colDesc, colQtyCur, colQtyCum, colNote, startRow: hdrSpanRows[hdrSpanRows.length - 1] + 1 };
+      }
+
       function importPortalExcelFile(file) {
         if (!file || typeof XLSX === 'undefined') return;
         const reader = new FileReader();
         reader.onload = ev => {
           try {
             const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+            const sheets = Array.isArray(portalData.sheets) ? portalData.sheets : [];
             const allItemById = new Map();
             const allItemByKey = new Map();
-            (portalData.sheets || []).forEach(sh => {
+            const sheetMaps = new Map();
+
+            sheets.forEach(sh => {
+              const byKey = new Map();
               (sh.rows || []).forEach(r => {
                 if (r.type !== 'item') return;
                 allItemById.set(String(r.id), r);
                 const k1 = normKey((r.stt || '') + ' ' + (r.desc || ''));
                 const k2 = normKey(r.desc || '');
-                if (k1) allItemByKey.set(k1, r);
-                if (k2 && !allItemByKey.has(k2)) allItemByKey.set(k2, r);
+                if (k1) { byKey.set(k1, r); if (!allItemByKey.has(k1)) allItemByKey.set(k1, r); }
+                if (k2) { if (!byKey.has(k2)) byKey.set(k2, r); if (!allItemByKey.has(k2)) allItemByKey.set(k2, r); }
               });
+              sheetMaps.set(sh.id, byKey);
             });
 
-            let matched = 0, updated = 0;
+            let matched = 0, updated = 0, sheetsMatched = 0;
             wb.SheetNames.forEach(sn => {
               const ws = wb.Sheets[sn];
               const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
               if (!aoa.length) return;
-              // Detect header row
-              let hdrIdx = -1, colId = -1, colStt = -1, colDesc = -1, colQty = -1, colNote = -1;
-              for (let i = 0; i < Math.min(12, aoa.length); i++) {
-                const row = aoa[i].map(c => normKey(c));
-                const qIdx = row.findIndex(c => c.includes('kl dot nay') || c.includes('khoi luong dot nay') || c === 'dot nay' || c.includes('kl thuc hien'));
-                const dIdx = row.findIndex(c => c.includes('noi dung') || c.includes('hang muc') || c.includes('cong viec'));
-                if (qIdx >= 0 && (dIdx >= 0 || row[0].includes('ma dong'))) {
-                  hdrIdx = i;
-                  colId = row.findIndex(c => c.includes('ma dong') || c === 'id' || c === 'rowid');
-                  colStt = row.findIndex(c => c === 'stt' || c === 'tt');
-                  colDesc = dIdx;
-                  colQty = qIdx;
-                  colNote = row.findIndex(c => c.includes('ghi chu') || c.includes('note'));
-                  break;
-                }
-              }
-              if (hdrIdx < 0 || colQty < 0) return;
+              const p = parsePortalSheetAoa(aoa);
+              if (p.startRow < 0 || (p.colQtyCur < 0 && p.colQtyCum < 0)) return;
 
-              for (let r = hdrIdx + 1; r < aoa.length; r++) {
+              const targetSh = findMatchingPortalSheet(sn, sheets);
+              const localMap = targetSh ? sheetMaps.get(targetSh.id) : null;
+              let shHit = 0;
+
+              for (let r = p.startRow; r < aoa.length; r++) {
                 const row = aoa[r];
                 if (!row || !row.length) continue;
                 let item = null;
-                if (colId >= 0 && String(row[colId] || '').trim()) {
-                  item = allItemById.get(String(row[colId]).trim()) || null;
+                if (p.colId >= 0 && String(row[p.colId] || '').trim()) {
+                  item = allItemById.get(String(row[p.colId]).trim()) || null;
                 }
-                if (!item && colDesc >= 0) {
-                  const stt = colStt >= 0 ? String(row[colStt] || '').trim() : '';
-                  const desc = String(row[colDesc] || '').trim();
-                  if (desc) item = allItemByKey.get(normKey(stt + ' ' + desc)) || allItemByKey.get(normKey(desc)) || null;
+                if (!item && p.colDesc >= 0) {
+                  const stt = p.colStt >= 0 ? String(row[p.colStt] || '').trim() : '';
+                  const desc = String(row[p.colDesc] || '').trim();
+                  if (desc) {
+                    const k1 = normKey(stt + ' ' + desc), k2 = normKey(desc);
+                    if (localMap) item = localMap.get(k1) || localMap.get(k2) || null;
+                    if (!item) item = allItemByKey.get(k1) || allItemByKey.get(k2) || null;
+                  }
                 }
                 if (!item) continue;
                 matched++;
-                const rawVal = row[colQty];
-                if (rawVal !== '' && rawVal !== null && rawVal !== undefined) {
-                  const num = typeof rawVal === 'number' ? rawVal : Number(String(rawVal).replace(/\s+/g, '').replace(/,/g, '.'));
-                  if (Number.isFinite(num)) {
-                    qtyMap[item.id] = num;
-                    updated++;
-                  }
+                shHit++;
+
+                let hasVal = false, val = 0;
+                if (p.colQtyCur >= 0 && row[p.colQtyCur] !== '' && row[p.colQtyCur] !== null && row[p.colQtyCur] !== undefined) {
+                  val = parseExcelNum(row[p.colQtyCur]);
+                  hasVal = true;
+                } else if (p.colQtyCum >= 0 && row[p.colQtyCum] !== '' && row[p.colQtyCum] !== null && row[p.colQtyCum] !== undefined) {
+                  const cumVal = parseExcelNum(row[p.colQtyCum]);
+                  val = Number((cumVal - (Number(item.qtyPrev) || 0)).toFixed(6));
+                  hasVal = true;
                 }
-                if (colNote >= 0) {
-                  const nt = String(row[colNote] || '').trim();
+                if (hasVal) {
+                  qtyMap[item.id] = val;
+                  if (Math.abs(val) > 1e-9) updated++;
+                }
+                if (p.colNote >= 0) {
+                  const nt = String(row[p.colNote] || '').trim();
                   if (nt) noteMap[item.id] = nt;
                 }
               }
+              if (shHit > 0) sheetsMatched++;
             });
 
             if (!matched) {
-              showToast('Không nhận diện được cột "KL Đợt này" hoặc dòng công việc khớp. Vui lòng dùng đúng file Excel mẫu tải từ cổng này.', 'error');
+              showToast('Không nhận diện được cột "KL Đợt này / Kỳ này" hoặc dòng công việc khớp. Anh/Chị kiểm tra lại tên cột khối lượng hoặc tải file Excel mẫu ngay trên cổng này.', 'error');
               return;
             }
             renderPortal();
-            showToast(`Đã nạp thành công ${updated} dòng khối lượng từ file Excel (khớp ${matched} hạng mục)! Hãy kiểm tra lại rồi bấm "Gửi hồ sơ".`);
+            showToast(`Đã nạp thành công ${updated} mục có KL từ ${sheetsMatched} Sheet Excel (khớp ${matched} hạng mục)! Hãy kiểm tra lại rồi bấm "Gửi hồ sơ".`);
           } catch (err) {
             showToast('Lỗi đọc file Excel: ' + err.message, 'error');
           }
