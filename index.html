@@ -448,7 +448,7 @@
         <button id="btn-reset-demo" type="button" class="w-full text-xs text-slate-400 hover:text-rose-300 py-1 px-3 rounded-lg transition text-center">
           Khôi phục dữ liệu mẫu
         </button>
-        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.12.1 • Cổng Link Nhà thầu nhập KL ẩn/hiện theo quyền Admin &amp; Phân quyền từng User (mặc định chỉ Admin)</div>
+        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.12.2 • Giữ nguyên Link Cổng Nhà thầu khi lưu/đồng bộ + Tự báo ngay khi NT nộp KL + Khôi phục Link từ Cloud</div>
       </div>
     </aside>
 
@@ -3749,6 +3749,7 @@
           contractorCompanyId: String(c.contractorCompanyId || ''),
           parentContractId: String(c.parentContractId || '').trim(),
           value: Number(c.value) || 0,
+          ...(c.vatRate !== undefined && c.vatRate !== '' && c.vatRate !== null && Number.isFinite(Number(c.vatRate)) ? { vatRate: Math.max(0, Math.min(100, Number(c.vatRate))) } : {}),
           budgetItemId: bid,
           enableBoq: Boolean(c.enableBoq || (c.boq && Array.isArray(c.boq.sheets) && c.boq.sheets.length > 0)),
           boq: (c.boq && typeof c.boq === 'object') ? (() => {
@@ -3797,7 +3798,21 @@
                 note: String(pr.note || ''),
                 linkedRoundId: String(pr.linkedRoundId || ''),
                 linkedPaymentId: String(pr.linkedPaymentId || ''),
-                qtyMap: (pr.qtyMap && typeof pr.qtyMap === 'object') ? pr.qtyMap : {}
+                qtyMap: (pr.qtyMap && typeof pr.qtyMap === 'object') ? pr.qtyMap : {},
+                noteMap: (pr.noteMap && typeof pr.noteMap === 'object') ? pr.noteMap : {},
+                portal: (pr.portal && typeof pr.portal === 'object' && pr.portal.token) ? {
+                  token: String(pr.portal.token || ''),
+                  pin: String(pr.portal.pin || ''),
+                  status: String(pr.portal.status || 'open'),
+                  createdAt: String(pr.portal.createdAt || ''),
+                  deadline: String(pr.portal.deadline || ''),
+                  ownerNote: String(pr.portal.ownerNote || ''),
+                  portalUrl: String(pr.portal.portalUrl || ''),
+                  lastSubmittedAt: String(pr.portal.lastSubmittedAt || ''),
+                  lastAppliedAt: String(pr.portal.lastAppliedAt || ''),
+                  submitterName: String(pr.portal.submitterName || ''),
+                  submitterPhone: String(pr.portal.submitterPhone || '')
+                } : null
               }))
             };
           })() : null,
@@ -35946,6 +35961,13 @@ function setupDailyBackupTrigger() {
               </div>`
             : '';
 
+          const portalBannerHtml = (canViewBoqPortal() && per && per.portal && per.portal.token && per.portal.status === 'submitted')
+            ? `<div class="rounded-2xl border-2 border-emerald-400 bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">
+                <div class="text-emerald-950">📩 <strong>Nhà thầu đã nộp hồ sơ khối lượng ${esc(per.name)}</strong>${per.portal.submitterName ? ` (${esc(per.portal.submitterName)}${per.portal.submitterPhone ? ' • ' + esc(per.portal.submitterPhone) : ''})` : ''} — Đang chờ CĐT kiểm tra &amp; duyệt nạp vào bảng BOQ.</div>
+                <button id="boq-btn-portal-banner" type="button" class="allow-readonly px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition shrink-0">👁 Xem &amp; Duyệt nạp KL ngay →</button>
+              </div>`
+            : '';
+
           const contractFinTotal = calcContract(c).contractTotal;
           detailTopHtml = `
             <div class="bg-slate-900 text-white rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 shadow-sm">
@@ -35966,6 +35988,7 @@ function setupDailyBackupTrigger() {
                 <button id="boq-btn-del-ct" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-600/90 hover:bg-rose-500 text-white transition" title="Xóa Hợp đồng này hoặc tắt theo dõi BOQ">🗑 Xóa HĐ</button>
               </div>
             </div>
+            ${portalBannerHtml}
             ${advBannerHtml}
             ${baseDiffBannerHtml}
             ${pendingVoBannerHtml}
@@ -36070,6 +36093,32 @@ function setupDailyBackupTrigger() {
           document.getElementById('boq-btn-import-base')?.addEventListener('click', () => document.getElementById('boq-input-import-base').click());
           document.getElementById('boq-btn-import-per')?.addEventListener('click', () => document.getElementById('boq-input-import-period').click());
           document.getElementById('boq-btn-portal-link')?.addEventListener('click', () => boqOpenPortalModal(proj.id, c.id, per ? per.id : ''));
+          document.getElementById('boq-btn-portal-banner')?.addEventListener('click', () => boqOpenPortalModal(proj.id, c.id, per ? per.id : ''));
+          // Lightweight background check so CĐT sees immediately when Contractor submits on portal.html
+          if (canViewBoqPortal() && per && per.portal && per.portal.token && (per.portal.status === 'open' || per.portal.status === 'revision')) {
+            window._portalPollAt = window._portalPollAt || {};
+            const pTok = per.portal.token;
+            if (Date.now() - (window._portalPollAt[pTok] || 0) > 12000) {
+              window._portalPollAt[pTok] = Date.now();
+              fetch(`${boqGetPortalFirebaseBase()}/boq_portal/${encodeURIComponent(pTok)}.json?_=${Date.now()}`, { cache: 'no-store' })
+                .then(r => r.ok ? r.json() : null)
+                .then(rem => {
+                  if (!rem || !rem.status) return;
+                  const liveChk = boqResolveLive(proj.id, c.id, per.id);
+                  if (!liveChk.per || !liveChk.per.portal || liveChk.per.portal.token !== pTok) return;
+                  if (rem.status !== liveChk.per.portal.status) {
+                    liveChk.per.portal.status = rem.status;
+                    if (rem.submission) {
+                      liveChk.per.portal.lastSubmittedAt = rem.submission.submittedAt || '';
+                      liveChk.per.portal.submitterName = rem.submission.submitterName || '';
+                      liveChk.per.portal.submitterPhone = rem.submission.submitterPhone || '';
+                    }
+                    saveState();
+                    renderContractBoqTab(liveChk.proj);
+                  }
+                }).catch(() => {});
+            }
+          }
           document.getElementById('boq-btn-export-tpl')?.addEventListener('click', () => {
             const wb = boqBuildExcelWorkbook(proj, c, per ? per.id : '', true);
             openExcelExportPreview(wb, `Mau_BOQ_${(c.code || 'HD').replace(/[^a-zA-Z0-9_-]+/g, '_')}.xlsx`, { title: `Xem trước File Excel Mẫu BOQ — ${c.code}`, orientation: 'landscape' });
@@ -37645,8 +37694,14 @@ function setupDailyBackupTrigger() {
                 <label class="block font-semibold text-slate-700 mb-1">📌 Ghi chú / Hướng dẫn gửi Nhà thầu (tùy chọn)</label>
                 <input name="ownerNote" placeholder="VD: Đề nghị Nhà thầu nhập KL đợt 1 và gửi trước 17h thứ Sáu kèm link biên bản nghiệm thu..." class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2" />
               </div>
+              <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-500">Đã tạo link trước đó nhưng bị mất liên kết?</span>
+                <button id="pt-recover-cloud" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-[11px] transition">🔄 Khôi phục Link đã tạo từ Cloud</button>
+              </div>
             </div>
           `, async fd => {
+            const subBtn = document.querySelector('#modal-form button[type="submit"]');
+            if (subBtn) { subBtn.disabled = true; subBtn.textContent = '⏳ Đang tạo Link...'; }
             const enablePin = Boolean(fd.get('enablePin'));
             const pin = enablePin ? (String(fd.get('pin') || '').trim() || boqGeneratePortalPin()) : '';
             const payload = boqBuildPortalPayload(proj, c, per, {
@@ -37664,24 +37719,74 @@ function setupDailyBackupTrigger() {
               });
               if (!res.ok) throw new Error('HTTP ' + res.status);
               const portalUrl = `${portalBase}?t=${encodeURIComponent(payload.token)}`;
-              per.portal = {
-                token: payload.token,
-                pin: payload.pin,
-                status: 'open',
-                createdAt: payload.createdAt,
-                deadline: payload.deadline,
-                ownerNote: payload.ownerNote,
-                portalUrl
-              };
+              const liveSave = boqResolveLive(proj.id, c.id, per.id);
+              if (liveSave.per) {
+                liveSave.per.portal = {
+                  token: payload.token,
+                  pin: payload.pin,
+                  status: 'open',
+                  createdAt: payload.createdAt,
+                  deadline: payload.deadline,
+                  ownerNote: payload.ownerNote,
+                  portalUrl
+                };
+              }
               saveState();
               closeModal();
-              renderContractBoqTab(proj);
+              renderContractBoqTab(liveSave.proj || proj);
               showToast(`Đã tạo Link Cổng Nhà thầu cho ${c.code} — ${per.name}!`);
               boqOpenPortalModal(proj.id, c.id, per.id);
             } catch (err) {
+              if (subBtn) { subBtn.disabled = false; subBtn.textContent = '🚀 Tạo Link & Đẩy BOQ'; }
               showToast('Không thể đẩy BOQ lên Firebase Cloud: ' + err.message, 'error');
             }
           });
+          setTimeout(() => {
+            const subBtn = document.querySelector('#modal-form button[type="submit"]');
+            if (subBtn) subBtn.textContent = '🚀 Tạo Link & Đẩy BOQ';
+            document.getElementById('pt-recover-cloud')?.addEventListener('click', async () => {
+              const btn = document.getElementById('pt-recover-cloud');
+              if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang quét Cloud...'; }
+              try {
+                const res = await fetch(`${fbBase}/boq_portal.json?_=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const all = await res.json();
+                const items = Object.values(all || {}).filter(x => x && x.token && x.meta &&
+                  String(x.meta.contractCode || '').trim() === String(c.code || '').trim() &&
+                  String(x.meta.periodName || '').trim() === String(per.name || '').trim()
+                ).sort((a, b) => String(b.submission?.submittedAt || b.createdAt || '').localeCompare(String(a.submission?.submittedAt || a.createdAt || '')));
+                const found = items.find(x => x.submission) || items[0];
+                if (!found) {
+                  showToast(`Không tìm thấy link cũ nào cho ${c.code} — ${per.name} trên Cloud.`, 'info');
+                  if (btn) { btn.disabled = false; btn.textContent = '🔄 Khôi phục Link đã tạo từ Cloud'; }
+                  return;
+                }
+                const liveRec = boqResolveLive(proj.id, c.id, per.id);
+                if (liveRec.per) {
+                  liveRec.per.portal = {
+                    token: found.token,
+                    pin: found.pin || '',
+                    status: found.status || 'open',
+                    createdAt: found.createdAt || '',
+                    deadline: found.deadline || '',
+                    ownerNote: found.ownerNote || '',
+                    portalUrl: `${portalBase}?t=${encodeURIComponent(found.token)}`,
+                    lastSubmittedAt: (found.submission && found.submission.submittedAt) || '',
+                    submitterName: (found.submission && found.submission.submitterName) || '',
+                    submitterPhone: (found.submission && found.submission.submitterPhone) || ''
+                  };
+                }
+                saveState();
+                closeModal();
+                renderContractBoqTab(liveRec.proj || proj);
+                showToast(`Đã khôi phục Link ${found.token} từ Cloud!`);
+                boqOpenPortalModal(proj.id, c.id, per.id);
+              } catch (err) {
+                showToast('Lỗi quét Cloud: ' + err.message, 'error');
+                if (btn) { btn.disabled = false; btn.textContent = '🔄 Khôi phục Link đã tạo từ Cloud'; }
+              }
+            });
+          }, 25);
         };
 
         if (!per.portal || !per.portal.token) {
