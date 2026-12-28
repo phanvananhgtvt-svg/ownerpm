@@ -460,7 +460,7 @@
         reader.readAsArrayBuffer(file);
       }
 
-      async function submitToOwner(submitterName, submitterPhone, attachUrl, submitterNote) {
+      async function submitToOwner(submitterName, submitterPhone, submitterEmail, attachUrl, submitterNote) {
         if (isSubmitting) return;
         isSubmitting = true;
         renderPortal();
@@ -480,6 +480,7 @@
             submittedAt: new Date().toISOString(),
             submitterName: submitterName.trim(),
             submitterPhone: submitterPhone.trim(),
+            submitterEmail: submitterEmail.trim(),
             attachUrl: attachUrl.trim(),
             submitterNote: submitterNote.trim(),
             qtyMap: cleanQty,
@@ -531,9 +532,14 @@
         document.getElementById('hdr-status-wrap').innerHTML = `<span class="px-2.5 py-1 rounded-full text-xs font-bold border ${sb.cls}">${sb.txt}</span>`;
 
         // Banner for status / owner note / revision
+        const revItems = Array.isArray(portalData.revisionItems) ? portalData.revisionItems : [];
+        const revByRowId = new Map(revItems.map(it => [String(it.rowId || ''), it]));
         let bannerHtml = '';
-        if (st === 'revision' && portalData.revisionNote) {
-          bannerHtml += `<div class="rounded-2xl border-2 border-amber-400 bg-amber-50 p-3.5 text-xs text-amber-950"><strong>↩ Chủ đầu tư yêu cầu điều chỉnh:</strong> ${esc(portalData.revisionNote)}</div>`;
+        if (st === 'revision' && (portalData.revisionNote || revItems.length)) {
+          bannerHtml += `<div class="rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 text-xs text-amber-950 space-y-2">
+            <div><strong>↩ Chủ đầu tư yêu cầu điều chỉnh${revItems.length ? ` (${revItems.length} mục chưa đạt)` : ''}:</strong> ${esc(portalData.revisionNote || 'Vui lòng rà soát các mục đánh dấu bên dưới rồi gửi lại.')}</div>
+            ${revItems.length ? `<div class="bg-white/90 border border-amber-200 rounded-xl p-2.5 space-y-1 max-h-44 overflow-y-auto">${revItems.map(it => `<div class="flex flex-wrap items-baseline gap-1.5 text-[11px]"><span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold text-[10px]">❌ ${esc(it.sheetName || '')} • ${esc(it.stt || '')}</span><strong class="text-slate-900">${esc(it.desc || '')}</strong><span class="text-rose-700 font-semibold">— ${esc(it.comment || 'Cần kiểm tra lại KL')}</span></div>`).join('')}</div>` : ''}
+          </div>`;
         } else if (st === 'submitted' && sub) {
           bannerHtml += `<div class="rounded-2xl border-2 border-sky-300 bg-sky-50 p-4 text-xs text-sky-950 flex flex-wrap items-center justify-between gap-2">
             <div>✅ <strong>Đã gửi hồ sơ thành công về Chủ đầu tư</strong> lúc <strong>${new Date(sub.submittedAt).toLocaleString('vi-VN')}</strong> bởi <strong>${esc(sub.submitterName)}</strong> (${esc(sub.submitterPhone)}). Dữ liệu đã được khóa để CĐT kiểm tra &amp; đối soát.</div>
@@ -636,9 +642,10 @@
             if (filterMode === 'over' && !rm.isOver) return '';
             if (qNorm && !normKey(`${r.stt} ${r.desc} ${r.unit}`).includes(qNorm)) return '';
             const curInputVal = qtyMap[r.id] !== undefined && qtyMap[r.id] !== '' ? qtyMap[r.id] : '';
-            return `<tr class="${rm.isOver ? 'bg-rose-50/70' : (Math.abs(rm.qtyCur) > 1e-9 ? 'bg-emerald-50/35' : 'hover:bg-slate-50')}">
+            const revFlag = st === 'revision' ? revByRowId.get(String(r.id)) : null;
+            return `<tr class="${revFlag ? 'bg-rose-100/70' : (rm.isOver ? 'bg-rose-50/70' : (Math.abs(rm.qtyCur) > 1e-9 ? 'bg-emerald-50/35' : 'hover:bg-slate-50'))}">
               <td class="border border-slate-200 px-2 py-1.5 text-center text-slate-500 font-semibold">${esc(r.stt)}</td>
-              <td class="border border-slate-200 px-2.5 py-1.5 text-slate-900 font-medium min-w-[220px]">${esc(r.desc)}</td>
+              <td class="border border-slate-200 px-2.5 py-1.5 text-slate-900 font-medium min-w-[220px]">${esc(r.desc)}${revFlag ? `<div class="mt-0.5 text-[10.5px] font-bold text-rose-700">❌ CĐT phản hồi: ${esc(revFlag.comment || 'Cần rà soát lại khối lượng')}</div>` : ''}</td>
               <td class="border border-slate-200 px-2 py-1.5 text-center text-slate-600">${esc(r.unit)}</td>
               <td class="border border-slate-200 px-2 py-1.5 text-right num text-slate-700">${fmtNum(rm.qtyBoq)}</td>
               <td class="border border-slate-200 px-2 py-1.5 text-right num text-slate-600">${fmtMoney(rm.unitRate)}</td>
@@ -700,7 +707,7 @@
               <div class="font-extrabold text-sm text-emerald-950">📤 Xác nhận &amp; Gửi hồ sơ khối lượng ${esc(m.periodName || '')} về Chủ đầu tư</div>
               <div class="text-xs font-bold text-slate-700">Đề nghị đợt này (Có VAT ${calc.vatRate}%): <span class="text-emerald-700 text-sm font-black num">${fmtMoney(calc.grandCur)} VNĐ</span></div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Họ tên người lập (Nhà thầu) *</label>
                 <input name="submitterName" required value="${esc((sub && sub.submitterName) || '')}" placeholder="VD: Nguyễn Văn B — QS / CHT" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2" />
@@ -710,7 +717,11 @@
                 <input name="submitterPhone" required value="${esc((sub && sub.submitterPhone) || '')}" placeholder="VD: 0909 123 456" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Link hồ sơ nghiệm thu (Google Drive, tùy chọn)</label>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Email nhận phản hồi từ CĐT</label>
+                <input name="submitterEmail" type="email" value="${esc((sub && sub.submitterEmail) || '')}" placeholder="VD: qs@nhathau.vn" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Link hồ sơ nghiệm thu (Drive, tùy chọn)</label>
                 <input name="attachUrl" type="url" value="${esc((sub && sub.attachUrl) || '')}" placeholder="https://drive.google.com/..." class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2" />
               </div>
             </div>
@@ -815,7 +826,7 @@
           const ph = String(fd.get('submitterPhone') || '').trim();
           if (!nm || !ph) { showToast('Vui lòng nhập Họ tên và Số điện thoại người lập!', 'error'); return; }
           if (!confirm(`Xác nhận gửi hồ sơ khối lượng ${m.periodName || ''} (Có VAT: ${fmtMoney(calc.grandCur)} VNĐ) về Chủ đầu tư? Sau khi gửi, bảng sẽ khóa để CĐT đối soát.`)) return;
-          submitToOwner(nm, ph, String(fd.get('attachUrl') || ''), String(fd.get('submitterNote') || ''));
+          submitToOwner(nm, ph, String(fd.get('submitterEmail') || ''), String(fd.get('attachUrl') || ''), String(fd.get('submitterNote') || ''));
         });
       }
 

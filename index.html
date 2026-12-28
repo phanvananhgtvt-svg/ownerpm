@@ -448,7 +448,7 @@
         <button id="btn-reset-demo" type="button" class="w-full text-xs text-slate-400 hover:text-rose-300 py-1 px-3 rounded-lg transition text-center">
           Khôi phục dữ liệu mẫu
         </button>
-        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.12.2 • Giữ nguyên Link Cổng Nhà thầu khi lưu/đồng bộ + Tự báo ngay khi NT nộp KL + Khôi phục Link từ Cloud</div>
+        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.12.3 • Xem trước toàn bộ BOQ Full-Sheet trước khi duyệt &amp; Phản hồi các mục chưa OK về Email Nhà thầu</div>
       </div>
     </aside>
 
@@ -2954,6 +2954,7 @@
         <button id="fp-btn-close" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white font-semibold transition">✕ Đóng</button>
       </div>
     </div>
+    <div id="fp-portal-review-bar" class="hidden bg-gradient-to-r from-emerald-950 via-teal-900 to-slate-900 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-emerald-700 shrink-0 text-xs"></div>
     <div id="fp-tabs-bar" class="bg-slate-800 px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto border-b border-slate-700 shrink-0"></div>
     <div id="fp-info-bar" class="bg-slate-100 text-slate-600 px-4 py-1.5 text-[11px] flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 shrink-0">
       <span id="fp-info-left">—</span>
@@ -15292,8 +15293,19 @@
         document.getElementById('fp-orientation').value = opts.orientation || 'landscape';
         document.getElementById('fp-zoom').value = '1';
         document.getElementById('fp-btn-download').textContent = '⬇ Lưu file Excel (.xlsx)';
+        const revBar = document.getElementById('fp-portal-review-bar');
+        if (revBar) {
+          if (opts.portalReviewHtml) {
+            revBar.innerHTML = opts.portalReviewHtml;
+            revBar.classList.remove('hidden');
+          } else {
+            revBar.innerHTML = '';
+            revBar.classList.add('hidden');
+          }
+        }
         fpRenderModalBody();
         document.getElementById('file-export-preview-modal').classList.remove('hidden');
+        if (typeof opts.onPortalReviewReady === 'function') opts.onPortalReviewReady(revBar);
       }
 
       function openTextExportPreview(content, filename, mime, opts = {}) {
@@ -15327,6 +15339,8 @@
           _fpState.blobUrl = '';
         }
         document.getElementById('file-export-preview-modal').classList.add('hidden');
+        const revBar = document.getElementById('fp-portal-review-bar');
+        if (revBar) { revBar.innerHTML = ''; revBar.classList.add('hidden'); }
         document.body.classList.remove('printing-file-preview');
       }
 
@@ -36093,7 +36107,7 @@ function setupDailyBackupTrigger() {
           document.getElementById('boq-btn-import-base')?.addEventListener('click', () => document.getElementById('boq-input-import-base').click());
           document.getElementById('boq-btn-import-per')?.addEventListener('click', () => document.getElementById('boq-input-import-period').click());
           document.getElementById('boq-btn-portal-link')?.addEventListener('click', () => boqOpenPortalModal(proj.id, c.id, per ? per.id : ''));
-          document.getElementById('boq-btn-portal-banner')?.addEventListener('click', () => boqOpenPortalModal(proj.id, c.id, per ? per.id : ''));
+          document.getElementById('boq-btn-portal-banner')?.addEventListener('click', () => boqOpenPortalModal(proj.id, c.id, per ? per.id : '', { autoFullPreview: true }));
           // Lightweight background check so CĐT sees immediately when Contractor submits on portal.html
           if (canViewBoqPortal() && per && per.portal && per.portal.token && (per.portal.status === 'open' || per.portal.status === 'revision')) {
             window._portalPollAt = window._portalPollAt || {};
@@ -37634,7 +37648,50 @@ function setupDailyBackupTrigger() {
         return typeof canEditModule === 'function' ? canEditModule('boq_portal') : true;
       }
 
-      function boqOpenPortalModal(projId, cid, periodId) {
+      function boqBuildPortalEmailFeedback(proj, c, per, opts = {}) {
+        const shareUrl = String(opts.shareUrl || '').trim();
+        const pin = String(opts.pin || '').trim();
+        const generalNote = String(opts.generalNote || '').trim();
+        const flagged = Array.isArray(opts.flaggedItems) ? opts.flaggedItems : [];
+        const subject = `[KIMTIN GROUP] Phản hồi rà soát khối lượng ${per.name} — HĐ ${c.code} (${c.name})`;
+        const lines = [
+          `Kính gửi Nhà thầu ${c.contractor || ''},`,
+          ``,
+          `Ban QLDA KIMTIN GROUP đã kiểm tra hồ sơ khối lượng thanh toán ${per.name} — Hợp đồng ${c.code} (${c.name}) thuộc dự án "${(proj && proj.name) || ''}".`,
+          `Hiện có một số nội dung CHƯA ĐẠT / CẦN ĐIỀU CHỈNH trước khi chấp nhận nghiệm thu thanh toán:`
+        ];
+        if (generalNote) {
+          lines.push(``, `📌 Nhận xét chung: ${generalNote}`);
+        }
+        if (flagged.length) {
+          lines.push(``, `📋 Danh sách ${flagged.length} mục cần rà soát / chỉnh sửa:`);
+          flagged.forEach((it, idx) => {
+            lines.push(`${idx + 1}. [${it.sheetName}] Mục ${it.stt} — ${it.desc}`);
+            lines.push(`   • KL HĐ: ${it.qBoq} | LK trước: ${it.qPrev} | NT đề nghị: ${it.qCur} (${Number(it.pct || 0).toFixed(1)}% HĐ)`);
+            lines.push(`   • Yêu cầu điều chỉnh: ${it.comment || 'Kiểm tra lại khối lượng và hồ sơ nghiệm thu'}`);
+          });
+        }
+        lines.push(``, `🔗 Cổng nộp KL đã được mở khóa lại để Nhà thầu chỉnh sửa và gửi lại tại:`, shareUrl);
+        if (pin) lines.push(`🔐 Mã PIN truy cập: ${pin}`);
+        lines.push(``, `Trân trọng,`, `Ban Quản lý Dự án — KIMTIN GROUP`);
+        const body = lines.join('\n');
+        const toEmail = String(opts.toEmail || '').trim();
+        const mailtoUrl = `mailto:${encodeURIComponent(toEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        return { toEmail, subject, body, mailtoUrl };
+      }
+
+      function boqBuildPreviewWorkbookFromPortalSubmission(proj, c, per, sub) {
+        const clonedC = JSON.parse(JSON.stringify(c));
+        const clPer = (clonedC.boq && Array.isArray(clonedC.boq.periods))
+          ? clonedC.boq.periods.find(p => String(p.id) === String(per.id))
+          : null;
+        if (clPer && sub) {
+          boqApplyPortalSubmissionToPeriod(proj, clonedC, clPer, sub);
+        }
+        return boqBuildExcelWorkbook(proj, clonedC, per.id, false);
+      }
+
+      function boqOpenPortalModal(projId, cid, periodId, modalOpts = {}) {
         if (!canViewBoqPortal()) {
           showToast('Tính năng Cổng Link Nhà thầu đang thử nghiệm — chỉ Admin hoặc tài khoản được cấp quyền mới sử dụng được.', 'error');
           return;
@@ -37930,6 +37987,7 @@ function setupDailyBackupTrigger() {
                   const pct = qBoq > 0 ? (qCum / qBoq) * 100 : 0;
                   const isOv = qBoq > 0 && qCum > qBoq + 1e-6;
                   previewRows.push({
+                    rowId: r.id,
                     sheetName: sh.shortName || sh.name,
                     stt: r.stt, desc: r.desc, unit: r.unit,
                     qBoq, qPrev, qCur, qCum, pct, isOv,
@@ -37939,13 +37997,163 @@ function setupDailyBackupTrigger() {
                 });
               });
               const sm = sub.summary || {};
+
+              const doApproveApply = async () => {
+                const liveNow = boqResolveLive(proj.id, c.id, per.id);
+                if (!liveNow.per) return;
+                const applied = boqApplyPortalSubmissionToPeriod(liveNow.proj, liveNow.c, liveNow.per, sub);
+                try {
+                  await fetch(`${fbBase}/boq_portal/${encodeURIComponent(pInfo.token)}.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: 'approved' })
+                  });
+                } catch (_) {}
+                saveState();
+                closeFileExportPreview();
+                closeModal();
+                renderAll();
+                showToast(`Đã nạp ${applied.appliedRows} dòng KL từ Nhà thầu vào ${liveNow.per.name} (Có VAT: ${boqFmtMoneyFull(applied.grandCur)})!`);
+              };
+
+              const openRejectEmailModal = () => {
+                closeFileExportPreview();
+                const compMatch = typeof findCompanyForContract === 'function' ? findCompanyForContract(c) : null;
+                const defEmail = String(sub.submitterEmail || (compMatch && compMatch.email) || '').trim();
+                openModal(`📧 Phản hồi các mục chưa OK & Trả lại Nhà thầu — ${c.code} (${per.name})`, `
+                  <div class="space-y-3 text-xs">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label class="block font-bold text-slate-700 mb-1">📧 Email Nhà thầu nhận phản hồi</label>
+                        <input id="pt-rej-email" name="toEmail" type="email" value="${esc(defEmail)}" placeholder="VD: qs@nhathau.vn (tự lấy từ Portal / Danh bạ Cty)" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2" />
+                      </div>
+                      <div>
+                        <label class="block font-bold text-slate-700 mb-1">📌 Nhận xét chung gửi Nhà thầu</label>
+                        <input id="pt-rej-general" name="generalNote" value="Đề nghị Nhà thầu kiểm tra, điều chỉnh lại các mục đánh dấu chưa đạt bên dưới và nộp lại trên Cổng KL." class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2" />
+                      </div>
+                    </div>
+                    <div class="space-y-1">
+                      <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-800">Tích chọn các dòng CHƯA OK &amp; ghi rõ lý do (mục vượt 100% được tự chọn sẵn):</span>
+                        <span class="text-[11px] text-rose-700 font-semibold">${previewRows.filter(x => x.isOv).length} mục vượt 100%</span>
+                      </div>
+                      <div class="max-h-60 overflow-y-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-[11px] border-collapse">
+                          <thead class="sticky top-0 bg-slate-100 border-b text-[10px] font-bold uppercase text-slate-600">
+                            <tr><th class="px-2 py-1.5 w-8 text-center">Lỗi</th><th class="px-2 py-1.5 text-left">Sheet / Công việc</th><th class="px-2 py-1.5 text-right">NT nhập / HĐ</th><th class="px-2 py-1.5 text-left">Lý do chưa OK / Yêu cầu sửa</th></tr>
+                          </thead>
+                          <tbody class="divide-y divide-slate-100">
+                            ${previewRows.map((pr, idx) => `<tr class="${pr.isOv ? 'bg-rose-50/70' : ''}">
+                              <td class="px-2 py-1.5 text-center"><input type="checkbox" data-rej-idx="${idx}" ${pr.isOv ? 'checked' : ''} class="accent-rose-600 w-3.5 h-3.5" /></td>
+                              <td class="px-2 py-1.5"><span class="text-[9.5px] font-bold px-1 rounded bg-slate-100 text-slate-600 mr-1">${esc(pr.sheetName)}</span><strong>${esc(pr.stt)}</strong> ${esc(pr.desc)}</td>
+                              <td class="px-2 py-1.5 text-right boq-num whitespace-nowrap"><strong class="${pr.isOv ? 'text-rose-700' : 'text-slate-800'}">${pr.qCur}</strong> / ${pr.qBoq} <span class="text-[10px]">(${pr.pct.toFixed(0)}%)</span></td>
+                              <td class="px-2 py-1"><input type="text" data-rej-comment="${idx}" value="${pr.isOv ? 'Vượt 100% KL Hợp đồng — đề nghị kiểm tra lại hoặc lập phát sinh VO' : ''}" placeholder="Nhập yêu cầu chỉnh sửa..." class="w-full text-[11px] border border-slate-200 rounded-lg px-2 py-1 bg-white" /></td>
+                            </tr>`).join('')}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <button id="pt-rej-copy-only" type="button" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-xs font-bold transition">📋 Copy nội dung Email &amp; Trả lại NT</button>
+                      <span class="text-[11px] text-slate-500">Nút bên phải sẽ mở ứng dụng Email (kèm nội dung chi tiết) &amp; tự mở khóa lại Link Portal</span>
+                    </div>
+                  </div>
+                `, async () => {
+                  await executeRejectFeedback(true);
+                });
+
+                const collectRejectData = () => {
+                  const toEmail = String(document.getElementById('pt-rej-email')?.value || '').trim();
+                  const generalNote = String(document.getElementById('pt-rej-general')?.value || '').trim();
+                  const flaggedItems = [];
+                  document.querySelectorAll('input[data-rej-idx]').forEach(cb => {
+                    if (!cb.checked) return;
+                    const idx = Number(cb.dataset.rejIdx);
+                    const pr = previewRows[idx];
+                    if (!pr) return;
+                    const cmt = String(document.querySelector(`input[data-rej-comment="${idx}"]`)?.value || '').trim();
+                    flaggedItems.push({ ...pr, comment: cmt || 'Cần kiểm tra và điều chỉnh lại khối lượng' });
+                  });
+                  return { toEmail, generalNote, flaggedItems };
+                };
+
+                const executeRejectFeedback = async (openMailClient) => {
+                  const { toEmail, generalNote, flaggedItems } = collectRejectData();
+                  const fb = boqBuildPortalEmailFeedback(proj, c, per, { toEmail, generalNote, flaggedItems, shareUrl, pin: pInfo.pin });
+                  try {
+                    await fetch(`${fbBase}/boq_portal/${encodeURIComponent(pInfo.token)}.json`, {
+                      method: 'PATCH',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        status: 'revision',
+                        revisionNote: generalNote || `Có ${flaggedItems.length} mục cần rà soát lại.`,
+                        revisionItems: flaggedItems.map(x => ({
+                          rowId: x.rowId, sheetName: x.sheetName, stt: x.stt, desc: x.desc, comment: x.comment
+                        }))
+                      })
+                    });
+                    pInfo.status = 'revision';
+                    saveState();
+                    closeModal();
+                    renderContractBoqTab(proj);
+                    if (openMailClient) {
+                      window.location.href = fb.mailtoUrl;
+                      navigator.clipboard?.writeText(fb.body).catch(() => {});
+                      showToast(`Đã trả lại hồ sơ (${flaggedItems.length} mục chưa OK) & mở Email gửi ${toEmail || 'Nhà thầu'} (đã copy sẵn nội dung)!`);
+                    } else {
+                      navigator.clipboard?.writeText(fb.body).then(() => showToast(`Đã copy nội dung Email phản hồi (${flaggedItems.length} mục) & mở khóa lại Link cho Nhà thầu!`)).catch(() => showToast('Đã mở khóa lại Link cho Nhà thầu!'));
+                    }
+                  } catch (err) {
+                    showToast('Lỗi cập nhật trạng thái trả lại: ' + err.message, 'error');
+                  }
+                };
+
+                setTimeout(() => {
+                  const card = document.getElementById('modal-backdrop')?.querySelector('.max-w-lg, .max-w-xl');
+                  if (card) { card.classList.remove('max-w-lg', 'max-w-xl'); card.classList.add('max-w-3xl'); }
+                  const subBtn = document.querySelector('#modal-form button[type="submit"]');
+                  if (subBtn) subBtn.textContent = '📧 Gửi Email phản hồi & Trả lại NT';
+                  document.getElementById('pt-rej-copy-only')?.addEventListener('click', () => executeRejectFeedback(false));
+                }, 25);
+              };
+
+              const openFullBoqPreview = () => {
+                try {
+                  const wb = boqBuildPreviewWorkbookFromPortalSubmission(proj, c, per, sub);
+                  const safeP = String(per.name || 'Dot').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9_-]+/g, '_');
+                  openExcelExportPreview(wb, `BOQ_${(c.code || 'HD').replace(/[^a-zA-Z0-9_-]+/g, '_')}_${safeP}_NT_Nop.xlsx`, {
+                    title: `Xem trước toàn bộ BOQ Nhà thầu nộp — ${c.code} (${per.name})`,
+                    orientation: 'landscape',
+                    portalReviewHtml: `
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 font-black text-[10.5px]">📩 HỒ SƠ NT NỘP (CHỜ DUYỆT)</span>
+                        <span>Người lập: <strong>${esc(sub.submitterName)}</strong> (${esc(sub.submitterPhone)}${sub.submitterEmail ? ' • ' + esc(sub.submitterEmail) : ''})</span>
+                        <span class="text-emerald-300">•</span>
+                        <span>GT đợt này (VAT): <strong class="text-amber-300 boq-num">${boqFmtMoneyFull(sm.grandCur || 0)}</strong></span>
+                        ${sm.overCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-rose-500 text-white font-bold text-[10.5px]">⚠ ${sm.overCount} mục vượt 100%</span>` : ''}
+                      </div>
+                      <div class="flex flex-wrap items-center gap-2">
+                        ${canManagePortal ? `<button id="fp-pt-reject-email" type="button" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold transition">📧 Phản hồi chưa OK (Email &amp; Trả lại)</button>
+                        <button id="fp-pt-approve-now" type="button" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black shadow-sm transition">✅ Chấp nhận &amp; Nạp KL vào ${esc(per.name)}</button>` : ''}
+                      </div>
+                    `,
+                    onPortalReviewReady: () => {
+                      document.getElementById('fp-pt-approve-now')?.addEventListener('click', doApproveApply);
+                      document.getElementById('fp-pt-reject-email')?.addEventListener('click', openRejectEmailModal);
+                    }
+                  });
+                } catch (err) {
+                  showToast('Lỗi tạo bảng xem trước toàn bộ BOQ: ' + err.message, 'error');
+                }
+              };
+
               box.className = 'rounded-xl border-2 border-emerald-300 bg-white p-3.5 text-left space-y-3';
               box.innerHTML = `
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
                   <div>
                     <div class="font-extrabold text-emerald-900">📩 Hồ sơ Nhà thầu đã gửi (${previewRows.length} mục có KL đợt này)</div>
                     <div class="text-[11px] text-slate-600 mt-0.5">
-                      Người lập: <strong>${esc(sub.submitterName)}</strong> • SĐT: <strong>${esc(sub.submitterPhone)}</strong> • Lúc: <strong>${sub.submittedAt ? new Date(sub.submittedAt).toLocaleString('vi-VN') : '—'}</strong>
+                      Người lập: <strong>${esc(sub.submitterName)}</strong> • SĐT: <strong>${esc(sub.submitterPhone)}</strong>${sub.submitterEmail ? ` • Email: <strong>${esc(sub.submitterEmail)}</strong>` : ''} • Lúc: <strong>${sub.submittedAt ? new Date(sub.submittedAt).toLocaleString('vi-VN') : '—'}</strong>
                       ${sub.attachUrl ? ` • <a href="${esc(sub.attachUrl)}" target="_blank" rel="noopener" class="text-sky-700 font-bold hover:underline">📎 Xem hồ sơ đính kèm ↗</a>` : ''}
                     </div>
                     ${sub.submitterNote ? `<div class="text-[11px] text-slate-600 italic mt-0.5">Ghi chú NT: "${esc(sub.submitterNote)}"</div>` : ''}
@@ -37956,7 +38164,11 @@ function setupDailyBackupTrigger() {
                     ${sm.overCount > 0 ? `<div class="text-[10.5px] font-bold text-rose-600">⚠ ${sm.overCount} mục vượt 100% KL HĐ</div>` : '<div class="text-[10.5px] text-emerald-700 font-semibold">✓ Không vượt KL HĐ</div>'}
                   </div>
                 </div>
-                <div class="max-h-56 overflow-y-auto border border-slate-200 rounded-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-indigo-50/70 border border-indigo-200 rounded-xl px-3 py-2">
+                  <span class="text-[11px] font-semibold text-indigo-950">📊 Xem đầy đủ toàn bộ các Sheet BOQ (Tổng hợp + Chi tiết từng hạng mục) trước khi quyết định duyệt:</span>
+                  <button id="pt-preview-full-boq" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shadow-sm transition shrink-0">📊 Xem trước toàn bộ BOQ (Full Sheet)</button>
+                </div>
+                <div class="max-h-48 overflow-y-auto border border-slate-200 rounded-xl">
                   <table class="w-full text-[11px] border-collapse">
                     <thead class="sticky top-0 bg-slate-100 border-b text-[10px] font-bold uppercase text-slate-600">
                       <tr><th class="px-2 py-1.5 text-left">Sheet / Công việc</th><th class="px-2 py-1.5 text-right">KL HĐ</th><th class="px-2 py-1.5 text-right">LK trước</th><th class="px-2 py-1.5 text-right bg-emerald-50 text-emerald-900">NT nhập</th><th class="px-2 py-1.5 text-center">% HĐ</th><th class="px-2 py-1.5 text-right">TT đợt này</th></tr>
@@ -37975,42 +38187,19 @@ function setupDailyBackupTrigger() {
                   </table>
                 </div>
                 ${canManagePortal ? `<div class="flex flex-wrap items-center justify-end gap-2 pt-1">
-                  <button id="pt-reject-rev" type="button" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold transition">↩ Trả lại Nhà thầu sửa</button>
+                  <button id="pt-reject-rev" type="button" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold transition">📧 Phản hồi chưa OK (Email &amp; Trả lại)</button>
                   <button id="pt-approve-apply" type="button" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm transition">✅ Chấp nhận &amp; Nạp KL vào ${esc(per.name)}</button>
                 </div>` : ''}
               `;
 
-              document.getElementById('pt-approve-apply')?.addEventListener('click', async () => {
-                const liveNow = boqResolveLive(proj.id, c.id, per.id);
-                if (!liveNow.per) return;
-                const applied = boqApplyPortalSubmissionToPeriod(liveNow.proj, liveNow.c, liveNow.per, sub);
-                try {
-                  await fetch(`${fbBase}/boq_portal/${encodeURIComponent(pInfo.token)}.json`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ status: 'approved' })
-                  });
-                } catch (_) {}
-                saveState();
-                closeModal();
-                renderAll();
-                showToast(`Đã nạp ${applied.appliedRows} dòng KL từ Nhà thầu vào ${liveNow.per.name} (Có VAT: ${boqFmtMoneyFull(applied.grandCur)})!`);
-              });
-
-              document.getElementById('pt-reject-rev')?.addEventListener('click', async () => {
-                const reason = prompt('Nhập nội dung yêu cầu Nhà thầu chỉnh sửa lại:', 'Đề nghị rà soát lại khối lượng các mục vượt 100% và bổ sung biên bản nghiệm thu.');
-                if (reason === null) return;
-                await fetch(`${fbBase}/boq_portal/${encodeURIComponent(pInfo.token)}.json`, {
-                  method: 'PATCH',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ status: 'revision', revisionNote: String(reason || '').trim() })
-                });
-                pInfo.status = 'revision';
-                saveState();
-                renderContractBoqTab(proj);
-                showToast('Đã trả lại hồ sơ và mở khóa link cho Nhà thầu chỉnh sửa!', 'info');
-                loadRemote();
-              });
+              document.getElementById('pt-preview-full-boq')?.addEventListener('click', openFullBoqPreview);
+              document.getElementById('pt-approve-apply')?.addEventListener('click', doApproveApply);
+              document.getElementById('pt-reject-rev')?.addEventListener('click', openRejectEmailModal);
+              if (modalOpts && modalOpts.autoFullPreview && !window._ptAutoOpenedOnce) {
+                window._ptAutoOpenedOnce = true;
+                openFullBoqPreview();
+                setTimeout(() => { window._ptAutoOpenedOnce = false; }, 500);
+              }
             } catch (err) {
               box.innerHTML = `<div class="text-rose-600 font-semibold">Lỗi kiểm tra trạng thái: ${esc(err.message)}</div>`;
             }
