@@ -448,7 +448,7 @@
         <button id="btn-reset-demo" type="button" class="w-full text-xs text-slate-400 hover:text-rose-300 py-1 px-3 rounded-lg transition text-center">
           Khôi phục dữ liệu mẫu
         </button>
-        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.12.3 • Xem trước toàn bộ BOQ Full-Sheet trước khi duyệt &amp; Phản hồi các mục chưa OK về Email Nhà thầu</div>
+        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.12.6 • Đồng bộ 100% Tổng quan Công ty &amp; Đối chiếu TMĐT về cùng hệ quy chiếu Chưa VAT (chỉ tính HĐ đã ký)</div>
       </div>
     </aside>
 
@@ -1472,9 +1472,9 @@
                   <th class="py-3 px-3 font-semibold text-right">NS chưa VAT (VNĐ)</th>
                   <th class="py-3 px-3 font-semibold text-center">VAT (%)</th>
                   <th class="py-3 px-3 font-semibold text-right">NS có VAT (VNĐ)</th>
-                  <th class="py-3 px-3 font-semibold text-right">Thực tế / HĐ (có VAT)</th>
-                  <th class="py-3 px-3 font-semibold text-right">Chênh lệch (có VAT)</th>
-                  <th class="py-3 px-3 font-semibold">Trạng thái</th>
+                  <th class="py-3 px-3 font-semibold text-right">HĐ đã ký (Chưa VAT)</th>
+                  <th class="py-3 px-3 font-semibold text-right">Chênh lệch (Chưa VAT)</th>
+                  <th class="py-3 px-3 font-semibold">Trạng thái (Chưa VAT)</th>
                   <th class="py-3 px-3 font-semibold text-right">Sửa</th>
                 </tr>
               </thead>
@@ -4320,11 +4320,18 @@
         const pct = company > 0 ? ((deploy - company) / company) * 100 : 0; // +%: Vượt, -%: Giảm
         return { company, deploy, diff, pct, budgetSum, hasBoth: hasCo || hasDep || budgetSum > 0 };
       }
+      function isSignedDeployedContract(c) {
+        if (!c) return false;
+        const st = String(c.status || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+        if (st === 'chua ky' || st === 'huy' || st === 'da huy' || st === 'nhap') return false;
+        return true;
+      }
       function getBudgetActual(proj, b) {
         if (!proj || !b) return 0;
         const items = proj.budgetItems || [];
         const kids = getBudgetChildren(items, b.id);
-        const linked = getLinkedContractsForBudget(proj, b.id);
+        const rawLinked = getLinkedContractsForBudget(proj, b.id);
+        const linked = typeof isSignedDeployedContract === 'function' ? rawLinked.filter(isSignedDeployedContract) : rawLinked;
         const directFromContracts = linked.reduce((acc, c) => acc + calcContract(c).base, 0);
         if (kids.length > 0) {
           const kidsActual = kids.reduce((s, ch) => s + getBudgetActual(proj, ch), 0);
@@ -4332,6 +4339,23 @@
         }
         if (linked.length > 0) return directFromContracts;
         return Number(b.actual) || 0;
+      }
+      function getBudgetActualPreVat(proj, b) {
+        if (!proj || !b) return 0;
+        const items = proj.budgetItems || [];
+        const kids = getBudgetChildren(items, b.id);
+        const rawLinked = getLinkedContractsForBudget(proj, b.id);
+        const linked = typeof isSignedDeployedContract === 'function' ? rawLinked.filter(isSignedDeployedContract) : rawLinked;
+        const directPreVat = linked.reduce((acc, c) => acc + calcPreVatFromGross(calcContract(c).base, getContractVatRate(c)), 0);
+        if (kids.length > 0) {
+          const kidsPre = kids.reduce((s, ch) => s + getBudgetActualPreVat(proj, ch), 0);
+          return directPreVat + kidsPre;
+        }
+        if (linked.length > 0) return directPreVat;
+        const rawAct = Number(b.actual) || 0;
+        if (!rawAct) return 0;
+        const bVat = (b.vatRate !== undefined && b.vatRate !== '') ? Number(b.vatRate) : 10;
+        return calcPreVatFromGross(rawAct, bVat);
       }
       function getRoundPaidAndSubmitted(r) {
         const total = Number(r && r.amount) || 0;
@@ -4406,11 +4430,10 @@
         return Math.round(g / (1 + r / 100));
       }
       function calcContractsPreVatSummary(contracts) {
-        const list = Array.isArray(contracts) ? contracts : [];
+        const list = (Array.isArray(contracts) ? contracts : []).filter(isSignedDeployedContract);
         let totalGross = 0, totalPreVat = 0, totalVat = 0;
         const byRateMap = new Map();
         list.forEach(c => {
-          if (!c) return;
           const m = calcContract(c);
           const rate = getContractVatRate(c);
           const gross = Number(m.base) || 0;
@@ -4429,6 +4452,20 @@
         });
         const byRate = [...byRateMap.values()].sort((a, b) => a.rate - b.rate);
         return { totalGross, totalPreVat, totalVat, count: list.length, byRate };
+      }
+      function calcProjectBudgetStatusPreVat(proj, contractsOverride) {
+        const budgetPreVat = typeof getBudgetTotalPreVat === 'function'
+          ? getBudgetTotalPreVat((proj && proj.budgetItems) || [])
+          : 0;
+        const sum = calcContractsPreVatSummary(contractsOverride || ((proj && proj.contracts) || []));
+        const signedPreVat = sum.totalPreVat;
+        const signedGross = sum.totalGross;
+        const signedCount = sum.count;
+        const diffPreVat = budgetPreVat - signedPreVat;
+        const isOver = signedCount > 0 && budgetPreVat > 0 && signedPreVat > budgetPreVat;
+        const pctUsed = budgetPreVat > 0 ? (signedPreVat / budgetPreVat) * 100 : 0;
+        const pctOver = (isOver && budgetPreVat > 0) ? ((signedPreVat - budgetPreVat) / budgetPreVat) * 100 : 0;
+        return { budgetPreVat, signedPreVat, signedGross, signedCount, diffPreVat, isOver, pctUsed, pctOver, byRate: sum.byRate };
       }
       function buildContractVatOptionsHtml(vatRate) {
         const cur = Number.isFinite(Number(vatRate)) ? Number(vatRate) : 8;
@@ -4937,6 +4974,7 @@
             { key: 'fin_approvals', label: 'Đề nghị Thanh toán chờ duyệt' }
           ]
         },
+        { key: 'contractboq', label: 'Quản lý HĐ (BOQ)', children: [] },
         { key: 'approvals', label: 'Thay đổi & Phát sinh (VO)', children: [] },
         {
           key: 'risks', label: 'Rủi ro & Pháp lý',
@@ -4959,7 +4997,7 @@
         { key: 'paytracker', label: 'Theo dõi Thanh toán Đợt', children: [] },
         { key: 'warranty', label: 'Theo dõi Bảo hành HĐ', children: [] }
       ];
-      const DEFAULT_MAINTENANCE_MODULES = ['overview', 'schedule', 'finance', 'tmdt', 'dongia', 'material_codes', 'shared_proposals', 'shared_payments', 'weekly', 'mytasks', 'companies', 'docs', 'paytracker', 'warranty'];
+      const DEFAULT_MAINTENANCE_MODULES = ['overview', 'schedule', 'finance', 'contractboq', 'tmdt', 'dongia', 'material_codes', 'shared_proposals', 'shared_payments', 'weekly', 'mytasks', 'companies', 'docs', 'paytracker', 'warranty'];
       const DEFAULT_MAINTENANCE_SUBMODULES = ['ov_kpis', 'ov_alerts', 'ov_approvals', 'sch_plan', 'sch_contractors', 'fin_budget', 'fin_contracts', 'fin_rounds', 'fin_approvals', 'wk_info', 'wk_tasks', 'wk_photos'];
       const ALL_PROJECT_MODULES = PROJECT_OPTIONAL_MODULES.map(m => m.key);
       const ALL_PROJECT_SUBMODULES = PROJECT_OPTIONAL_MODULES.flatMap(m => (m.children || []).map(c => c.key));
@@ -4968,6 +5006,7 @@
         if (state.viewAllProjects || modKey === 'projects' || modKey === 'companies' || modKey === 'paytracker' || modKey === 'warranty' || modKey === 'tmdt' || modKey === 'dongia' || modKey === 'material_codes' || modKey === 'shared_proposals' || modKey === 'shared_payments' || !proj) return true;
         if (proj.projectType !== 'maintenance') return true;
         const vis = Array.isArray(proj.visibleModules) && proj.visibleModules.length ? proj.visibleModules : DEFAULT_MAINTENANCE_MODULES;
+        if (modKey === 'contractboq' && !proj._boqModuleConfigured && vis.includes('finance')) return true;
         return vis.includes(modKey);
       }
 
@@ -5128,14 +5167,15 @@
 
         const tmdtCmp = getProjectTmdtCompare(ovProj);
         const linkedTmdt = tmdtCmp.deploy;
+        const ovBudSt = calcProjectBudgetStatusPreVat(ovProj);
         if (ovFiscal === 'all') proj.tmdt = linkedTmdt;
-        document.getElementById('kpi-tmdt').textContent = fmtTy(linkedTmdt);
-        const tmdtDiffHtml = tmdtCmp.company > 0 && tmdtCmp.company !== tmdtCmp.deploy
-          ? `NS Cty: <strong>${fmtTy(tmdtCmp.company)}</strong> • <span class="${tmdtCmp.diff >= 0 ? 'text-emerald-600' : 'text-rose-600'} font-semibold">${tmdtCmp.diff >= 0 ? 'Tiết kiệm' : 'Vượt'} ${fmtTy(Math.abs(tmdtCmp.diff))} (${tmdtCmp.pct >= 0 ? '+' : ''}${tmdtCmp.pct.toFixed(1)}%)</span>`
-          : `NS Cty: <strong>${fmtTy(tmdtCmp.company)}</strong> • ${ovProj.budgetItems.length} mục NS • ${ovProj.contracts.length} gói thầu`;
+        document.getElementById('kpi-tmdt').textContent = fmtTy(ovBudSt.budgetPreVat > 0 ? ovBudSt.budgetPreVat : linkedTmdt);
+        const tmdtDiffHtml = ovBudSt.signedCount > 0 && ovBudSt.budgetPreVat > 0
+          ? `NS chưa VAT • HĐ đã ký (chưa VAT): <strong>${fmtTy(ovBudSt.signedPreVat)}</strong> • <span class="${ovBudSt.isOver ? 'text-rose-600' : 'text-emerald-600'} font-semibold">${ovBudSt.isOver ? `⚠ Vượt ${fmtTy(Math.abs(ovBudSt.diffPreVat))} (+${ovBudSt.pctOver.toFixed(1)}%)` : `✓ Trong hạn mức (${ovBudSt.pctUsed.toFixed(1)}%)`}</span>`
+          : `NS chưa VAT: <strong>${fmtTy(ovBudSt.budgetPreVat)}</strong> • <span class="text-emerald-700 font-semibold">Chưa có HĐ ký triển khai (Trong hạn mức)</span>`;
         document.getElementById('kpi-tmdt-sub').innerHTML = tmdtDiffHtml;
-        document.getElementById('kpi-contracted').textContent = fmtTy(ovContracted);
-        document.getElementById('kpi-contracted-sub').textContent = `Dự phòng NS: ${fmtTy(linkedTmdt - ovContracted)}`;
+        document.getElementById('kpi-contracted').textContent = fmtTy(ovBudSt.signedGross);
+        document.getElementById('kpi-contracted-sub').textContent = `Chưa VAT: ${fmtTy(ovBudSt.signedPreVat)} • Dự phòng chưa VAT: ${fmtTy(ovBudSt.diffPreVat)}`;
         document.getElementById('kpi-disbursed').textContent = fmtTy(ovPaid);
         document.getElementById('kpi-disbursed-bar').style.width = `${ovPaidPct}%`;
         document.getElementById('kpi-disbursed-pct').textContent = `${ovPaidPct}% giá trị HĐ/QT`;
@@ -5383,9 +5423,12 @@
           });
         });
 
-        // Budget overrun check
-        const budgetRef = tmdtCompany > 0 ? tmdtCompany : tmdtDeploy;
-        const overBudgetVal = budgetRef > 0 ? Math.max(tmdtDeploy - budgetRef, contracted - budgetRef) : 0;
+        // Budget overrun check — ALWAYS compare Pre-VAT Budget vs Pre-VAT Signed/Deployed Contracts ONLY!
+        const budStPre = typeof calcProjectBudgetStatusPreVat === 'function'
+          ? calcProjectBudgetStatusPreVat(p)
+          : { budgetPreVat: tmdtCompany > 0 ? tmdtCompany : tmdtDeploy, signedPreVat: contracted, signedCount: (p.contracts || []).length };
+        const budgetRef = budStPre.budgetPreVat > 0 ? budStPre.budgetPreVat : (tmdtCompany > 0 ? tmdtCompany : tmdtDeploy);
+        const overBudgetVal = (budStPre.signedCount > 0 && budgetRef > 0) ? (budStPre.signedPreVat - budgetRef) : 0;
         const overBudget = overBudgetVal > 1;
         const overBudgetPct = (overBudget && budgetRef > 0) ? ((overBudgetVal / budgetRef) * 100) : 0;
 
@@ -5409,7 +5452,7 @@
 
         // Build concise attention badges ("Chỉ tiêu lưu ý")
         const attentionFlags = [];
-        if (overBudget) attentionFlags.push({ tone: 'rose', text: `⚠ Vượt NS +${overBudgetPct.toFixed(1)}%` });
+        if (overBudget) attentionFlags.push({ tone: 'rose', text: `⚠ Vượt NS chưa VAT +${overBudgetPct.toFixed(1)}%` });
         if (overduePayCnt > 0) attentionFlags.push({ tone: 'rose', text: `🔥 ${overduePayCnt} đợt quá hạn TT (${fmtTy(overduePayAmt)})` });
         if (delayedTasksCnt > 0) attentionFlags.push({ tone: 'rose', text: `🚨 ${delayedTasksCnt} HM trễ tiến độ` });
         if (submittedAmt > 0) attentionFlags.push({ tone: 'amber', text: `⏳ Đang trình ${fmtTy(submittedAmt)} (${submittedCnt} đợt)` });
@@ -5419,7 +5462,8 @@
 
         const hasYearActivity = (fiscalFilter === 'all') || tmdtDeploy > 0 || tmdtCompany > 0 || contracted > 0;
         return {
-          proj: rawP, p, contracted, paid, paidPct, tmdtCompany, tmdtDeploy, effBudget,
+          proj: rawP, p, contracted, signedPreVat: budStPre.signedPreVat, budgetPreVat: budgetRef, signedCount: budStPre.signedCount,
+          paid, paidPct, tmdtCompany, tmdtDeploy, effBudget,
           submittedAmt, submittedCnt, overduePayCnt, overduePayAmt,
           overBudget, overBudgetPct, planPct: ag.p, actPct: ag.a, spi,
           hasTasks: leaves.length > 0, delayedTasksCnt,
@@ -5553,9 +5597,9 @@
                 </div>
                 <div class="grid grid-cols-2 gap-2 pt-1">
                   <div class="p-2 rounded-xl bg-slate-50 border border-slate-100">
-                    <div class="text-[10px] text-slate-500">Ngân sách / HĐ</div>
-                    <div class="text-xs font-extrabold text-slate-900 mt-0.5">${fmtTy(m.effBudget)}</div>
-                    <div class="text-[10.5px] ${m.overBudget ? 'text-rose-700 font-bold' : 'text-indigo-600'}">HĐ: ${fmtTy(m.contracted)}</div>
+                    <div class="text-[10px] text-slate-500">Ngân sách / HĐ (Chưa VAT)</div>
+                    <div class="text-xs font-extrabold text-slate-900 mt-0.5">${fmtTy(m.budgetPreVat)}</div>
+                    <div class="text-[10.5px] ${m.overBudget ? 'text-rose-700 font-bold' : 'text-indigo-600'}">HĐ ký: ${fmtTy(m.signedPreVat)}</div>
                   </div>
                   <div class="p-2 rounded-xl bg-slate-50 border border-slate-100">
                     <div class="text-[10px] text-slate-500 flex items-center justify-between"><span>Giải ngân</span><strong class="text-emerald-700">${m.paidPct}%</strong></div>
@@ -5757,12 +5801,9 @@
 
       function renderAlerts(proj, totalContracted, leaves, atMs) {
         const alerts = [];
-        const cmpA = getProjectTmdtCompare(proj);
-        if (cmpA.company > 0 && cmpA.deploy > cmpA.company) {
-          alerts.push(`<div class="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-2.5 rounded-xl text-xs sm:text-sm">⚠️ <b>TMĐT Triển khai vượt TMĐT Ngân sách Công ty:</b> Triển khai (${fmtTy(cmpA.deploy)}) vượt NS Công ty (${fmtTy(cmpA.company)}) là <b>+${fmtTy(cmpA.deploy - cmpA.company)} (+${cmpA.pct.toFixed(1)}%)</b>.</div>`);
-        }
-        if (proj.tmdt > 0 && totalContracted > proj.tmdt) {
-          alerts.push(`<div class="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-2.5 rounded-xl text-xs sm:text-sm">⚠️ <b>Vượt Tổng mức đầu tư:</b> Tổng giá trị HĐ (${fmtTy(totalContracted)}) vượt TMĐT ${fmtTy(totalContracted - proj.tmdt)}.</div>`);
+        const budSt = calcProjectBudgetStatusPreVat(proj);
+        if (budSt.isOver) {
+          alerts.push(`<div class="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-2.5 rounded-xl text-xs sm:text-sm">⚠️ <b>Vượt Ngân sách duyệt (Chưa VAT):</b> Tổng ${budSt.signedCount} HĐ đã ký triển khai chưa VAT (${fmtTy(budSt.signedPreVat)}) vượt Ngân sách chưa VAT (${fmtTy(budSt.budgetPreVat)}) là <b>+${fmtTy(Math.abs(budSt.diffPreVat))} (+${budSt.pctOver.toFixed(1)}%)</b>.</div>`);
         }
         proj.contracts.forEach(c => {
           const m = calcContract(c);
@@ -8109,18 +8150,21 @@
         document.getElementById('fin-submitted-debt').textContent = fmtTy(subDebt.total);
         document.getElementById('fin-submitted-debt-sub').textContent = `${subDebt.count} đợt/hồ sơ đã xuất HĐ chưa TT (${finFiscalLbl})`;
 
-        // Render Dual TMĐT Comparison Panel (TMĐT Ngân sách Công ty vs TMĐT Triển khai Dự án)
+        // Render Dual TMĐT Comparison Panel — unified 100% on Pre-VAT (Chưa VAT) reference frame!
         const cmpPanel = document.getElementById('fin-tmdt-compare-panel');
         if (cmpPanel) {
           const canEditFin = !state.viewAllProjects && isAdminUser();
-          const ratioCo = tmdtCmp.company > 0 ? Math.min(130, (tmdtCmp.deploy / tmdtCmp.company) * 100) : 0;
-          const pctCtrVsDep = tmdtCmp.deploy > 0 ? ((finContracted / tmdtCmp.deploy) * 100).toFixed(1) : '0.0';
-          const pctCtrVsCo = tmdtCmp.company > 0 ? ((finContracted / tmdtCmp.company) * 100).toFixed(1) : '0.0';
-          const isOver = tmdtCmp.company > 0 && tmdtCmp.deploy > tmdtCmp.company;
+          const deployPreVat = totalBudgetPreVat > 0 ? totalBudgetPreVat : tmdtCmp.deploy;
+          const companyPreVat = tmdtCmp.company;
+          const diffCoDeployPre = companyPreVat - deployPreVat;
+          const isDeployOverCoPre = companyPreVat > 0 && deployPreVat > companyPreVat + 1;
+          const ratioCo = companyPreVat > 0 ? Math.min(130, (deployPreVat / companyPreVat) * 100) : 0;
           const preVatSum = calcContractsPreVatSummary(finSplit.curContracts);
-          const preVatDiff = totalBudgetPreVat - preVatSum.totalPreVat;
-          const isOverPreVat = totalBudgetPreVat > 0 && preVatSum.totalPreVat > totalBudgetPreVat;
-          const pctPreVat = totalBudgetPreVat > 0 ? ((preVatSum.totalPreVat / totalBudgetPreVat) * 100) : 0;
+          const pctCtrVsDep = deployPreVat > 0 ? ((preVatSum.totalPreVat / deployPreVat) * 100).toFixed(1) : '0.0';
+          const pctCtrVsCo = companyPreVat > 0 ? ((preVatSum.totalPreVat / companyPreVat) * 100).toFixed(1) : '0.0';
+          const preVatDiff = deployPreVat - preVatSum.totalPreVat;
+          const isOverPreVat = preVatSum.count > 0 && deployPreVat > 0 && preVatSum.totalPreVat > deployPreVat;
+          const pctPreVat = deployPreVat > 0 ? ((preVatSum.totalPreVat / deployPreVat) * 100) : 0;
           const preVatRatePills = preVatSum.byRate.map(b => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-teal-200 text-[10px] font-semibold text-teal-900">VAT ${b.rate}%: <strong>${b.count} HĐ</strong> → ${fmtTy(b.preVat)}</span>`).join('');
           cmpPanel.innerHTML = `
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
@@ -8128,52 +8172,57 @@
                 <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm font-bold">⚖</span>
                 <div>
                   <h3 class="text-sm font-bold text-slate-900 flex flex-wrap items-center gap-2">
-                    <span>Đối chiếu Tổng mức đầu tư (TMĐT): Ngân sách Công ty vs Triển khai Dự án</span>
+                    <span>Đối chiếu Tổng mức đầu tư (TMĐT — Chưa VAT): Ngân sách Công ty vs Triển khai Dự án</span>
                     <select id="fin-top-fiscal-filter" class="allow-readonly text-xs font-bold border border-amber-300 rounded-xl px-2.5 py-1 bg-amber-50 text-amber-900 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-300" title="Chọn Năm hiển thị toàn bộ Ngân sách, TMĐT, Hợp đồng & Đợt thanh toán">
                       ${buildFiscalFilterOptions([proj], activeFinFiscal)}
                     </select>
                   </h3>
-                  <p class="text-[11px] text-slate-500">Hiển thị toàn bộ Ngân sách, TMĐT, Hợp đồng &amp; Công nợ riêng theo <strong>${esc(finFiscalLbl)}</strong></p>
+                  <p class="text-[11px] text-slate-500">Toàn bộ chỉ tiêu đối chiếu quy về <strong>cùng hệ quy chiếu Chưa VAT</strong> &amp; chỉ tính <strong>HĐ đã ký triển khai</strong> trong <strong>${esc(finFiscalLbl)}</strong></p>
                 </div>
               </div>
               <div class="flex items-center gap-2">
-                <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${isOver ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}">
-                  ${isOver ? `⚠ Vượt NS Công ty +${tmdtCmp.pct.toFixed(1)}%` : (tmdtCmp.company > 0 ? `✓ Trong hạn mức (${tmdtCmp.pct.toFixed(1)}%)` : 'Chưa nhập NS Công ty')}
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold border ${isOverPreVat ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}">
+                  ${isOverPreVat
+                    ? `⚠ Vượt NS Chưa VAT +${(pctPreVat - 100).toFixed(1)}%`
+                    : (preVatSum.count > 0 && deployPreVat > 0
+                      ? `✓ Trong hạn mức Chưa VAT (${pctPreVat.toFixed(1)}%)`
+                      : '✓ Chưa có HĐ ký (Trong hạn mức)')}
                 </span>
               </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-stretch">
               <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
-                <div class="text-[11px] font-semibold text-slate-600">1. TMĐT theo Ngân sách Công ty (${esc(finFiscalLbl)})</div>
+                <div class="text-[11px] font-semibold text-slate-600">1. TMĐT theo NS Công ty (Chưa VAT • ${esc(finFiscalLbl)})</div>
                 ${canEditFin
-                  ? `<input id="inp-fin-tmdt-company" type="text" inputmode="numeric" value="${fmtVndInput(tmdtCmp.company)}" class="mt-1.5 w-full text-sm font-bold text-slate-900 border border-slate-300 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 bg-white text-right focus:outline-none focus:ring-2 focus:ring-indigo-200" />`
-                  : `<div class="mt-1.5 text-base font-bold text-slate-900">${fmtTy(tmdtCmp.company)}</div>`}
-                <div class="text-[10.5px] text-slate-500 mt-1">${state.viewAllProjects && finSlice._activeFiscalProjCount !== undefined ? `Tổng hạn mức NS Công ty của ${finSlice._activeFiscalProjCount} DA có NS (${esc(finFiscalLbl)})` : 'Hạn mức ngân sách Công ty duyệt'}</div>
+                  ? `<input id="inp-fin-tmdt-company" type="text" inputmode="numeric" value="${fmtVndInput(companyPreVat)}" class="mt-1.5 w-full text-sm font-bold text-slate-900 border border-slate-300 focus:border-indigo-500 rounded-lg px-2.5 py-1.5 bg-white text-right focus:outline-none focus:ring-2 focus:ring-indigo-200" />`
+                  : `<div class="mt-1.5 text-base font-bold text-slate-900">${fmtTy(companyPreVat)}</div>`}
+                <div class="text-[10.5px] text-slate-500 mt-1">${state.viewAllProjects && finSlice._activeFiscalProjCount !== undefined ? `Tổng hạn mức NS Công ty của ${finSlice._activeFiscalProjCount} DA (${esc(finFiscalLbl)})` : 'Hạn mức ngân sách Công ty duyệt (Chưa VAT)'}</div>
               </div>
               <div class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-200 flex flex-col justify-between">
                 <div class="text-[11px] font-semibold text-indigo-800 flex items-center justify-between gap-1">
-                  <span>2. TMĐT khi Triển khai Dự án (${esc(finFiscalLbl)})</span>
+                  <span>2. TMĐT Triển khai (Chưa VAT • ${esc(finFiscalLbl)})</span>
                   <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[9.5px] font-bold whitespace-nowrap">🔗 Tự liên kết</span>
                 </div>
-                <div class="mt-1.5 text-base font-extrabold text-indigo-800">${fmtTy(tmdtCmp.deploy)}</div>
-                <div class="text-[10.5px] text-indigo-700/80 mt-1">Tự động cập nhật từ Bảng phân bổ NS (${esc(finFiscalLbl)})</div>
+                <div class="mt-1.5 text-base font-extrabold text-indigo-800">${fmtTy(deployPreVat)}</div>
+                <div class="text-[10.5px] text-indigo-700/80 mt-1">Từ cột NS Chưa VAT${tmdtCmp.deploy > deployPreVat ? ` • Có VAT: <strong>${fmtTy(tmdtCmp.deploy)}</strong>` : ''}</div>
               </div>
-              <div class="p-3 rounded-xl ${isOver ? 'bg-rose-50/70 border-rose-200' : 'bg-emerald-50/70 border-emerald-200'} border flex flex-col justify-between">
-                <div class="text-[11px] font-semibold ${isOver ? 'text-rose-800' : 'text-emerald-800'}">Chênh lệch (NS Công ty − Triển khai)</div>
-                <div class="mt-1.5 text-base font-bold ${isOver ? 'text-rose-700' : 'text-emerald-700'}">${tmdtCmp.diff >= 0 ? '+' : '−'}${fmtTy(Math.abs(tmdtCmp.diff))}</div>
+              <div class="p-3 rounded-xl ${isDeployOverCoPre ? 'bg-rose-50/70 border-rose-200' : 'bg-emerald-50/70 border-emerald-200'} border flex flex-col justify-between">
+                <div class="text-[11px] font-semibold ${isDeployOverCoPre ? 'text-rose-800' : 'text-emerald-800'}">Chênh lệch (NS Cty − Triển khai • Chưa VAT)</div>
+                <div class="mt-1.5 text-base font-bold ${isDeployOverCoPre ? 'text-rose-700' : 'text-emerald-700'}">${diffCoDeployPre >= 0 ? '+' : '−'}${fmtTy(Math.abs(diffCoDeployPre))}</div>
                 <div class="mt-1.5">
                   <div class="w-full h-1.5 bg-white/80 rounded-full overflow-hidden border border-slate-200/60">
-                    <div class="h-full ${isOver ? 'bg-rose-500' : 'bg-emerald-500'}" style="width:${Math.min(100, ratioCo)}%"></div>
+                    <div class="h-full ${isDeployOverCoPre ? 'bg-rose-500' : 'bg-emerald-500'}" style="width:${Math.min(100, ratioCo)}%"></div>
                   </div>
-                  <div class="text-[10.5px] ${isOver ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${isOver ? 'Vượt' : 'Bằng'} ${tmdtCmp.company > 0 ? ((tmdtCmp.deploy / tmdtCmp.company) * 100).toFixed(1) : '0.0'}% so với NS Công ty</div>
+                  <div class="text-[10.5px] ${isDeployOverCoPre ? 'text-rose-700' : 'text-emerald-700'} mt-0.5">${isDeployOverCoPre ? 'Vượt' : 'Bằng'} ${companyPreVat > 0 ? ((deployPreVat / companyPreVat) * 100).toFixed(1) : '0.0'}% so với NS Công ty (Chưa VAT)</div>
                 </div>
               </div>
               <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-200 flex flex-col justify-between">
-                <div class="text-[11px] font-semibold text-amber-900">Đối chiếu Giá trị HĐ / Quyết toán (${esc(finFiscalLbl)})</div>
-                <div class="mt-1.5 text-base font-bold text-slate-900">${fmtTy(finContracted)}</div>
+                <div class="text-[11px] font-semibold text-amber-900">Đối chiếu HĐ đã ký / QT (Chưa VAT • ${esc(finFiscalLbl)})</div>
+                <div class="mt-1.5 text-base font-bold text-slate-900">${fmtTy(preVatSum.totalPreVat)}</div>
                 <div class="text-[10.5px] text-slate-600 mt-1 space-y-0.5">
-                  <div>• So TMĐT Triển khai: <strong class="text-indigo-700">${pctCtrVsDep}%</strong> (còn ${fmtTy(tmdtCmp.deploy - finContracted)})</div>
-                  <div>• So TMĐT NS Công ty: <strong class="text-slate-800">${pctCtrVsCo}%</strong> (còn ${fmtTy(tmdtCmp.company - finContracted)})</div>
+                  <div>• So TMĐT Triển khai: <strong class="text-indigo-700">${pctCtrVsDep}%</strong> (còn ${fmtTy(deployPreVat - preVatSum.totalPreVat)})</div>
+                  <div>• So TMĐT NS Công ty: <strong class="text-slate-800">${pctCtrVsCo}%</strong> (còn ${fmtTy(companyPreVat - preVatSum.totalPreVat)})</div>
+                  <div class="text-slate-500">• Giá trị Có VAT (${preVatSum.count} HĐ ký): <strong>${fmtTy(preVatSum.totalGross)}</strong></div>
                   ${finSplit.coOpening > 0 ? `<div class="text-amber-800 font-bold pt-0.5 border-t border-amber-200/80">• 🔄 Công nợ tồn đọng năm trước (${finSplit.coFromYr}): ${fmtTy(finSplit.coOpening)} (${finSplit.coCount} HĐ)</div>` : ''}
                 </div>
               </div>
@@ -9001,7 +9050,7 @@
           });
         }
         const budgetTree = allBudgetTree.filter(n => matchedBudIds.has(String(n.item.id)));
-        let sumBPre = 0, sumBVat = 0, sumBAct = 0;
+        let sumBPre = 0, sumBVat = 0, sumBAct = 0, sumBActPre = 0;
         const hiddenByCollapsed = new Set();
         budgetTree.forEach(node => {
           if (window._collapsedBudgetIds.has(String(node.item.id))) {
@@ -9018,15 +9067,18 @@
           const budgetVat = getBudgetWithVatEffective(proj.budgetItems, b);
           const kidsPreOnly = isParent ? getBudgetChildren(proj.budgetItems, b.id).reduce((s, ch) => s + getBudgetPreVatEffective(proj.budgetItems, ch), 0) : preVal;
           const unalloc = isParent ? getBudgetUnallocated(proj.budgetItems, b) : { pre: 0, vat: 0 };
-          const linked = getLinkedContractsForBudget(proj, b.id);
+          const rawLinked = getLinkedContractsForBudget(proj, b.id);
+        const linked = typeof isSignedDeployedContract === 'function' ? rawLinked.filter(isSignedDeployedContract) : rawLinked;
           const actVal = getBudgetActual(proj, b);
+          const actPreVal = getBudgetActualPreVat(proj, b);
           const vatRate = (b.vatRate !== undefined && b.vatRate !== '') ? Number(b.vatRate) : 10;
-          const diff = budgetVat - actVal;
+          const diff = preVal - actPreVal;
           // Sum ONLY top-level rows (depth === 0) so parent + children are NEVER double-counted!
           if (node.depth === 0) {
             sumBPre += preVal;
             sumBVat += budgetVat;
             sumBAct += actVal;
+            sumBActPre += actPreVal;
           }
           if (hiddenByCollapsed.has(String(b.id))) return '';
           const isCollapsed = window._collapsedBudgetIds.has(String(b.id));
@@ -9080,7 +9132,7 @@
                   : `<span class="text-xs font-semibold text-slate-600">${vatRate}%</span>`)}
             </td>
             <td class="py-2.5 px-3 text-right font-bold text-indigo-700 whitespace-nowrap">${fmtTy(budgetVat)}</td>
-            <td class="py-2.5 px-3 text-right text-brand-600 font-semibold whitespace-nowrap">${(linked.length || isParent || !canEditBudget) ? fmtTy(actVal) : `<input type="text" inputmode="numeric" value="${fmtVndInput(b.actual)}" data-budget-id="${esc(b.id)}" data-budget-field="actual" class="w-36 text-right text-xs sm:text-sm font-semibold text-brand-700 border border-slate-300 rounded-lg px-2 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" />`}</td>
+            <td class="py-2.5 px-3 text-right text-brand-600 font-semibold whitespace-nowrap">${(linked.length || isParent || !canEditBudget) ? `<div>${fmtTy(actPreVal)}</div>${actVal > 0 && Math.abs(actVal - actPreVal) > 1 ? `<div class="text-[10px] font-normal text-slate-400">Có VAT: ${fmtTy(actVal)}</div>` : ''}` : `<input type="text" inputmode="numeric" value="${fmtVndInput(b.actual)}" data-budget-id="${esc(b.id)}" data-budget-field="actual" class="w-36 text-right text-xs sm:text-sm font-semibold text-brand-700 border border-slate-300 rounded-lg px-2 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" />`}</td>
             <td class="py-2.5 px-3 text-right font-semibold whitespace-nowrap ${diff >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${diff >= 0 ? '+' : ''}${fmtTy(diff)}</td>
             <td class="py-2.5 px-3 whitespace-nowrap">${statusBadge(diff >= 0 ? 'Trong hạn mức' : 'Vượt ngân sách')}</td>
             <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
@@ -9139,13 +9191,13 @@
           }
           return mainRowHtml + unallocRowsAfter;
         }).join('') : '';
-        const sumDiff = sumBVat - sumBAct;
+        const sumDiff = sumBPre - sumBActPre;
         const budgetTopSumRow = budgetTree.length ? `<tr class="bg-amber-50/95 border-b-2 border-amber-400 font-extrabold text-xs text-slate-900">
             <td class="py-2.5 px-3" colspan="3">Σ TỔNG NGÂN SÁCH${curBudFiscal !== 'all' ? ` (${esc(getFiscalFilterLabel(curBudFiscal))})` : ''} — ${topLevelCount} hạng mục chính${subItemCount ? ` • ${subItemCount} mục con` : ''}</td>
             <td class="py-2.5 px-3 text-right text-slate-900 whitespace-nowrap">${fmtTy(sumBPre)}</td>
             <td class="py-2.5 px-2 text-center text-slate-500">—</td>
             <td class="py-2.5 px-3 text-right text-indigo-700 font-bold whitespace-nowrap">${fmtTy(sumBVat)}</td>
-            <td class="py-2.5 px-3 text-right text-brand-700 whitespace-nowrap">${fmtTy(sumBAct)}</td>
+            <td class="py-2.5 px-3 text-right text-brand-700 whitespace-nowrap">${fmtTy(sumBActPre)}${sumBAct > 0 && Math.abs(sumBAct - sumBActPre) > 1 ? `<div class="text-[10px] font-semibold text-slate-500">Có VAT: ${fmtTy(sumBAct)}</div>` : ''}</td>
             <td class="py-2.5 px-3 text-right whitespace-nowrap ${sumDiff >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${sumDiff >= 0 ? '+' : ''}${fmtTy(sumDiff)}</td>
             <td class="py-2.5 px-3 whitespace-nowrap">${statusBadge(sumDiff >= 0 ? 'Trong hạn mức' : 'Vượt ngân sách')}</td>
             <td class="py-2.5 px-3"></td>
@@ -17402,6 +17454,7 @@
             const selSubs = fd.getAll('visibleSubModules');
             const allSubKeys = PROJECT_OPTIONAL_MODULES.flatMap(m => (m.children || []).map(c => c.key));
             p.visibleModules = p.projectType === 'maintenance' ? (selMods.length ? selMods : ['overview']) : PROJECT_OPTIONAL_MODULES.map(m => m.key);
+            if (p.projectType === 'maintenance') p._boqModuleConfigured = true;
             p.visibleSubModules = p.projectType === 'maintenance' ? selSubs : allSubKeys;
             saveState(); closeModal(); renderAll(); showToast('Đã cập nhật thông tin & đối chiếu 2 TMĐT dự án');
           });
