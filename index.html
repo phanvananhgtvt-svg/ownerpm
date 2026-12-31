@@ -24314,6 +24314,7 @@ function doPost(e) {
           if (!Array.isArray(state.sharedPayments)) state.sharedPayments = [];
           if (state.companies && !Array.isArray(state.companies) && typeof state.companies === 'object') state.companies = Object.values(state.companies);
           if (typeof ensureCompaniesState === 'function') ensureCompaniesState(false);
+          if (typeof ensureCtpPlansState === 'function') ensureCtpPlansState();
           (state.projects || []).forEach(p => {
             normalizeProject(p);
             const merged = getScheduleVersionsForProject(p);
@@ -39491,25 +39492,70 @@ function setupDailyBackupTrigger() {
         return true;
       }
 
+      function getCtpBudgetDbPayload() {
+        const pkg = state.ctpBudgetDb;
+        if (!pkg || typeof pkg !== 'object' || !pkg.dbJson) return null;
+        return {
+          excel_name: pkg.excel_name || '',
+          blockCount: Number(pkg.blockCount) || 0,
+          updatedAt: pkg.updatedAt || '',
+          updatedBy: pkg.updatedBy || 'Admin',
+          dbJson: pkg.dbJson
+        };
+      }
+
+      function saveCtpBudgetDbForAdmin(dbObj, userObj, updatedAt) {
+        const actor = resolveCtpActor(userObj);
+        if (!actor.isAdmin) return null;
+        if (!dbObj || typeof dbObj !== 'object' || !Array.isArray(dbObj.blocks)) return null;
+        const cleanDb = JSON.parse(JSON.stringify(dbObj));
+        delete cleanDb.logo_uri;
+        const pkg = {
+          excel_name: String(cleanDb.excel_name || 'NganSach_CTP.xlsx'),
+          blockCount: cleanDb.blocks.length,
+          updatedAt: String(updatedAt || new Date().toISOString()),
+          updatedBy: actor.displayName || actor.username || 'Admin',
+          dbJson: JSON.stringify(cleanDb)
+        };
+        state.ctpBudgetDb = pkg;
+        if (typeof saveState === 'function') saveState();
+        if (typeof pushAdminNotif === 'function') {
+          pushAdminNotif(`Cập nhật file Excel ngân sách Công tác phí dùng chung: ${pkg.excel_name} (${pkg.blockCount} dòng)`, 'Nạp Excel CTP', 'Công tác phí (BM01 & BM02)');
+        }
+        syncCtpIframeState();
+        return pkg;
+      }
+
+      function resetCtpBudgetDbForAdmin(userObj) {
+        const actor = resolveCtpActor(userObj);
+        if (!actor.isAdmin) return false;
+        state.ctpBudgetDb = null;
+        if (typeof saveState === 'function') saveState();
+        syncCtpIframeState();
+        return true;
+      }
+
       function syncCtpIframeState() {
         const actor = resolveCtpActor();
         const visible = getVisibleCtpPlansForUser();
+        const budgetDb = getCtpBudgetDbPayload();
         const badge = document.getElementById('badge-congtacphi');
         if (badge) badge.textContent = visible.length > 0 ? String(visible.length) : 'CTP';
         const statusEl = document.getElementById('ctp-privacy-status-bar');
         if (statusEl) {
+          const dbNote = budgetDb ? ` • ☁ ${budgetDb.excel_name}` : '';
           if (actor.isAdmin) {
             statusEl.className = 'inline-flex items-center px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30 text-[11px]';
-            statusEl.textContent = `👑 Admin (${actor.displayName}) • Đang xem tất cả (${visible.length} KH của toàn bộ NV)`;
+            statusEl.textContent = `👑 Admin (${actor.displayName}) • Đang xem tất cả (${visible.length} KH của toàn bộ NV)${dbNote}`;
           } else {
             statusEl.className = 'inline-flex items-center px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[11px]';
-            statusEl.textContent = `🔒 Lưu riêng: ${actor.displayName} (${visible.length} KH • Chỉ bạn & Admin thấy)`;
+            statusEl.textContent = `🔒 Lưu riêng: ${actor.displayName} (${visible.length} KH • Chỉ bạn & Admin thấy)${dbNote}`;
           }
         }
         const frame = document.getElementById('congtacphi-studio-frame');
         if (frame && frame.contentWindow && frame.getAttribute('src') !== 'about:blank') {
           try {
-            frame.contentWindow.postMessage({ type: 'CTP_INIT', user: actor, plans: visible }, '*');
+            frame.contentWindow.postMessage({ type: 'CTP_INIT', user: actor, plans: visible, budgetDb }, '*');
           } catch (e) {}
         }
       }
@@ -39517,7 +39563,7 @@ function setupDailyBackupTrigger() {
       window.addEventListener('message', ev => {
         const msg = ev && ev.data;
         if (!msg || typeof msg !== 'object') return;
-        if (msg.type !== 'CTP_READY' && msg.type !== 'CTP_SAVE_PLAN' && msg.type !== 'CTP_DELETE_PLAN') return;
+        if (msg.type !== 'CTP_READY' && msg.type !== 'CTP_SAVE_PLAN' && msg.type !== 'CTP_DELETE_PLAN' && msg.type !== 'CTP_SAVE_DB' && msg.type !== 'CTP_RESET_DB') return;
         const frame = document.getElementById('congtacphi-studio-frame');
         if (frame && frame.contentWindow && ev.source && ev.source !== frame.contentWindow) return;
         if (msg.type === 'CTP_READY') {
@@ -39528,12 +39574,21 @@ function setupDailyBackupTrigger() {
         } else if (msg.type === 'CTP_DELETE_PLAN' && msg.planId) {
           const ok = deleteCtpPlanForUser(msg.planId);
           if (ok && typeof showToast === 'function') showToast('Đã xóa kế hoạch công tác phí đã lưu', 'info');
+        } else if (msg.type === 'CTP_SAVE_DB' && msg.db) {
+          const pkg = saveCtpBudgetDbForAdmin(msg.db, null, msg.updatedAt);
+          if (pkg && typeof showToast === 'function') showToast(`Đã lưu & đồng bộ Cloud file ngân sách: ${pkg.excel_name} (${pkg.blockCount} dòng)`, 'success');
+          else if (!pkg && typeof showToast === 'function') showToast('Chỉ Admin mới có quyền cập nhật file Excel ngân sách dùng chung', 'error');
+        } else if (msg.type === 'CTP_RESET_DB') {
+          const ok = resetCtpBudgetDbForAdmin();
+          if (ok && typeof showToast === 'function') showToast('Đã khôi phục file ngân sách Công tác phí về bản mặc định', 'info');
         }
       });
 
       window.__OWNERPM_CTP_API__ = {
         ensureCtpPlansState, resolveCtpActor, getVisibleCtpPlansForUser,
-        saveCtpPlanForUser, deleteCtpPlanForUser, syncCtpIframeState
+        saveCtpPlanForUser, deleteCtpPlanForUser,
+        getCtpBudgetDbPayload, saveCtpBudgetDbForAdmin, resetCtpBudgetDbForAdmin,
+        syncCtpIframeState
       };
 
       window.__OWNERPM_COMPANIES_API__ = {

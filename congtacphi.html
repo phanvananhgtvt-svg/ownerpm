@@ -568,10 +568,11 @@
         <button class="btn" id="btnSavePlanForReport" style="border-color:#2563eb;color:#1d4ed8;background:#eff6ff" title="Lưu kế hoạch vừa lập để làm Báo cáo công tác (BM02)">💾 Lưu kế hoạch làm Báo cáo</button>
         <button class="btn" id="btnPreview">👁 XEM TRƯỚC / IN</button>
         <button class="btn btn-success" id="btnExport">📝 XUẤT WORD</button>
-        <label class="btn" style="margin-left:auto" title="Tải file Excel ngân sách mới (sheet 3.KH.CTP)">
+        <label class="btn" id="lblUploadExcel" style="margin-left:auto" title="Admin tải file Excel ngân sách mới (sheet 3.KH.CTP) — tự động đồng bộ Cloud cho tất cả nhân viên">
           📂 Nạp Excel mới…
           <input id="inpExcel" type="file" accept=".xlsx,.xlsm" style="display:none">
         </label>
+        <button class="btn" id="btnResetExcelDb" style="display:none;color:#92400e;border-color:#fcd34d;background:#fffbeb" title="Khôi phục về file ngân sách mặc định ban đầu">↺ File NS gốc</button>
       </div>
     </section>
 
@@ -2145,6 +2146,7 @@ const hostBridge = {
   user: null,
   ownerFilter: "ALL",
   _namePrefilled: false,
+  _budgetDbStamp: null,
 };
 
 function getSavedPlans() {
@@ -2213,13 +2215,19 @@ function refreshSavedPlansDropdown() {
 function updateHostPrivacyUi() {
   const badge = $("ownerpmPrivacyBadge");
   const info = $("ctpPrivacyInfo");
+  const uploadLbl = $("lblUploadExcel");
+  const resetBtn = $("btnResetExcelDb");
   if (!hostBridge.active || !hostBridge.user) {
     if (badge) badge.style.display = "none";
     if (info) info.style.display = "none";
+    if (uploadLbl) uploadLbl.style.display = "";
+    if (resetBtn) resetBtn.style.display = "none";
     return;
   }
   const u = hostBridge.user;
   const disp = u.displayName || u.username || "Nhân viên";
+  if (uploadLbl) uploadLbl.style.display = u.isAdmin ? "" : "none";
+  if (resetBtn) resetBtn.style.display = (u.isAdmin && hostBridge._budgetDbStamp) ? "" : "none";
   if (u.isAdmin) {
     if (badge) {
       badge.style.display = "inline-flex";
@@ -2868,18 +2876,46 @@ $("btnDownloadWord").addEventListener("click", downloadWordDoc);
 $("inpExcel").addEventListener("change", async ev => {
   const f = ev.target.files[0];
   if (!f) return;
+  if (hostBridge.active && hostBridge.user && !hostBridge.user.isAdmin) {
+    alert("Chỉ tài khoản Admin mới có quyền nạp file Excel ngân sách dùng chung.");
+    ev.target.value = "";
+    return;
+  }
   try {
     await loadScriptOnce("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
     const buf = await f.arrayBuffer();
     state.db = parseExcelBuffer(buf, f.name);
     initDropdowns();
     doLookup();
-    alert(`Đã nạp thành công file ngân sách mới: ${f.name} (${state.db.blocks.length} dòng kế hoạch)`);
+    if (hostBridge.active && window.parent && window.parent !== window) {
+      const { logo_uri, ...dbWithoutLogo } = state.db;
+      const stamp = new Date().toISOString();
+      hostBridge._budgetDbStamp = stamp;
+      window.parent.postMessage({ type: "CTP_SAVE_DB", db: dbWithoutLogo, updatedAt: stamp }, "*");
+      updateHostPrivacyUi();
+      alert(`Đã nạp & đồng bộ Cloud file ngân sách mới cho toàn bộ nhân viên:\n${f.name} (${state.db.blocks.length} dòng kế hoạch)`);
+    } else {
+      alert(`Đã nạp thành công file ngân sách mới: ${f.name} (${state.db.blocks.length} dòng kế hoạch)`);
+    }
   } catch (e) {
     alert("Lỗi nạp file Excel: " + e.message);
   }
   ev.target.value = "";
 });
+if ($("btnResetExcelDb")) {
+  $("btnResetExcelDb").addEventListener("click", () => {
+    if (hostBridge.active && hostBridge.user && !hostBridge.user.isAdmin) return;
+    if (!confirm("Khôi phục file ngân sách Công tác phí về file mặc định ban đầu cho tất cả nhân viên?")) return;
+    state.db = EMBEDDED_DB;
+    hostBridge._budgetDbStamp = null;
+    initDropdowns();
+    doLookup();
+    updateHostPrivacyUi();
+    if (hostBridge.active && window.parent && window.parent !== window) {
+      try { window.parent.postMessage({ type: "CTP_RESET_DB" }, "*"); } catch {}
+    }
+  });
+}
 
 // Nhận tham số truyền từ PM QLDA qua URL (?ten=...&du_an=...&phong_ban=...&tu=dd/mm/yyyy&den=dd/mm/yyyy&muc_dich=...)
 bindDateInput("inpFrom", "pickFrom");
@@ -2904,6 +2940,28 @@ window.addEventListener("message", ev => {
       reportState.planId = null;
       hostBridge.ownerFilter = "ALL";
       hostBridge._namePrefilled = false;
+    }
+    // Áp dụng file Excel ngân sách dùng chung do Admin đã nạp lên Cloud (nếu có)
+    const remoteDbPkg = msg.budgetDb;
+    const remoteStamp = remoteDbPkg && remoteDbPkg.updatedAt ? String(remoteDbPkg.updatedAt) : null;
+    if (remoteDbPkg && remoteDbPkg.dbJson && remoteStamp !== hostBridge._budgetDbStamp) {
+      try {
+        const parsedDb = JSON.parse(remoteDbPkg.dbJson);
+        if (parsedDb && Array.isArray(parsedDb.blocks)) {
+          parsedDb.logo_uri = EMBEDDED_DB.logo_uri;
+          state.db = parsedDb;
+          hostBridge._budgetDbStamp = remoteStamp;
+          initDropdowns();
+          doLookup();
+        }
+      } catch (e) {
+        console.error("Failed to load Cloud CTP budget DB:", e);
+      }
+    } else if (!remoteDbPkg && hostBridge._budgetDbStamp) {
+      state.db = EMBEDDED_DB;
+      hostBridge._budgetDbStamp = null;
+      initDropdowns();
+      doLookup();
     }
     updateHostPrivacyUi();
     refreshSavedPlansDropdown();
