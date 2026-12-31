@@ -448,7 +448,7 @@
         <button id="btn-reset-demo" type="button" class="w-full text-xs text-slate-400 hover:text-rose-300 py-1 px-3 rounded-lg transition text-center">
           Khôi phục dữ liệu mẫu
         </button>
-        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.12.6 • Đồng bộ 100% Tổng quan Công ty &amp; Đối chiếu TMĐT về cùng hệ quy chiếu Chưa VAT (chỉ tính HĐ đã ký)</div>
+        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.13.0 • Đồng bộ Đợt TT Ngân sách → BOQ &amp; Tab Quản lý Tên Dự án tập trung trong Danh bạ Công ty</div>
       </div>
     </aside>
 
@@ -2557,6 +2557,16 @@
       <!-- TAB: DANH BẠ CÔNG TY & NHÀ THẦU -->
       <section id="tab-companies" class="tab-panel hidden space-y-5">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-200">
+            <div class="inline-flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <button type="button" data-comp-subtab="companies" class="allow-readonly px-3.5 py-2 rounded-lg text-xs font-extrabold bg-white text-teal-900 shadow-sm transition">🏢 Danh bạ Công ty &amp; Nhà thầu (<span id="comp-subtab-cnt-companies">0</span>)</button>
+              <button type="button" data-comp-subtab="projects" class="allow-readonly px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">📁 Danh mục Tên Dự án (<span id="comp-subtab-cnt-projects">0</span>)</button>
+            </div>
+            <span class="text-[11px] text-slate-500">Chỉnh sửa tên Dự án / Công ty tại đây sẽ tự động đồng bộ toàn bộ liên kết trong hệ thống</span>
+          </div>
+
+          <!-- Sub-tab 1: Danh bạ Công ty & Nhà thầu -->
+          <div id="comp-panel-companies">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <div class="flex items-center gap-2">
@@ -2605,6 +2615,45 @@
               </thead>
               <tbody id="companies-table-body" class="divide-y divide-slate-100 bg-white"></tbody>
             </table>
+          </div>
+          </div>
+
+          <!-- Sub-tab 2: Danh mục Tên Dự án (liên kết & đồng bộ toàn hệ thống) -->
+          <div id="comp-panel-projects" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">Đồng bộ toàn hệ thống</span>
+                  <h2 class="text-lg font-bold text-slate-900">📁 Danh mục Tên Dự án (Tạo &amp; Sửa tên đồng bộ mọi nơi)</h2>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">Liên kết trực tiếp toàn bộ Dự án hiện có. Khi sửa <strong>Tên dự án / Mã dự án / Chủ đầu tư / Địa điểm</strong> tại đây, hệ thống tự động cập nhật đồng loạt trên Tổng quan, Ngân sách, BOQ, Đề xuất (BM07), Đề nghị TT, Bảo hành, Hồ sơ và Công việc cá nhân.</p>
+              </div>
+              <button id="btn-comp-new-project" type="button" class="px-4 py-2 text-xs sm:text-sm font-bold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">+ Tạo Dự án mới</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+              <input id="comp-proj-search" type="text" placeholder="🔍 Tìm mã dự án, tên dự án, chủ đầu tư, địa điểm..." class="allow-readonly flex-1 min-w-[220px] text-xs border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <select id="comp-proj-type-filter" class="allow-readonly text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white font-semibold text-slate-700">
+                <option value="all">Tất cả loại dự án</option>
+                <option value="new">🏗️ Triển khai mới</option>
+                <option value="maintenance">🔧 Bảo trì</option>
+              </select>
+            </div>
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-600">
+                    <th class="py-2.5 px-3 w-10 text-center">STT</th>
+                    <th class="py-2.5 px-3 w-28">Mã DA</th>
+                    <th class="py-2.5 px-3 min-w-[240px]">Tên Dự án (Sửa đồng bộ toàn bộ)</th>
+                    <th class="py-2.5 px-3 min-w-[180px]">Chủ đầu tư &amp; Địa điểm</th>
+                    <th class="py-2.5 px-3 text-center w-24">Phân loại</th>
+                    <th class="py-2.5 px-3 text-center w-24">Liên kết</th>
+                    <th class="py-2.5 px-3 text-right w-36">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="comp-projects-table-body" class="divide-y divide-slate-100 bg-white"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -3799,6 +3848,7 @@
                 note: String(pr.note || ''),
                 linkedRoundId: String(pr.linkedRoundId || ''),
                 linkedPaymentId: String(pr.linkedPaymentId || ''),
+                _syncedFromFinance: Boolean(pr._syncedFromFinance),
                 qtyMap: (pr.qtyMap && typeof pr.qtyMap === 'object') ? pr.qtyMap : {},
                 noteMap: (pr.noteMap && typeof pr.noteMap === 'object') ? pr.noteMap : {},
                 portal: (pr.portal && typeof pr.portal === 'object' && pr.portal.token) ? {
@@ -17069,6 +17119,9 @@
             } else {
               r[fld] = fld === 'amount' ? parseVnd(el.value) : el.value;
             }
+            if (typeof boqSyncRoundFromFinanceToBoq === 'function' && ['amount', 'label', 'roundType', 'invDate'].includes(fld)) {
+              boqSyncRoundFromFinanceToBoq(proj, c, r);
+            }
             saveState(); renderAll();
             showToast(customToast || (wrSynced ? 'Đã cập nhật Ngày xuất HĐ & đồng bộ sang Theo dõi Bảo hành HĐ' : 'Đã cập nhật chi tiết đợt thanh toán'));
           }
@@ -17442,7 +17495,17 @@
             </div>
             ${buildProjectTypeFieldsHtml(p.projectType || 'new', p.visibleModules, p.visibleSubModules)}
           `, fd => {
-            p.code = fd.get('code').trim(); p.name = fd.get('name').trim(); p.owner = fd.get('owner').trim(); p.ownerCompanyId = String(fd.get('ownerCompanyId') || '').trim(); p.location = fd.get('location').trim();
+            if (typeof renameProjectEverywhere === 'function') {
+              renameProjectEverywhere(p.id, {
+                code: fd.get('code').trim(),
+                name: fd.get('name').trim(),
+                owner: fd.get('owner').trim(),
+                ownerCompanyId: String(fd.get('ownerCompanyId') || '').trim(),
+                location: fd.get('location').trim()
+              });
+            } else {
+              p.code = fd.get('code').trim(); p.name = fd.get('name').trim(); p.owner = fd.get('owner').trim(); p.ownerCompanyId = String(fd.get('ownerCompanyId') || '').trim(); p.location = fd.get('location').trim();
+            }
             const coVal = parseVnd(fd.get('tmdtCompany'));
             const depVal = parseVnd(fd.get('tmdtDeploy'));
             p.tmdtCompany = coVal;
@@ -17644,6 +17707,7 @@
             const rObj = (c.rounds || []).find(r => r.id === id);
             if (rObj) archiveBeforeDelete('Đợt thanh toán', `${c.code}: ${rObj.label} (${fmtTy(rObj.amount)} Tỷ)`, { contractId: c.id, round: rObj }, proj);
             c.rounds = (c.rounds || []).filter(r => r.id !== id);
+            if (typeof boqRemoveSyncedPeriodForRound === 'function') boqRemoveSyncedPeriodForRound(c, id);
             saveState(); renderAll(); showToast(`Đã xóa đợt thanh toán ${rObj ? rObj.label : ''} (đã sao lưu cho Admin)`, 'info');
           }
         } else if (action === 'approve-pay') {
@@ -20734,10 +20798,14 @@
             if (isSettle && typeof setContractRoundSettlementMode === 'function') {
               wrSynced = Boolean(setContractRoundSettlementMode(c, liveP, newRd, true).syncedWarranty);
             }
+            let boqLinked = false;
+            if (typeof boqSyncRoundFromFinanceToBoq === 'function') {
+              boqLinked = Boolean(boqSyncRoundFromFinanceToBoq(liveP, c, newRd).synced);
+            }
             saveState(); closeModal(); renderAll();
             showToast(isSettle
-              ? (wrSynced ? 'Đã thêm đợt Thanh toán quyết toán & tự động đồng bộ Ngày XHĐ sang Bảo hành HĐ' : 'Đã thêm đợt Thanh toán quyết toán mới')
-              : 'Đã thêm đợt thanh toán mới');
+              ? (wrSynced ? 'Đã thêm đợt Thanh toán quyết toán & tự động đồng bộ sang Bảo hành + BOQ' : 'Đã thêm đợt Thanh toán quyết toán mới')
+              : (boqLinked ? 'Đã thêm đợt thanh toán mới & tự động liên kết sang Quản lý HĐ (BOQ)!' : 'Đã thêm đợt thanh toán mới'));
           }
         });
         setTimeout(() => {
@@ -35882,11 +35950,15 @@ function setupDailyBackupTrigger() {
           return;
         }
 
-        // Auto-seed 1 editable lump-sum BOQ sheet for any enabled contract that has no base BOQ yet
+        // Auto-seed 1 editable lump-sum BOQ sheet & sync any unlinked Finance payment rounds into BOQ periods
         let seededAnyBoq = false;
         boqContracts.forEach(ct => {
           const r = boqSeedLumpSumSheetIfEmpty(proj, ct);
           if (r && r.seeded) seededAnyBoq = true;
+          if (typeof boqSyncAllUnlinkedFinanceRounds === 'function') {
+            const sr = boqSyncAllUnlinkedFinanceRounds(proj, ct);
+            if (sr && sr.syncedCount > 0) seededAnyBoq = true;
+          }
         });
         if (seededAnyBoq && typeof saveState === 'function') saveState();
 
@@ -38263,8 +38335,107 @@ function setupDailyBackupTrigger() {
         }, 25);
       }
 
+      function boqSyncRoundFromFinanceToBoq(proj, c, round) {
+        if (!c || !round || !c.enableBoq) return { synced: false, period: null };
+        const boq = ensureContractBoqObj(proj, c);
+        if (typeof boqSeedLumpSumSheetIfEmpty === 'function') boqSeedLumpSumSheetIfEmpty(proj, c);
+        const rid = String(round.id || '');
+        const isSettle = typeof isSettlementRound === 'function' ? isSettlementRound(round) : (round.roundType === 'settlement' || Boolean(round.isSettlement));
+        let per = (boq.periods || []).find(p => String(p.linkedRoundId || '') === rid);
+        const createdNew = !per;
+        if (!per) {
+          const nextNum = (boq.periods || []).reduce((m, p) => Math.max(m, Number(p.number) || 0), 0) + 1;
+          per = {
+            id: boqUid('bper'),
+            number: nextNum,
+            name: String(round.label || (isSettle ? 'Quyết toán' : ('Đợt ' + nextNum))).trim(),
+            date: String(round.invDate || round.payDate || (typeof state !== 'undefined' && state.reportDate) || '').trim(),
+            status: 'draft',
+            roundType: isSettle ? 'settlement' : 'progress',
+            linkedRoundId: rid,
+            linkedPaymentId: String(round.paymentId || ''),
+            _syncedFromFinance: true,
+            qtyMap: {},
+            noteMap: {},
+            advanceRecovery: 0,
+            retentionAmt: 0
+          };
+          boq.periods.push(per);
+        } else {
+          if (round.label) per.name = String(round.label).trim();
+          if (round.invDate || round.payDate) per.date = String(round.invDate || round.payDate).trim();
+          per.roundType = isSettle ? 'settlement' : 'progress';
+          per.linkedRoundId = rid;
+        }
+
+        // Map Finance gross amount (Có VAT) -> BOQ pre-VAT qtyMap when createdNew or _syncedFromFinance or empty qtyMap
+        const hasManualQty = Object.values(per.qtyMap || {}).some(v => Math.abs(Number(v) || 0) > 1e-9);
+        const shouldAllocate = createdNew || Boolean(per._syncedFromFinance) || !hasManualQty;
+        const grossAmt = Number(round.amount) || 0;
+        if (shouldAllocate && grossAmt > 0 && Array.isArray(boq.sheets) && boq.sheets.length) {
+          const vatRate = Number(boq.vatRate ?? 8) || 0;
+          const targetPreVat = vatRate > 0 ? Math.round(grossAmt / (1 + vatRate / 100)) : Math.round(grossAmt);
+          const allItems = [];
+          let totalBoqPre = 0;
+          boq.sheets.forEach(sh => {
+            (sh.rows || []).forEach(r => {
+              if (r && r.type === 'item') {
+                const rate = boqGetRowUnitRate(r);
+                const q = Number(r.qtyBoq) || 0;
+                const amt = Math.round(q * rate);
+                allItems.push({ r, rate, q, amt });
+                totalBoqPre += amt;
+              }
+            });
+          });
+          per.qtyMap = {};
+          if (allItems.length === 1 && allItems[0].rate > 0) {
+            per.qtyMap[allItems[0].r.id] = Number((targetPreVat / allItems[0].rate).toFixed(6));
+            per._syncedFromFinance = true;
+          } else if (allItems.length > 1 && totalBoqPre > 0) {
+            const ratio = targetPreVat / totalBoqPre;
+            allItems.forEach(it => {
+              if (it.q > 0) per.qtyMap[it.r.id] = Number((it.q * ratio).toFixed(6));
+            });
+            per._syncedFromFinance = true;
+          }
+        }
+        return { synced: true, period: per, createdNew };
+      }
+
+      function boqSyncAllUnlinkedFinanceRounds(proj, c) {
+        if (!c || !c.enableBoq || !Array.isArray(c.rounds) || !c.rounds.length) return { syncedCount: 0 };
+        const boq = ensureContractBoqObj(proj, c);
+        const linkedIds = new Set((boq.periods || []).map(p => String(p.linkedRoundId || '')).filter(Boolean));
+        let syncedCount = 0;
+        c.rounds.forEach(rd => {
+          if (!rd || !rd.id) return;
+          if (linkedIds.has(String(rd.id))) return;
+          const res = boqSyncRoundFromFinanceToBoq(proj, c, rd);
+          if (res && res.synced) {
+            linkedIds.add(String(rd.id));
+            syncedCount++;
+          }
+        });
+        return { syncedCount };
+      }
+
+      function boqRemoveSyncedPeriodForRound(c, roundId) {
+        if (!c || !c.boq || !Array.isArray(c.boq.periods)) return 0;
+        const rid = String(roundId || '');
+        const before = c.boq.periods.length;
+        c.boq.periods = c.boq.periods.filter(p => {
+          if (String(p.linkedRoundId || '') !== rid) return true;
+          if (p._syncedFromFinance) return false;
+          p.linkedRoundId = '';
+          return true;
+        });
+        return before - c.boq.periods.length;
+      }
+
       window.__OWNERPM_BOQ_API__ = {
         boqBuildPortalPayload, boqApplyPortalSubmissionToPeriod,
+        boqSyncRoundFromFinanceToBoq, boqSyncAllUnlinkedFinanceRounds, boqRemoveSyncedPeriodForRound,
         createEmptyContractBoq, boqSeedLumpSumSheetIfEmpty, getProjectBoqContracts, boqGetBaseContractGrand, boqSyncContractValueToFinance,
         boqComputeBaseImportDiff, boqImportVoExcelSheets, boqSyncVoSheetToContract, boqGetVoSheetsTotals, boqCheckVoValueMismatch, boqApplyVoReconcileChoice,
         boqDeleteContract, cleanupPaymentsAfterContractDelete, cleanupVosAfterContractDelete,
@@ -38703,8 +38874,224 @@ function setupDailyBackupTrigger() {
         }, 25);
       }
 
+      function renameProjectEverywhere(projId, updates = {}) {
+        const p = (state.projects || []).find(x => String(x.id) === String(projId));
+        if (!p) return { updated: false, touchedLinks: 0 };
+        const oldName = String(p.name || '').trim();
+        const oldCode = String(p.code || '').trim();
+        const newName = updates.name !== undefined ? String(updates.name || '').trim() : oldName;
+        const newCode = updates.code !== undefined ? String(updates.code || '').trim() : oldCode;
+        const newOwner = updates.owner !== undefined ? String(updates.owner || '').trim() : String(p.owner || '').trim();
+        const newOwnerCompId = updates.ownerCompanyId !== undefined ? String(updates.ownerCompanyId || '').trim() : String(p.ownerCompanyId || '').trim();
+        const newLocation = updates.location !== undefined ? String(updates.location || '').trim() : String(p.location || '').trim();
+        if (!newName) return { updated: false, touchedLinks: 0 };
+
+        p.name = newName;
+        if (newCode) p.code = newCode;
+        p.owner = newOwner;
+        p.ownerCompanyId = newOwnerCompId;
+        p.location = newLocation;
+        if (updates.budgetYear !== undefined && Number(updates.budgetYear) >= 2020) {
+          p.budgetYear = Number(updates.budgetYear);
+        }
+
+        const replaceOldName = txt => {
+          const s = String(txt || '');
+          if (!oldName || oldName === newName || !s.includes(oldName)) return s;
+          return s.split(oldName).join(newName);
+        };
+
+        let touchedLinks = 0;
+        // 1. Sync BOQ headers on all contracts of this project
+        (p.contracts || []).forEach(c => {
+          if (c && c.boq) {
+            if (newOwner) c.boq.ownerName = newOwner;
+            if (newLocation) c.boq.location = newLocation;
+            touchedLinks++;
+          }
+        });
+        // 2. Sync project payments text references
+        (p.payments || []).forEach(pay => {
+          if (!pay) return;
+          const r2 = replaceOldName(pay.reason);
+          const t2 = replaceOldName(pay.title);
+          if (r2 !== pay.reason || t2 !== pay.title) { pay.reason = r2; pay.title = t2; touchedLinks++; }
+        });
+        // 3. Sync sharedProposals (BM07)
+        (state.sharedProposals || []).forEach(sp => {
+          if (!sp) return;
+          const match = String(sp.projectId || '') === String(p.id) ||
+            (oldCode && String(sp.projectCode || '').trim() === oldCode) ||
+            (oldName && String(sp.projectName || '').trim() === oldName);
+          if (match) {
+            sp.projectId = p.id;
+            sp.projectCode = p.code;
+            sp.projectName = p.name;
+            if (sp.title) sp.title = replaceOldName(sp.title);
+            if (sp.reason) sp.reason = replaceOldName(sp.reason);
+            touchedLinks++;
+          }
+        });
+        // 4. Sync sharedPayments (BMKT_02/03)
+        (state.sharedPayments || []).forEach(sp => {
+          if (!sp) return;
+          const match = String(sp.projectId || '') === String(p.id) ||
+            (oldCode && String(sp.projectCode || '').trim() === oldCode) ||
+            (oldName && String(sp.projectName || '').trim() === oldName);
+          if (match) {
+            sp.projectId = p.id;
+            sp.projectCode = p.code;
+            sp.projectName = p.name;
+            if (sp.reason) sp.reason = replaceOldName(sp.reason);
+            touchedLinks++;
+          }
+        });
+        // 5. Sync Personal Tasks (Công việc cá nhân)
+        (state.myTasks || []).forEach(t => {
+          if (!t) return;
+          const match = String(t.projectId || '') === String(p.id) ||
+            (oldCode && String(t.projectCode || '').trim() === oldCode) ||
+            (oldName && String(t.projectName || '').trim() === oldName);
+          if (match) {
+            t.projectId = p.id;
+            t.projectCode = p.code;
+            t.projectName = p.name;
+            touchedLinks++;
+          }
+        });
+        // 6. Sync Global Docs (Thư viện Hồ sơ)
+        (state.globalDocs || []).forEach(d => {
+          if (!d) return;
+          if (oldCode && String(d.projectCode || '').trim() === oldCode) {
+            d.projectCode = p.code;
+            touchedLinks++;
+          }
+        });
+        return { updated: true, touchedLinks, project: p };
+      }
+
+      function setCompaniesSubTab(subKey) {
+        window._compActiveSubTab = subKey === 'projects' ? 'projects' : 'companies';
+        const pComp = document.getElementById('comp-panel-companies');
+        const pProj = document.getElementById('comp-panel-projects');
+        if (pComp) pComp.classList.toggle('hidden', window._compActiveSubTab !== 'companies');
+        if (pProj) pProj.classList.toggle('hidden', window._compActiveSubTab !== 'projects');
+        document.querySelectorAll('[data-comp-subtab]').forEach(btn => {
+          const act = btn.dataset.compSubtab === window._compActiveSubTab;
+          btn.className = act
+            ? 'allow-readonly px-3.5 py-2 rounded-lg text-xs font-extrabold bg-white text-teal-900 shadow-sm transition'
+            : 'allow-readonly px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+        });
+      }
+
+      function renderCompaniesProjectsSubTab() {
+        const tbody = document.getElementById('comp-projects-table-body');
+        const projs = Array.isArray(state.projects) ? state.projects : [];
+        const cntEl = document.getElementById('comp-subtab-cnt-projects');
+        if (cntEl) cntEl.textContent = projs.length;
+        if (!tbody) return;
+
+        const q = normalizeCompanyKey(document.getElementById('comp-proj-search')?.value || '');
+        const tf = document.getElementById('comp-proj-type-filter')?.value || 'all';
+        const filtered = projs.filter(p => {
+          if (!p) return false;
+          const isM = p.projectType === 'maintenance';
+          if (tf === 'maintenance' && !isM) return false;
+          if (tf === 'new' && isM) return false;
+          if (q) {
+            const hay = normalizeCompanyKey([p.code, p.name, p.owner, p.location].join(' '));
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        tbody.innerHTML = filtered.length ? filtered.map((p, idx) => {
+          const ctCnt = (p.contracts || []).length;
+          const isM = p.projectType === 'maintenance';
+          return `<tr class="hover:bg-indigo-50/30 transition">
+            <td class="py-2.5 px-3 text-center font-semibold text-slate-500">${idx + 1}</td>
+            <td class="py-2.5 px-3 font-mono font-extrabold text-indigo-800 whitespace-nowrap">${esc(p.code || '—')}</td>
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-slate-900">${esc(p.name)}</div>
+              ${p.hidden ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 font-semibold">🙈 Đang ẩn</span>' : ''}
+            </td>
+            <td class="py-2.5 px-3">
+              <div class="text-[11px] font-semibold text-slate-800">${esc(p.owner || '—')}</div>
+              <div class="text-[10.5px] text-slate-500">${esc(p.location || '—')}</div>
+            </td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">
+              ${isM ? '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">🔧 Bảo trì</span>' : '<span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200 text-[10px] font-bold">🏗️ Triển khai</span>'}
+            </td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap text-[11px] font-bold text-teal-700">${ctCnt} Hợp đồng</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
+              <button type="button" data-comp-proj-rename="${esc(p.id)}" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition">✏ Sửa tên DA</button>
+              <button type="button" data-comp-proj-open="${esc(p.id)}" class="allow-readonly px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">👁 Mở</button>
+            </td>
+          </tr>`;
+        }).join('') : `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-xs">Không tìm thấy dự án nào khớp bộ lọc.</td></tr>`;
+
+        tbody.querySelectorAll('[data-comp-proj-open]').forEach(btn => btn.addEventListener('click', () => {
+          enterProjectMode(btn.dataset.compProjOpen, 'overview');
+        }));
+        tbody.querySelectorAll('[data-comp-proj-rename]').forEach(btn => btn.addEventListener('click', () => {
+          const p = (state.projects || []).find(x => String(x.id) === String(btn.dataset.compProjRename));
+          if (!p) return;
+          const matchedOwn = typeof findCompanyForProjectOwner === 'function' ? findCompanyForProjectOwner(p) : null;
+          openModal(`✏ Đổi tên & Đồng bộ Dự án [${p.code}]`, `
+            <div class="space-y-3 text-xs">
+              <div class="rounded-xl bg-indigo-50 border border-indigo-200 p-2.5 text-indigo-950">
+                🔄 Khi lưu thay đổi tại đây, <strong>Tên dự án / Mã DA / Chủ đầu tư / Địa điểm</strong> sẽ tự động cập nhật đồng loạt trên toàn bộ tab (Tổng quan, Ngân sách, BOQ, Đề xuất BM07, Đề nghị TT, Bảo hành, Hồ sơ, Công việc cá nhân).
+              </div>
+              <div class="grid grid-cols-3 gap-2.5">
+                <div><label class="block font-semibold text-slate-600 mb-1">Mã DA *</label><input name="code" value="${esc(p.code)}" required class="w-full text-sm font-mono font-bold border border-slate-300 rounded-xl px-3 py-2" /></div>
+                <div class="col-span-2"><label class="block font-semibold text-slate-600 mb-1">Tên Dự án đầy đủ *</label><input name="name" value="${esc(p.name)}" required class="w-full text-sm font-bold border border-slate-300 rounded-xl px-3 py-2" /></div>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Chủ đầu tư (chọn nhanh từ Danh bạ Cty)</label>
+                <select id="cp-ren-owner-sel" name="ownerCompanyId" class="w-full text-xs font-semibold border border-teal-300 rounded-lg px-2.5 py-1.5 bg-teal-50/50 text-teal-950 mb-1.5">
+                  ${typeof buildCompanySelectOptionsHtml === 'function' ? buildCompanySelectOptionsHtml(p.ownerCompanyId || (matchedOwn ? matchedOwn.id : ''), p.owner, 'owner', '-- Giữ nguyên hoặc chọn CĐT từ Danh bạ --') : '<option value="">-- Nhập tay --</option>'}
+                </select>
+                <input id="cp-ren-owner-inp" name="owner" value="${esc(p.owner || '')}" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Địa điểm thực hiện</label>
+                <input id="cp-ren-loc-inp" name="location" value="${esc(p.location || '')}" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2" />
+              </div>
+            </div>
+          `, fd => {
+            const res = renameProjectEverywhere(p.id, {
+              code: fd.get('code'),
+              name: fd.get('name'),
+              owner: fd.get('owner'),
+              ownerCompanyId: fd.get('ownerCompanyId'),
+              location: fd.get('location')
+            });
+            saveState();
+            closeModal();
+            renderAll();
+            showToast(`Đã cập nhật tên Dự án "${res.project.name}" & đồng bộ toàn bộ liên kết (${res.touchedLinks} mục)!`);
+          });
+          setTimeout(() => {
+            const sel = document.getElementById('cp-ren-owner-sel');
+            const oInp = document.getElementById('cp-ren-owner-inp');
+            const lInp = document.getElementById('cp-ren-loc-inp');
+            sel?.addEventListener('change', () => {
+              const comp = typeof findCompanyByIdOrName === 'function' ? findCompanyByIdOrName(sel.value, '') : null;
+              if (comp) {
+                if (oInp) oInp.value = comp.name;
+                if (lInp && comp.address) lInp.value = comp.address;
+              }
+            });
+          }, 25);
+        }));
+      }
+
       function renderCompaniesTab() {
         const list = ensureCompaniesState(false);
+        const subCntC = document.getElementById('comp-subtab-cnt-companies');
+        if (subCntC) subCntC.textContent = list.length;
+        renderCompaniesProjectsSubTab();
+        setCompaniesSubTab(window._compActiveSubTab || 'companies');
         const badgeEl = document.getElementById('badge-companies');
         if (badgeEl) {
           badgeEl.textContent = list.length;
@@ -38984,11 +39371,20 @@ function setupDailyBackupTrigger() {
         reader.readAsArrayBuffer(file);
       });
 
+      document.querySelectorAll('[data-comp-subtab]').forEach(btn => btn.addEventListener('click', () => {
+        setCompaniesSubTab(btn.dataset.compSubtab);
+      }));
+      document.getElementById('comp-proj-search')?.addEventListener('input', () => renderCompaniesProjectsSubTab());
+      document.getElementById('comp-proj-type-filter')?.addEventListener('change', () => renderCompaniesProjectsSubTab());
+      document.getElementById('btn-comp-new-project')?.addEventListener('click', () => {
+        document.getElementById('btn-new-project')?.click();
+      });
+
       window.__OWNERPM_COMPANIES_API__ = {
         normalizeCompanyKey, normalizeCompanyRecord, hasFormalCompanyName, isQualifiedCompanyCandidate,
         collectQualifiedCompaniesFromExistingData, ensureCompaniesState, syncCompaniesFromExistingData,
         findCompanyByIdOrName, findCompanyForContract, findCompanyForProjectOwner,
-        resolveContractWarrantyContact, syncWarrantyContactsFromCompanies, buildCompanySelectOptionsHtml
+        resolveContractWarrantyContact, syncWarrantyContactsFromCompanies, renameProjectEverywhere, buildCompanySelectOptionsHtml
       };
 
       ensureCompaniesState(true);
