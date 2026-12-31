@@ -1,0 +1,2932 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Form Truy Xuất Công Tác Phí → Kế Hoạch Công Tác</title>
+<style>
+  :root {
+    --primary: #1f4e79;
+    --primary-dark: #163a5c;
+    --primary-soft: #e9f1f9;
+    --border: #d0d7de;
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #1c2430;
+    --muted: #5a6675;
+    --danger: #c00000;
+    --warn-bg: #fff4cc;
+    --ok: #1b6e37;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    font-size: 13.5px;
+    color: var(--text);
+    background: var(--bg);
+  }
+  .topbar {
+    background: var(--primary);
+    color: #fff;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    box-shadow: 0 2px 6px rgba(0,0,0,.15);
+  }
+  .topbar img {
+    height: 36px;
+    background: #fff;
+    padding: 2px 4px;
+    border-radius: 4px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 16.5px;
+    letter-spacing: .3px;
+  }
+  .topbar .sub {
+    font-size: 12px;
+    opacity: .88;
+  }
+  .topbar .file-badge {
+    margin-left: auto;
+    font-size: 12px;
+    background: rgba(255,255,255,.15);
+    padding: 5px 10px;
+    border-radius: 6px;
+  }
+
+  .container {
+    max-width: 1440px;
+    margin: 14px auto 28px auto;
+    padding: 0 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+  .card-title {
+    font-weight: 700;
+    color: var(--primary);
+    font-size: 13.5px;
+    margin: 0 0 10px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .card-title small { font-weight: 400; color: var(--muted); }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(180px, 1fr));
+    gap: 10px 14px;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field.span-2 { grid-column: span 2; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .field input, .field select {
+    height: 34px;
+    padding: 0 9px;
+    border: 1px solid #c3ccd6;
+    border-radius: 5px;
+    font-size: 13.5px;
+    color: var(--text);
+    background: #fff;
+  }
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(31,78,121,.14);
+  }
+  .date-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .date-box input[type="text"] {
+    width: 100%;
+    padding-right: 34px;
+  }
+  .date-box .date-native {
+    position: absolute;
+    right: 4px;
+    width: 26px;
+    height: 26px;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 2;
+  }
+  .date-box .date-btn {
+    position: absolute;
+    right: 5px;
+    width: 24px;
+    height: 24px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+    padding: 0;
+    color: var(--primary);
+    z-index: 1;
+    pointer-events: none;
+  }
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--primary-dark);
+    cursor: pointer;
+    user-select: none;
+  }
+  .check-row input { width: 16px; height: 16px; cursor: pointer; }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #edf0f3;
+  }
+  .btn {
+    border: 1px solid #c3ccd6;
+    background: #fff;
+    color: var(--text);
+    padding: 7px 13px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: #f0f4f8; }
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-success {
+    background: #1b6e37;
+    color: #fff;
+    border-color: #1b6e37;
+  }
+  .btn-success:hover { background: #14562a; }
+  .btn-sm { padding: 5px 10px; font-size: 12.5px; }
+  .btn-icon {
+    border: none;
+    background: transparent;
+    color: var(--danger);
+    cursor: pointer;
+    font-size: 15px;
+    padding: 2px 5px;
+    border-radius: 4px;
+  }
+  .btn-icon:hover { background: #fdecec; }
+
+  .table-wrap { overflow-x: auto; }
+  table.grid {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  table.grid th, table.grid td {
+    border: 1px solid #dde3ea;
+    padding: 6px 8px;
+    vertical-align: middle;
+  }
+  table.grid th {
+    background: #edf3f9;
+    color: #163a5c;
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
+  }
+  table.grid tbody tr:hover { background: #f7fafd; }
+  table.grid tr.selected { background: #d9eafc !important; }
+  table.grid tr.nobudget td { color: var(--danger); }
+  table.grid tr.over td { background: var(--warn-bg); }
+  .c { text-align: center; }
+  .r { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .cand-table tbody tr { cursor: pointer; }
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .badge-trip { background: #e3f0ff; color: #155293; }
+  .badge-tp { background: #e6f6ec; color: #166534; }
+  .badge-fuel { background: #fff0db; color: #9a5400; }
+
+  .cell-edit {
+    width: 100%;
+    border: 1px solid transparent;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    padding: 2px 4px;
+    border-radius: 4px;
+  }
+  .cell-edit:hover { border-color: #c5d1de; background: #fff; }
+  .cell-edit:focus { outline: none; border-color: var(--primary); background: #fff; }
+  .cell-edit.num { text-align: right; }
+
+  .summary-bar {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: var(--primary-soft);
+    border-radius: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    align-items: center;
+    font-size: 13.5px;
+  }
+  .summary-bar strong { color: var(--primary-dark); }
+  .status-pill {
+    margin-left: auto;
+    padding: 4px 10px;
+    border-radius: 14px;
+    font-weight: 700;
+    font-size: 12.5px;
+  }
+  .status-in { background: #dcfce7; color: #166534; }
+  .status-out { background: #fee2e2; color: #991b1b; }
+  .info-msg {
+    margin-top: 8px;
+    font-size: 12.5px;
+    color: var(--primary-dark);
+    line-height: 1.5;
+    white-space: pre-line;
+  }
+
+  /* Modal chung */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(15, 23, 42, .55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 12px 38px rgba(0,0,0,.28);
+    max-width: 540px;
+    width: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    max-height: 92vh;
+  }
+  .modal.modal-preview {
+    max-width: 1220px;
+    width: 96vw;
+    height: 92vh;
+  }
+  .modal-hdr {
+    background: var(--primary);
+    color: #fff;
+    padding: 11px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .modal-hdr h3 { margin: 0; font-size: 14.5px; }
+  .modal-body { padding: 14px 16px; overflow: auto; flex: 1; }
+  .modal-body.preview-canvas { background: #d9dce0; padding: 18px; }
+  .modal-ftr {
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    background: #fafbfd;
+  }
+  .modal-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 12px;
+  }
+  .modal-grid .full { grid-column: span 2; }
+  .calc-box {
+    margin-top: 10px;
+    padding: 8px 10px;
+    background: #edf3f9;
+    border-radius: 6px;
+    font-weight: 700;
+    color: var(--primary-dark);
+  }
+
+  /* Tài liệu xem trước khổ A4 ngang chuẩn mẫu Word */
+  .doc-page {
+    width: 273mm;
+    min-height: 190mm;
+    margin: 0 auto;
+    background: #fff;
+    padding: 11mm 13mm;
+    color: #111;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 11pt;
+    box-shadow: 0 4px 16px rgba(0,0,0,.22);
+  }
+  .doc-page.portrait {
+    width: 210mm;
+    min-height: 297mm;
+    padding: 12mm 14mm;
+  }
+  .main-tabs {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex;
+    gap: 6px;
+  }
+  .main-tab {
+    border: none;
+    background: transparent;
+    padding: 11px 18px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .main-tab:hover { color: var(--primary); background: #f5f9fd; }
+  .main-tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+    background: #f0f6fc;
+  }
+  .tab-badge {
+    background: var(--primary);
+    color: #fff;
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 10px;
+  }
+  .doc-page table { width: 100%; border-collapse: collapse; }
+  .doc-hdr td { border: 1px solid #222; padding: 5px 8px; text-align: center; vertical-align: middle; }
+  .doc-comp { font-weight: bold; font-size: 11.5pt; line-height: 1.35; }
+  .doc-title { font-weight: bold; font-size: 15pt; letter-spacing: .5px; }
+  .doc-sec {
+    font-size: 11pt; font-weight: bold; text-decoration: underline;
+    margin: 11px 0 4px 0;
+  }
+  .doc-sec-plain {
+    font-size: 11pt; font-weight: bold;
+    margin: 10px 0 4px 0;
+  }
+  .doc-sub { font-weight: bold; margin: 4px 0 2px 14px; }
+  .doc-line { margin: 2px 0 2px 26px; }
+  .doc-chk { display: inline-block; min-width: 260px; }
+  .doc-tbl th, .doc-tbl td {
+    border: 1px solid #222; padding: 4px 6px; font-size: 10pt; vertical-align: middle;
+  }
+  .doc-tbl th { background: #eef2f7; text-align: center; font-weight: bold; }
+  .doc-tbl tr.sec-row td { background: #f4f6fa; font-weight: bold; }
+  .doc-tbl tr.tot-row td { background: #eef2f7; font-weight: bold; }
+  .doc-tbl tr.nobudget td { color: #c00000; }
+  .doc-tbl tr.over td { background: #fff4cc; }
+  .bm02-tbl th, .bm02-tbl td {
+    border: 1px solid #222; padding: 4px 6px; font-size: 10pt; vertical-align: middle;
+  }
+  .bm02-tbl th { background: #d9d9d9; text-align: center; font-weight: bold; }
+  .bm02-tbl .sub-cell {
+    border-top: 1px dotted #666;
+    border-right: 1px dotted #666;
+    color: #333;
+    font-style: italic;
+    text-align: center;
+  }
+  .bm02-tbl .sub-cell.num-b { font-style: normal; color: #111; }
+  .doc-footer {
+    margin-top: 14px;
+    padding-top: 6px;
+    border-top: 1px solid #444;
+    display: flex;
+    justify-content: space-between;
+    font-size: 9.5pt;
+    font-style: italic;
+  }
+
+  #printArea { display: none; }
+  .tag-manual {
+    display: inline-block;
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: #fff0db;
+    color: #9a5400;
+    font-weight: 600;
+    margin-left: 4px;
+  }
+  .tag-auto {
+    display: inline-block;
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: #e6f6ec;
+    color: #166534;
+    font-weight: 600;
+    margin-left: 4px;
+  }
+
+  @media (max-width: 920px) {
+    .form-grid { grid-template-columns: repeat(2, 1fr); }
+    .field.span-2 { grid-column: span 2; }
+  }
+  @media (max-width: 600px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .field.span-2 { grid-column: span 1; }
+  }
+  @media print {
+    body { background: #fff; }
+    .app-shell, .modal-backdrop { display: none !important; }
+    #printArea { display: block !important; }
+    #printArea .doc-page {
+      width: auto; min-height: auto; margin: 0; padding: 0; box-shadow: none;
+    }
+  }
+</style>
+<style id="printPageStyle">@page { size: A4 landscape; margin: 10mm 12mm; }</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="topbar">
+    <img id="topLogo" alt="KIM TIN">
+    <div>
+      <h1>FORM TRUY XUẤT CÔNG TÁC PHÍ → KẾ HOẠCH & BÁO CÁO CÔNG TÁC</h1>
+      <div class="sub">Tra cứu ngân sách 3.KH.CTP • Tính ngày T2–T7 (bỏ Chủ nhật) • Lưu Kế hoạch (BM01) → Lập Báo cáo thực tế (BM02)</div>
+    </div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <div class="file-badge" id="ownerpmPrivacyBadge" style="display:none;background:#1e3a8a;border-color:#60a5fa;color:#e0f2fe;font-weight:700"></div>
+      <div class="file-badge" id="fileBadge" style="margin-left:0">Đang tải dữ liệu…</div>
+    </div>
+  </header>
+
+  <nav class="main-tabs">
+    <button class="main-tab active" id="navTabPlan">📋 1. KẾ HOẠCH CÔNG TÁC (BM01)</button>
+    <button class="main-tab" id="navTabReport">📊 2. BÁO CÁO CÔNG TÁC (BM02) <span class="tab-badge" id="savedPlansBadge">0</span></button>
+  </nav>
+
+  <main class="container" id="viewPlan">
+    <!-- 1. THÔNG TIN CÔNG TÁC -->
+    <section class="card">
+      <div class="card-title">1. THÔNG TIN CÔNG TÁC</div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="inpName">Họ tên nhân viên</label>
+          <input id="inpName" list="dlNames" value="Phan Văn Anh" placeholder="Vd: Phan Văn Anh, B A Vũ…">
+          <datalist id="dlNames"></datalist>
+        </div>
+        <div class="field">
+          <label for="inpDept">Phòng ban</label>
+          <input id="inpDept" value="PTHT">
+        </div>
+        <div class="field">
+          <label for="inpFrom">Từ ngày (dd/mm/yyyy)</label>
+          <div class="date-box">
+            <input id="inpFrom" type="text" value="10/01/2027" placeholder="dd/mm/yyyy">
+            <button type="button" class="date-btn" tabindex="-1">📅</button>
+            <input id="pickFrom" type="date" class="date-native" value="2027-01-10" title="Chọn ngày trên lịch">
+          </div>
+        </div>
+        <div class="field">
+          <label for="inpTo">Đến ngày (dd/mm/yyyy)</label>
+          <div class="date-box">
+            <input id="inpTo" type="text" value="15/01/2027" placeholder="dd/mm/yyyy">
+            <button type="button" class="date-btn" tabindex="-1">📅</button>
+            <input id="pickTo" type="date" class="date-native" value="2027-01-15" title="Chọn ngày trên lịch">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="inpProj">Dự án / Khu vực</label>
+          <input id="inpProj" list="dlProjs" value="PCK" placeholder="Vd: PCK, Dầu Giây, Long An…">
+          <datalist id="dlProjs"></datalist>
+        </div>
+        <div class="field">
+          <label for="inpPersons">Số người</label>
+          <input id="inpPersons" type="number" min="1" value="1">
+        </div>
+        <div class="field span-2">
+          <label for="inpPurpose">Mục đích / Nội dung công tác</label>
+          <input id="inpPurpose" placeholder="Để trống tự điền: Công tác dự án <Tên dự án>">
+        </div>
+
+        <div class="field span-2">
+          <label for="inpTransport">Phương tiện di chuyển (Mục 3.1)</label>
+          <input id="inpTransport" list="dlTransport" value="Đặt vé máy bay">
+          <datalist id="dlTransport">
+            <option value="Đặt vé máy bay">
+            <option value="Tự túc bằng xe máy cá nhân">
+            <option value="Tự túc bằng xe ô tô cá nhân">
+          </datalist>
+        </div>
+        <div class="field span-2">
+          <label class="check-row">
+            <input id="chkCapBudget" type="checkbox">
+            <span>Tính theo số ngày ngân sách (dự phòng ngày đi, không vượt NS)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button class="btn btn-primary" id="btnLookup">🔍 TRUY XUẤT</button>
+        <button class="btn" id="btnAddMember" title="Lưu nhân sự & chi phí hiện tại vào Đoàn công tác để truy xuất thêm người tiếp theo">👥 + Thêm người vào đoàn</button>
+        <button class="btn" id="btnCancelEditMember" style="display:none">✕ Hủy sửa</button>
+        <button class="btn" id="btnSavePlanForReport" style="border-color:#2563eb;color:#1d4ed8;background:#eff6ff" title="Lưu kế hoạch vừa lập để làm Báo cáo công tác (BM02)">💾 Lưu kế hoạch làm Báo cáo</button>
+        <button class="btn" id="btnPreview">👁 XEM TRƯỚC / IN</button>
+        <button class="btn btn-success" id="btnExport">📝 XUẤT WORD</button>
+        <label class="btn" style="margin-left:auto" title="Tải file Excel ngân sách mới (sheet 3.KH.CTP)">
+          📂 Nạp Excel mới…
+          <input id="inpExcel" type="file" accept=".xlsx,.xlsm" style="display:none">
+        </label>
+      </div>
+    </section>
+
+    <!-- ĐOÀN CÔNG TÁC NHIỀU NGƯỜI (hiện khi thêm từ 1 người trở lên) -->
+    <section class="card" id="groupCard" style="display:none;border-color:#93c5fd;background:#f8fbff">
+      <div class="card-title">
+        <span id="groupTitle">👥 ĐOÀN CÔNG TÁC</span>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <small style="color:#475569">(Bấm vào từng người hoặc nút ✏️ để sửa lại)</small>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#163a5c;cursor:pointer">
+            <input id="chkSharedHotel" type="checkbox" checked style="width:15px;height:15px;cursor:pointer">
+            <span>Chung 1 phòng khách sạn (lấy giá max)</span>
+          </label>
+          <button class="btn btn-sm" id="btnClearGroup">🗑 Xóa cả đoàn</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th style="width:45px">Stt</th>
+              <th style="min-width:170px">Họ và tên</th>
+              <th style="width:85px">Phòng ban</th>
+              <th style="width:185px">Thời gian</th>
+              <th style="width:105px">Số ngày (T2–T7)</th>
+              <th style="min-width:180px">Phương tiện</th>
+              <th style="width:120px">CP gồm VAT</th>
+              <th style="width:120px">Ngân sách</th>
+              <th style="width:110px">Chênh lệch</th>
+              <th style="width:92px">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="groupBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2. DÒNG NGÂN SÁCH TÌM ĐƯỢC -->
+    <section class="card">
+      <div class="card-title">
+        <span>2. DÒNG NGÂN SÁCH TÌM ĐƯỢC</span>
+        <small>Bấm chọn dòng khác nếu muốn đổi nguồn ngân sách (hỗ trợ cả Công tác, Tăng phái & Xăng xe/Di chuyển)</small>
+      </div>
+      <div class="table-wrap" style="max-height:210px;overflow-y:auto">
+        <table class="grid cand-table">
+          <thead>
+            <tr>
+              <th style="width:60px">Dòng</th>
+              <th>Nội dung kế hoạch</th>
+              <th style="width:180px">Dự án / Khu vực</th>
+              <th style="width:240px">Phân loại & Mức khớp</th>
+              <th style="width:190px">Tháng có NS trong chuyến đi</th>
+            </tr>
+          </thead>
+          <tbody id="candBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. BẢNG CHI PHÍ DỰ KIẾN -->
+    <section class="card">
+      <div class="card-title">
+        <span id="costCardTitle">3. CHI PHÍ DỰ KIẾN <small>(Sửa trực tiếp trên từng ô • Chỉ tính T2–T7, không tính Chủ nhật)</small></span>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <div id="costModeTabs" style="display:none;gap:4px">
+            <button class="btn btn-sm" id="tabGroupCosts">👥 Tổng hợp cả đoàn</button>
+            <button class="btn btn-sm" id="tabSingleCosts">👤 Người đang tra cứu</button>
+          </div>
+          <button class="btn btn-sm btn-primary" id="btnAddCost">➕ Thêm chi phí khác</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th style="width:46px">Mục</th>
+              <th style="min-width:210px">Chi phí</th>
+              <th style="width:74px">Thời gian</th>
+              <th style="width:74px">ĐVT</th>
+              <th style="width:58px">SL</th>
+              <th style="width:118px">Đơn giá gồm VAT</th>
+              <th style="width:62px">VAT %</th>
+              <th style="width:112px">Đơn giá chưa VAT</th>
+              <th style="width:120px">Thành tiền gồm VAT</th>
+              <th style="width:116px">Ngân sách đã lập</th>
+              <th style="width:108px">Chênh lệch</th>
+              <th style="min-width:170px">Ghi chú</th>
+              <th style="width:40px">Xóa</th>
+            </tr>
+          </thead>
+          <tbody id="costBody"></tbody>
+        </table>
+      </div>
+
+      <div class="summary-bar" id="summaryBar"></div>
+      <div class="info-msg" id="infoMsg"></div>
+    </section>
+  </main>
+
+  <!-- ==================== TAB 2: BÁO CÁO CÔNG TÁC (BM02) ==================== -->
+  <main class="container" id="viewReport" style="display:none">
+    <section class="card" style="border-color:#93c5fd;background:#f8fbff">
+      <div class="card-title">
+        <span>📂 CHỌN KẾ HOẠCH ĐÃ LƯU ĐỂ LẬP BÁO CÁO CÔNG TÁC (BM02)</span>
+        <small>Báo cáo chỉ hiện giá trị thực tế • Không tính vé máy bay • Ăn uống & Giặt ủi tự tính theo ngày đi thực tế</small>
+      </div>
+      <div id="ctpPrivacyInfo" style="display:none;margin-bottom:8px;padding:7px 11px;border-radius:6px;font-size:12px;line-height:1.45;border:1px solid #bfdbfe;background:#eff6ff;color:#1e3a8a"></div>
+      <div id="adminOwnerFilterBar" style="display:none;margin-bottom:8px;align-items:center;gap:8px;flex-wrap:wrap">
+        <label for="selCtpOwnerFilter" style="font-size:12px;font-weight:700;color:#1e3a8a;white-space:nowrap">👑 Lọc theo nhân viên:</label>
+        <select id="selCtpOwnerFilter" style="height:32px;padding:0 10px;border:1px solid #93c5fd;border-radius:5px;min-width:220px;font-size:13px;background:#fff"></select>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <select id="selSavedPlan" style="height:34px;padding:0 10px;border:1px solid #c3ccd6;border-radius:5px;min-width:300px;flex:1;font-size:13.5px"></select>
+        <button class="btn btn-primary" id="btnLoadSavedPlan">📥 Nạp kế hoạch đã lưu</button>
+        <button class="btn" id="btnFromCurrentPlan">⚡ Lấy từ Kế hoạch đang mở</button>
+        <label class="btn" title="Mở file kế hoạch (.json) đã tải về máy trước đó">
+          📂 Mở file KH (.json)
+          <input id="inpPlanJson" type="file" accept=".json" style="display:none">
+        </label>
+        <button class="btn" id="btnDeleteSavedPlan" style="color:#c00000">🗑 Xóa KH đã lưu</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">I. THỜI GIAN THỰC TẾ, ĐỊA ĐIỂM VÀ PHƯƠNG TIỆN CÔNG TÁC</div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="rpFrom">Từ ngày thực tế (dd/mm/yyyy)</label>
+          <div class="date-box">
+            <input id="rpFrom" type="text" value="10/01/2027" placeholder="dd/mm/yyyy">
+            <button type="button" class="date-btn" tabindex="-1">📅</button>
+            <input id="rpPickFrom" type="date" class="date-native" value="2027-01-10">
+          </div>
+        </div>
+        <div class="field">
+          <label for="rpTo">Đến ngày thực tế (dd/mm/yyyy)</label>
+          <div class="date-box">
+            <input id="rpTo" type="text" value="15/01/2027" placeholder="dd/mm/yyyy">
+            <button type="button" class="date-btn" tabindex="-1">📅</button>
+            <input id="rpPickTo" type="date" class="date-native" value="2027-01-15">
+          </div>
+        </div>
+        <div class="field">
+          <label for="rpLocation">Địa điểm công tác</label>
+          <input id="rpLocation" placeholder="Vd: Dự án Nhà Xưởng Công Ty Kim Tín Sông Công - Thái Nguyên">
+        </div>
+        <div class="field">
+          <label for="rpTransport">Phương tiện công tác</label>
+          <input id="rpTransport" placeholder="Vd: Di chuyển máy bay / Tự túc xe máy cá nhân">
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn btn-primary" id="btnRecalcReportDays">🔄 Tính lại Ăn / Giặt ủi theo ngày thực tế</button>
+        <button class="btn" id="btnPreviewReport">👁 XEM TRƯỚC / IN BÁO CÁO (A4 Dọc)</button>
+        <button class="btn btn-success" id="btnExportReport">📝 XUẤT WORD BÁO CÁO (.doc)</button>
+        <span id="rpDaysInfo" style="margin-left:auto;font-weight:600;color:#1f4e79"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>II. NHÂN SỰ THAM GIA &nbsp; &amp; &nbsp; III. XÁC NHẬN THỜI GIAN CÔNG TÁC</span>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-sm" id="btnAddRpPerson">➕ Thêm nhân sự</button>
+          <button class="btn btn-sm" id="btnAddRpTask">➕ Thêm dòng công việc</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1.6fr;gap:12px">
+        <div class="table-wrap">
+          <table class="grid">
+            <thead>
+              <tr><th style="width:40px">Stt</th><th>Họ và tên</th><th>Chức vụ / Bộ phận</th><th style="width:40px">Xóa</th></tr>
+            </thead>
+            <tbody id="rpStaffBody"></tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table class="grid">
+            <thead>
+              <tr><th style="width:40px">Stt</th><th style="width:170px">Thời gian</th><th>Công việc thực tế</th><th style="width:160px">Nhân sự</th><th style="width:40px">Xóa</th></tr>
+            </thead>
+            <tbody id="rpTaskBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>IV. BẢNG KÊ CHI PHÍ CÔNG TÁC THỰC TẾ (VNĐ) <small>(Chỉ hiện giá trị thực tế • Khách sạn & Di chuyển tự khai tiền thực tế)</small></span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-sm btn-primary" id="btnAddRpCost">➕ Thêm hàng chi phí</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th style="width:42px">Stt</th>
+              <th style="min-width:210px">Nội dung chi phí</th>
+              <th style="width:62px">SL 1</th>
+              <th style="width:76px">ĐVT 1</th>
+              <th style="width:62px">SL 2</th>
+              <th style="width:76px">ĐVT 2</th>
+              <th style="width:110px">Đơn giá (VNĐ)</th>
+              <th style="width:88px">ĐVT giá</th>
+              <th style="width:120px">Thành tiền thực tế</th>
+              <th style="min-width:190px">Ghi chú</th>
+              <th style="width:42px">Xóa</th>
+            </tr>
+          </thead>
+          <tbody id="rpCostBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- MODAL THÊM CHI PHÍ KHÁC -->
+<div class="modal-backdrop" id="addModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3>➕ Thêm chi phí khác</h3>
+      <button class="btn btn-sm" id="btnCloseAdd">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-grid">
+        <div class="field full">
+          <label>Mục chi phí</label>
+          <select id="mSec">
+            <option value="1">1 - Chi phí di chuyển</option>
+            <option value="2">2 - Chi phí lưu trú (Khách sạn, Nhà nghỉ,… v.v.)</option>
+            <option value="3">3 - Phụ cấp Công tác phí</option>
+            <option value="4">4 - Chi phí tiếp khách (nếu có)</option>
+            <option value="5" selected>5 - Chi phí khác (nếu có)</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label>Tên chi phí (*)</label>
+          <input id="mName" placeholder="Vd: Chi phí in ấn hồ sơ, Gửi xe, Tiếp khách…">
+        </div>
+        <div class="field">
+          <label>Đơn vị tính</label>
+          <input id="mUnit" list="dlUnits" value="Lần">
+          <datalist id="dlUnits">
+            <option value="Lần"><option value="Ngày"><option value="Chuyến">
+            <option value="Lượt"><option value="Hóa đơn"><option value="Người"><option value="Gói">
+          </datalist>
+        </div>
+        <div class="field">
+          <label>Thời gian (số ngày, bỏ trống nếu không dùng)</label>
+          <input id="mDays" type="number" min="0" placeholder="Để trống nếu tính theo SL">
+        </div>
+        <div class="field">
+          <label>Số lượng</label>
+          <input id="mQty" type="number" min="0" value="1">
+        </div>
+        <div class="field">
+          <label>Đơn giá gồm VAT (VNĐ)</label>
+          <input id="mPrice" type="number" min="0" step="1000" value="0">
+        </div>
+        <div class="field">
+          <label>Thuế VAT (%)</label>
+          <input id="mVat" type="number" min="0" max="100" value="0">
+        </div>
+        <div class="field">
+          <label>Ghi chú</label>
+          <input id="mNote" value="Chi phí phát sinh">
+        </div>
+      </div>
+      <div class="calc-box" id="mCalc">Thành tiền gồm VAT: 0 VNĐ</div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn" id="btnCancelAdd">Hủy</button>
+      <button class="btn btn-primary" id="btnSubmitAdd">➕ Thêm vào bảng</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL THÊM HÀNG CHI PHÍ BÁO CÁO (BM02) -->
+<div class="modal-backdrop" id="rpAddModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3>➕ Thêm hàng chi phí thực tế (Báo cáo BM02)</h3>
+      <button class="btn btn-sm" id="btnCloseRpAdd">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-grid">
+        <div class="field full">
+          <label>Thuộc nhóm chi phí nào (*)</label>
+          <select id="rmGroup">
+            <option value="1">1 - Tiền ăn</option>
+            <option value="2">2 - Tiền khách sạn / Lưu trú</option>
+            <option value="3">3 - Tiền tăng phái</option>
+            <option value="4" selected>4 - Chi phí di chuyển (Grab / Taxi / Xăng xe)</option>
+            <option value="5">5 - Chi phí sinh hoạt cơ bản (giặt ủi)</option>
+            <option value="6">6 - Chi phí tiếp khách / Chi phí khác</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label>Nội dung chi phí (*)</label>
+          <input id="rmTitle" placeholder="Vd: Chi phí grab từ sân bay về công ty…">
+        </div>
+        <div class="field">
+          <label>SL 1</label>
+          <input id="rmQ1" type="number" min="0" step="any" value="1">
+        </div>
+        <div class="field">
+          <label>ĐVT 1</label>
+          <input id="rmU1" value="Chuyến x">
+        </div>
+        <div class="field">
+          <label>SL 2</label>
+          <input id="rmQ2" type="number" min="0" step="any" value="1">
+        </div>
+        <div class="field">
+          <label>ĐVT 2</label>
+          <input id="rmU2" value="Lần x">
+        </div>
+        <div class="field">
+          <label>Đơn giá thực tế (VNĐ)</label>
+          <input id="rmPrice" type="number" min="0" step="1000" value="0">
+        </div>
+        <div class="field">
+          <label>ĐVT giá</label>
+          <input id="rmUPrice" value="VND">
+        </div>
+        <div class="field full">
+          <label>Ghi chú</label>
+          <input id="rmNote" placeholder="Vd: Hóa đơn / định mức / chặng di chuyển…">
+        </div>
+      </div>
+      <div class="calc-box" id="rmCalc">Thành tiền thực tế: 0 VNĐ</div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn" id="btnCancelRpAdd">Hủy</button>
+      <button class="btn btn-primary" id="btnSubmitRpAdd">➕ Thêm vào đúng nhóm</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL THÔNG BÁO ĐÃ LƯU KẾ HOẠCH -->
+<div class="modal-backdrop" id="savedPlanModal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-hdr">
+      <h3>✅ Đã lưu Kế hoạch công tác</h3>
+      <button class="btn btn-sm" id="btnCloseSavedModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="savedPlanMsg" style="line-height:1.6;margin-bottom:8px"></div>
+      <small style="color:#5a6675">Bạn có thể chuyển sang làm Báo cáo ngay, hoặc tải file <b>.json</b> về máy để sau đi công tác về mở lại ở Tab 2.</small>
+    </div>
+    <div class="modal-ftr" style="flex-wrap:wrap">
+      <button class="btn" id="btnDownloadPlanJson">⬇️ Tải file KH (.json)</button>
+      <button class="btn btn-primary" id="btnGoToReportNow">📊 Mở làm Báo cáo ngay</button>
+      <button class="btn" id="btnStayOnPlan">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL XEM TRƯỚC TRANG WORD & XUẤT IN -->
+<div class="modal-backdrop" id="previewModal">
+  <div class="modal modal-preview">
+    <div class="modal-hdr">
+      <h3 id="previewTitle">XEM TRƯỚC KẾ HOẠCH CÔNG TÁC (KHỔ A4 NGANG)</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-success btn-sm" id="btnDownloadWord">💾 Tải file Word (.doc)</button>
+        <button class="btn btn-sm" id="btnPrintDoc">🖨 In / Lưu PDF (Ctrl+P)</button>
+        <button class="btn btn-sm" id="btnClosePreview">Đóng để sửa tiếp</button>
+      </div>
+    </div>
+    <div class="modal-body preview-canvas" id="previewCanvas"></div>
+  </div>
+</div>
+
+<!-- VÙNG IN A4 NGANG -->
+<div id="printArea"></div>
+
+<script>
+const EMBEDDED_DB = {"excel_name": "4.2_KHNS_CHI_PHI_DONG_TIEN_PHONG_BAN_2027_-_PTHT_ver2.xlsx", "budget_year": 2027, "default_dept": "PTHT", "blocks": [{"row": 30, "area": "Đi vào miền Nam họp", "content": "B A Vũ/NV miến Bắc Đi Miền Nam họp theo KH (6 tháng/lần)", "coa": "6428130130", "l_text": "ngày", "is_trip": true, "kind": "trip", "kind_label": "Công tác", "project_label": "Đi vào miền Nam họp", "project_keys": ["Chi phí công tác phí", "Đi vào miền Nam họp"], "items": [{"row": 30, "name": "Khách sạn", "unit": "ngày", "qty": 3.0, "price": 700000.0, "vat": 0.1, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2100000.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": 2100000.0, "type": "hotel"}, {"row": 31, "name": "Ăn uống", "unit": "ngày", "qty": 4.0, "price": 130000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 520000.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": 520000.0, "type": "meal"}, {"row": 32, "name": "Phí giặt ủi", "unit": "ngày", "qty": 3.0, "price": 30000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 90000.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": 90000.0, "type": "laundry"}, {"row": 33, "name": "Đi lại taxi", "unit": "chuyến", "qty": 4.0, "price": 200000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 800000.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": 800000.0, "type": "taxi"}, {"row": 34, "name": "Vé máy bay/ tàu xe", "unit": "chuyến", "qty": 2.0, "price": 2700000.0, "vat": 0.1, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 5400000.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": 5400000.0, "type": "ticket"}]}, {"row": 35, "area": "Thái Nguyên", "content": "B A Vũ/NV chi phí khách sạn đi bảo trì cho dự án chưa có phòng trọ", "coa": "6428130130", "l_text": "ngày", "is_trip": true, "kind": "trip", "kind_label": "Công tác", "project_label": "Thái Nguyên", "project_keys": ["Chi phí công tác phí", "Thái Nguyên"], "items": [{"row": 35, "name": "Khách sạn", "unit": "ngày", "qty": 6.0, "price": 600000.0, "vat": 0.1, "months": [1200000.0, 1200000.0, 1200000.0, 1200000.0, 1200000.0, 1200000.0, 1200000.0, 1200000.0, 1200000.0, 1200000.0, 1200000.0, 1200000.0], "week_val": 1200000.0, "type": "hotel"}, {"row": 36, "name": "Ăn uống", "unit": "ngày", "qty": null, "price": 130000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "meal"}, {"row": 37, "name": "Phí giặt ủi", "unit": "ngày", "qty": null, "price": 30000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "laundry"}, {"row": 38, "name": "Đi lại taxi", "unit": "chuyến", "qty": null, "price": 200000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "taxi"}, {"row": 39, "name": "Vé máy bay/ tàu xe", "unit": "chuyến", "qty": null, "price": 2700000.0, "vat": 0.1, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "ticket"}]}, {"row": 40, "area": "Đi vào miền Nam họp", "content": "NVM /NV miến Bắc Đi Miền Nam họp theo KH (6 tháng/lần)", "coa": "6428130130", "l_text": "ngày", "is_trip": true, "kind": "trip", "kind_label": "Công tác", "project_label": "Đi vào miền Nam họp", "project_keys": ["Chi phí công tác phí", "Đi vào miền Nam họp"], "items": [{"row": 40, "name": "Khách sạn", "unit": "ngày", "qty": 3.0, "price": 700000.0, "vat": 0.1, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2100000.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": 2100000.0, "type": "hotel"}, {"row": 41, "name": "Ăn uống", "unit": "ngày", "qty": 4.0, "price": 130000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 520000.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": 520000.0, "type": "meal"}, {"row": 42, "name": "Phí giặt ủi", "unit": "ngày", "qty": 3.0, "price": 30000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 90000.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": 90000.0, "type": "laundry"}, {"row": 43, "name": "Đi lại taxi", "unit": "chuyến", "qty": 4.0, "price": 200000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 800000.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": 800000.0, "type": "taxi"}, {"row": 44, "name": "Vé máy bay/ tàu xe", "unit": "chuyến", "qty": 2.0, "price": 2700000.0, "vat": 0.1, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 5400000.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": 5400000.0, "type": "ticket"}]}, {"row": 45, "area": "Đi DA Sala Da Nang", "content": "Anh Hồng Đi Miền Trung", "coa": "6428130130", "l_text": "ngày", "is_trip": true, "kind": "trip", "kind_label": "Công tác", "project_label": "Sala Da Nang", "project_keys": ["Chi phí công tác phí", "Sala Da Nang"], "items": [{"row": 45, "name": "Khách sạn", "unit": "ngày", "qty": 0.0, "price": 900000.0, "vat": 0.1, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "hotel"}, {"row": 46, "name": "Ăn uống", "unit": "ngày", "qty": 0.0, "price": 200000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "meal"}, {"row": 47, "name": "Phí giặt ủi", "unit": "ngày", "qty": 0.0, "price": 30000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "laundry"}, {"row": 48, "name": "Đi lại taxi", "unit": "chuyến", "qty": 4.0, "price": 200000.0, "vat": 0.0, "months": [800000.0, 0.0, 800000.0, 0.0, 800000.0, 0.0, 800000.0, 0.0, 800000.0, 0.0, 800000.0, 0.0], "week_val": 800000.0, "type": "taxi"}, {"row": 49, "name": "Vé máy bay/ tàu xe", "unit": "chuyến", "qty": 2.0, "price": 1760000.0000000002, "vat": 0.1, "months": [3520000.0000000005, 0.0, 3520000.0000000005, 0.0, 3520000.0000000005, 0.0, 3520000.0000000005, 0.0, 3520000.0000000005, 0.0, 3520000.0000000005, 0.0], "week_val": 3520000.0000000005, "type": "ticket"}]}, {"row": 50, "area": "Đi DA: Thái Nguyên", "content": "Anh Tiên Đi Miền Bắc", "coa": "6428130130", "l_text": "ngày", "is_trip": true, "kind": "trip", "kind_label": "Công tác", "project_label": "Thái Nguyên", "project_keys": ["Chi phí công tác phí", "Thái Nguyên"], "items": [{"row": 50, "name": "Khách sạn", "unit": "ngày", "qty": 3.0, "price": 900000.0, "vat": 0.1, "months": [2700000.0, 2700000.0, 2700000.0, 2700000.0, 2700000.0, 2700000.0, 2700000.0, 2700000.0, 2700000.0, 2700000.0, 2700000.0, 2700000.0], "week_val": 2700000.0, "type": "hotel"}, {"row": 51, "name": "Ăn uống", "unit": "ngày", "qty": 4.0, "price": 200000.0, "vat": 0.0, "months": [800000.0, 800000.0, 800000.0, 800000.0, 800000.0, 800000.0, 800000.0, 800000.0, 800000.0, 800000.0, 800000.0, 800000.0], "week_val": 800000.0, "type": "meal"}, {"row": 52, "name": "Phí giặt ủi", "unit": "ngày", "qty": 4.0, "price": 30000.0, "vat": 0.0, "months": [120000.0, 120000.0, 120000.0, 120000.0, 120000.0, 120000.0, 120000.0, 120000.0, 120000.0, 120000.0, 120000.0, 120000.0], "week_val": 120000.0, "type": "laundry"}, {"row": 53, "name": "Đi lại taxi", "unit": "chuyến", "qty": 4.0, "price": 200000.0, "vat": 0.0, "months": [800000.0, 800000.0, 800000.0, 800000.0, 800000.0, 800000.0, 800000.0, 800000.0, 800000.0, 800000.0, 800000.0, 800000.0], "week_val": 800000.0, "type": "taxi"}, {"row": 54, "name": "Vé máy bay/ tàu xe", "unit": "chuyến", "qty": 2.0, "price": 2700000.0, "vat": 0.1, "months": [5400000.0, 5400000.0, 5400000.0, 5400000.0, 5400000.0, 5400000.0, 5400000.0, 5400000.0, 5400000.0, 5400000.0, 5400000.0, 5400000.0], "week_val": 5400000.0, "type": "ticket"}]}, {"row": 55, "area": "Đi DA:  Sala quy nhơn", "content": "Anh Tiên Đi Quy Nhơn", "coa": "6428130130", "l_text": "ngày", "is_trip": true, "kind": "trip", "kind_label": "Công tác", "project_label": "Sala quy nhơn", "project_keys": ["Chi phí công tác phí", "Sala quy nhơn"], "items": [{"row": 55, "name": "Khách sạn", "unit": "ngày", "qty": 3.0, "price": 900000.0, "vat": 0.1, "months": [2700000.0, 2700000.0, 2700000.0, 2700000.0, 2700000.0, 5400000.0, 2700000.0, 2700000.0, 5400000.0, 2700000.0, 2700000.0, 5400000.0], "week_val": 2700000.0, "type": "hotel"}, {"row": 56, "name": "Ăn uống", "unit": "ngày", "qty": 4.0, "price": 200000.0, "vat": 0.0, "months": [800000.0, 800000.0, 800000.0, 800000.0, 800000.0, 1600000.0, 800000.0, 800000.0, 1600000.0, 800000.0, 800000.0, 1600000.0], "week_val": 800000.0, "type": "meal"}, {"row": 57, "name": "Phí giặt ủi", "unit": "ngày", "qty": 4.0, "price": 30000.0, "vat": 0.0, "months": [120000.0, 120000.0, 120000.0, 120000.0, 120000.0, 240000.0, 120000.0, 120000.0, 240000.0, 120000.0, 120000.0, 240000.0], "week_val": 120000.0, "type": "laundry"}, {"row": 58, "name": "Đi lại taxi", "unit": "chuyến", "qty": 4.0, "price": 200000.0, "vat": 0.0, "months": [800000.0, 800000.0, 800000.0, 800000.0, 800000.0, 1600000.0, 800000.0, 800000.0, 1600000.0, 800000.0, 800000.0, 1600000.0], "week_val": 800000.0, "type": "taxi"}, {"row": 59, "name": "Vé máy bay/ tàu xe", "unit": "chuyến", "qty": 2.0, "price": 2376000.0, "vat": 0.1, "months": [4752000.0, 4752000.0, 4752000.0, 4752000.0, 4752000.0, 9504000.0, 4752000.0, 4752000.0, 9504000.0, 4752000.0, 4752000.0, 9504000.0], "week_val": 4752000.0, "type": "ticket"}]}, {"row": 60, "area": "Đi DA: Thái Nguyên", "content": "Anh Phan Anh Đi Miền Bắc", "coa": "6428130130", "l_text": "ngày", "is_trip": true, "kind": "trip", "kind_label": "Công tác", "project_label": "Thái Nguyên", "project_keys": ["Chi phí công tác phí", "Thái Nguyên"], "items": [{"row": 60, "name": "Khách sạn", "unit": "ngày", "qty": 3.0, "price": 600000.0, "vat": 0.1, "months": [1800000.0, 0.0, 1800000.0, 0.0, 1800000.0, 0.0, 1800000.0, 0.0, 1800000.0, 0.0, 1800000.0, 0.0], "week_val": 1800000.0, "type": "hotel"}, {"row": 61, "name": "Ăn uống", "unit": "ngày", "qty": 4.0, "price": 200000.0, "vat": 0.0, "months": [800000.0, 0.0, 800000.0, 0.0, 800000.0, 0.0, 800000.0, 0.0, 800000.0, 0.0, 800000.0, 0.0], "week_val": 800000.0, "type": "meal"}, {"row": 62, "name": "Phí giặt ủi", "unit": "ngày", "qty": 4.0, "price": 30000.0, "vat": 0.0, "months": [120000.0, 0.0, 120000.0, 0.0, 120000.0, 0.0, 120000.0, 0.0, 120000.0, 0.0, 120000.0, 0.0], "week_val": 120000.0, "type": "laundry"}, {"row": 63, "name": "Đi lại taxi", "unit": "chuyến", "qty": 4.0, "price": 200000.0, "vat": 0.0, "months": [800000.0, 0.0, 800000.0, 0.0, 800000.0, 0.0, 800000.0, 0.0, 800000.0, 0.0, 800000.0, 0.0], "week_val": 800000.0, "type": "taxi"}, {"row": 64, "name": "Vé máy bay/ tàu xe", "unit": "chuyến", "qty": 2.0, "price": 2700000.0, "vat": 0.1, "months": [5400000.0, 0.0, 5400000.0, 0.0, 5400000.0, 0.0, 5400000.0, 0.0, 5400000.0, 0.0, 5400000.0, 0.0], "week_val": 5400000.0, "type": "ticket"}]}, {"row": 65, "area": "Đi DA:  Sala quy nhơn", "content": "Anh Phan Anh Đi Quy Nhơn", "coa": "6428130130", "l_text": "ngày", "is_trip": true, "kind": "trip", "kind_label": "Công tác", "project_label": "Sala quy nhơn", "project_keys": ["Chi phí công tác phí", "Sala quy nhơn"], "items": [{"row": 65, "name": "Khách sạn", "unit": "ngày", "qty": 0.0, "price": 600000.0, "vat": 0.1, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "hotel"}, {"row": 66, "name": "Ăn uống", "unit": "ngày", "qty": 7.0, "price": 200000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 1400000.0, 0.0, 1400000.0, 0.0, 1400000.0, 0.0, 1400000.0, 0.0, 1400000.0], "week_val": 1400000.0, "type": "meal"}, {"row": 67, "name": "Phí giặt ủi", "unit": "ngày", "qty": 7.0, "price": 30000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 210000.0, 0.0, 210000.0, 0.0, 210000.0, 0.0, 210000.0, 0.0, 210000.0], "week_val": 210000.0, "type": "laundry"}, {"row": 68, "name": "Đi lại taxi", "unit": "chuyến", "qty": 4.0, "price": 200000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 800000.0, 0.0, 800000.0, 0.0, 800000.0, 0.0, 800000.0, 0.0, 800000.0], "week_val": 800000.0, "type": "taxi"}, {"row": 69, "name": "Vé máy bay/ tàu xe", "unit": "chuyến", "qty": 2.0, "price": 2376000.0, "vat": 0.1, "months": [0.0, 0.0, 0.0, 4752000.0, 0.0, 4752000.0, 0.0, 4752000.0, 0.0, 4752000.0, 0.0, 4752000.0], "week_val": 4752000.0, "type": "ticket"}]}, {"row": 70, "area": "Đi DA: Phùng Chí Kiên", "content": "NV4 (Sul)của Phan Anh ( tăng cường cho miền Bắc )", "coa": "6428130130", "l_text": "ngày", "is_trip": true, "kind": "trip", "kind_label": "Công tác", "project_label": "Phùng Chí Kiên", "project_keys": ["Chi phí công tác phí", "Phùng Chí Kiên"], "items": [{"row": 70, "name": "Khách sạn", "unit": "ngày", "qty": 0.0, "price": null, "vat": 0.1, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "hotel"}, {"row": 71, "name": "Ăn uống", "unit": "ngày", "qty": 6.0, "price": 200000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 1200000.0, 0.0, 1200000.0, 0.0, 1200000.0, 0.0, 1200000.0, 0.0, 1200000.0], "week_val": 1200000.0, "type": "meal"}, {"row": 72, "name": "Phí giặt ủi", "unit": "ngày", "qty": 6.0, "price": 30000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 180000.0, 0.0, 180000.0, 0.0, 180000.0, 0.0, 180000.0, 0.0, 180000.0], "week_val": 180000.0, "type": "laundry"}, {"row": 73, "name": "Đi lại taxi", "unit": "chuyến", "qty": 4.0, "price": 200000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 800000.0, 0.0, 800000.0, 0.0, 800000.0, 0.0, 800000.0, 0.0, 800000.0], "week_val": 800000.0, "type": "taxi"}, {"row": 74, "name": "Vé máy bay/ tàu xe", "unit": "chuyến", "qty": 2.0, "price": 2700000.0, "vat": 0.1, "months": [0.0, 0.0, 0.0, 5400000.0, 0.0, 5400000.0, 0.0, 5400000.0, 0.0, 5400000.0, 0.0, 5400000.0], "week_val": 5400000.0, "type": "ticket"}]}, {"row": 75, "area": "Đi DA:  Yên phong", "content": "NV3 Trọng ( tăng cường cho miền Bắc ) chi phí máy bay", "coa": "6428130130", "l_text": "ngày", "is_trip": true, "kind": "trip", "kind_label": "Công tác", "project_label": "Yên phong", "project_keys": ["Chi phí công tác phí", "Yên phong"], "items": [{"row": 75, "name": "Khách sạn", "unit": "ngày", "qty": 9.0, "price": null, "vat": 0.1, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "hotel"}, {"row": 76, "name": "Ăn uống", "unit": "ngày", "qty": 7.0, "price": 300000.0, "vat": 0.0, "months": [0.0, 0.0, 2100000.0, 0.0, 0.0, 0.0, 2100000.0, 0.0, 0.0, 0.0, 2100000.0, 0.0], "week_val": 2100000.0, "type": "meal"}, {"row": 77, "name": "Phí giặt ủi", "unit": "ngày", "qty": 9.0, "price": null, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "laundry"}, {"row": 78, "name": "Đi lại taxi", "unit": "chuyến", "qty": 4.0, "price": 200000.0, "vat": 0.0, "months": [0.0, 0.0, 800000.0, 0.0, 0.0, 0.0, 800000.0, 0.0, 0.0, 0.0, 800000.0, 0.0], "week_val": 800000.0, "type": "taxi"}, {"row": 79, "name": "Vé máy bay/ tàu xe", "unit": "chuyến", "qty": 2.0, "price": 2700000.0, "vat": 0.1, "months": [0.0, 0.0, 5400000.0, 0.0, 0.0, 0.0, 5400000.0, 0.0, 0.0, 0.0, 5400000.0, 0.0], "week_val": 5400000.0, "type": "ticket"}]}, {"row": 80, "area": "Đi DA:  Sala quy nhơn", "content": "NV5 Quyết ( tăng cường sala quy nhơn ) chi phí máy bay", "coa": "6428130130", "l_text": "ngày", "is_trip": true, "kind": "trip", "kind_label": "Công tác", "project_label": "Sala quy nhơn", "project_keys": ["Chi phí công tác phí", "Sala quy nhơn"], "items": [{"row": 80, "name": "Khách sạn", "unit": "ngày", "qty": 9.0, "price": null, "vat": 0.1, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "hotel"}, {"row": 81, "name": "Ăn uống", "unit": "ngày", "qty": 10.0, "price": null, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "meal"}, {"row": 82, "name": "Phí giặt ủi", "unit": "ngày", "qty": 9.0, "price": null, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "laundry"}, {"row": 83, "name": "Đi lại taxi", "unit": "chuyến", "qty": 4.0, "price": 200000.0, "vat": 0.0, "months": [800000.0, 0.0, 800000.0, 0.0, 0.0, 0.0, 800000.0, 0.0, 0.0, 0.0, 800000.0, 0.0], "week_val": 800000.0, "type": "taxi"}, {"row": 84, "name": "Vé máy bay/ tàu xe", "unit": "chuyến", "qty": 2.0, "price": 2376000.0, "vat": 0.1, "months": [4752000.0, 0.0, 4752000.0, 0.0, 0.0, 0.0, 4752000.0, 0.0, 0.0, 0.0, 4752000.0, 0.0], "week_val": 4752000.0, "type": "ticket"}]}, {"row": 85, "area": "Dự Án C3", "content": "Anh Triết Đi Miền Bắc duyệt KHNS", "coa": "6428130130", "l_text": "ngày", "is_trip": true, "kind": "trip", "kind_label": "Công tác", "project_label": "C3", "project_keys": ["C3", "Chi phí công tác phí"], "items": [{"row": 85, "name": "Khách sạn", "unit": "ngày", "qty": 5.0, "price": 600000.0, "vat": 0.1, "months": [0.0, 0.0, 3000000.0, 0.0, 3000000.0, 0.0, 3000000.0, 0.0, 3000000.0, 0.0, 3000000.0, 0.0], "week_val": 3000000.0, "type": "hotel"}, {"row": 86, "name": "Ăn uống", "unit": "ngày", "qty": 0.0, "price": 200000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "meal"}, {"row": 87, "name": "Chi phí sinh hoạt cơ bản", "unit": "ngày", "qty": 5.0, "price": 30000.0, "vat": 0.0, "months": [0.0, 0.0, 150000.0, 0.0, 150000.0, 0.0, 150000.0, 0.0, 150000.0, 0.0, 150000.0, 0.0], "week_val": 150000.0, "type": "laundry"}, {"row": 88, "name": "Đi lại (sân bay nôj bài -> KT Hưng yên 50km * 8000)", "unit": "chuyến", "qty": 2.0, "price": 700000.0, "vat": 0.0, "months": [0.0, 0.0, 1400000.0, 0.0, 1400000.0, 0.0, 1400000.0, 0.0, 1400000.0, 0.0, 1400000.0, 0.0], "week_val": 1400000.0, "type": "taxi"}, {"row": 89, "name": "Vé máy bay/ tàu xe", "unit": "chuyến", "qty": 2.0, "price": 2700000.0, "vat": 0.08, "months": [0.0, 0.0, 5400000.0, 0.0, 5400000.0, 0.0, 5400000.0, 0.0, 5400000.0, 0.0, 5400000.0, 0.0], "week_val": 5400000.0, "type": "ticket"}]}, {"row": 90, "area": "Dự Án C3", "content": "NV2 (Giang) của Triết (Khảo sát bảo trì khu vực miền Bắc)", "coa": "6428130130", "l_text": "ngày", "is_trip": true, "kind": "trip", "kind_label": "Công tác", "project_label": "C3", "project_keys": ["C3", "Chi phí công tác phí"], "items": [{"row": 90, "name": "Khách sạn", "unit": "ngày", "qty": 5.0, "price": 600000.0, "vat": 0.1, "months": [0.0, 0.0, 3000000.0, 0.0, 3000000.0, 0.0, 3000000.0, 0.0, 3000000.0, 0.0, 3000000.0, 0.0], "week_val": 3000000.0, "type": "hotel"}, {"row": 91, "name": "Ăn uống", "unit": "ngày", "qty": 0.0, "price": 200000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "meal"}, {"row": 92, "name": "Chi phí sinh hoạt cơ bản", "unit": "ngày", "qty": 5.0, "price": 30000.0, "vat": 0.0, "months": [0.0, 0.0, 150000.0, 0.0, 150000.0, 0.0, 150000.0, 0.0, 150000.0, 0.0, 150000.0, 0.0], "week_val": 150000.0, "type": "laundry"}, {"row": 93, "name": "Đi lại (sân bay nôj bài -> KT Hưng yên 50km * 8000)", "unit": "chuyến", "qty": 2.0, "price": 700000.0, "vat": 0.0, "months": [0.0, 0.0, 1400000.0, 0.0, 1400000.0, 0.0, 1400000.0, 0.0, 1400000.0, 0.0, 1400000.0, 0.0], "week_val": 1400000.0, "type": "taxi"}, {"row": 94, "name": "Vé máy bay/ tàu xe", "unit": "chuyến", "qty": 2.0, "price": 2700000.0, "vat": 0.08, "months": [0.0, 0.0, 5400000.0, 0.0, 5400000.0, 0.0, 5400000.0, 0.0, 5400000.0, 0.0, 5400000.0, 0.0], "week_val": 5400000.0, "type": "ticket"}]}, {"row": 95, "area": "Dự Án D3", "content": "NV5 (Tuyển mới) của Triết (tăng cường cho miền Bắc) 3 tháng về 1 lần theo chế độ phúc lợi tăng phái", "coa": "6428130130", "l_text": "ngày", "is_trip": true, "kind": "trip", "kind_label": "Công tác", "project_label": "D3", "project_keys": ["Chi phí công tác phí", "D3"], "items": [{"row": 95, "name": "Khách sạn", "unit": "ngày", "qty": 5.0, "price": 600000.0, "vat": 0.1, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "hotel"}, {"row": 96, "name": "Ăn uống", "unit": "ngày", "qty": 0.0, "price": 200000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "meal"}, {"row": 97, "name": "Chi phí sinh hoạt cơ bản", "unit": "ngày", "qty": 5.0, "price": 30000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "laundry"}, {"row": 98, "name": "Đi lại (sân bay nôj bài -> KT Hưng yên 50km * 8000)", "unit": "chuyến", "qty": 2.0, "price": 700000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "taxi"}, {"row": 99, "name": "Vé máy bay/ tàu xe", "unit": "chuyến", "qty": 2.0, "price": 2700000.0, "vat": 0.08, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "ticket"}]}, {"row": 100, "area": "Dự Án C3", "content": "NV3 (Sơn) của Triết (Quyết toán dự án C3)", "coa": "6428130130", "l_text": "ngày", "is_trip": true, "kind": "trip", "kind_label": "Công tác", "project_label": "C3", "project_keys": ["C3", "Chi phí công tác phí"], "items": [{"row": 100, "name": "Khách sạn", "unit": "ngày", "qty": 5.0, "price": 600000.0, "vat": 0.1, "months": [0.0, 0.0, 3000000.0, 0.0, 3000000.0, 0.0, 3000000.0, 0.0, 3000000.0, 0.0, 3000000.0, 0.0], "week_val": 3000000.0, "type": "hotel"}, {"row": 101, "name": "Ăn uống", "unit": "ngày", "qty": 0.0, "price": 200000.0, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": null, "type": "meal"}, {"row": 102, "name": "Chi phí sinh hoạt cơ bản", "unit": "ngày", "qty": 5.0, "price": 30000.0, "vat": 0.0, "months": [0.0, 0.0, 150000.0, 0.0, 150000.0, 0.0, 150000.0, 0.0, 150000.0, 0.0, 150000.0, 0.0], "week_val": 150000.0, "type": "laundry"}, {"row": 103, "name": "Đi lại (sân bay nôj bài -> KT Hưng yên 50km * 8000)", "unit": "chuyến", "qty": 2.0, "price": 700000.0, "vat": 0.0, "months": [0.0, 0.0, 1400000.0, 0.0, 1400000.0, 0.0, 1400000.0, 0.0, 1400000.0, 0.0, 1400000.0, 0.0], "week_val": 1400000.0, "type": "taxi"}, {"row": 104, "name": "Vé máy bay/ tàu xe", "unit": "chuyến", "qty": 2.0, "price": 2700000.0, "vat": 0.08, "months": [0.0, 0.0, 5400000.0, 0.0, 5400000.0, 0.0, 5400000.0, 0.0, 5400000.0, 0.0, 5400000.0, 0.0], "week_val": 5400000.0, "type": "ticket"}]}, {"row": 105, "area": "Tăng phái", "content": "Phan Anh", "coa": "2412000004", "l_text": "Dầu Giây", "is_trip": false, "kind": "tangphai", "kind_label": "Tăng phái", "project_label": "Dầu Giây", "project_keys": ["Dầu Giây"], "items": [{"row": 105, "name": "Tăng phái dự án", "unit": "Ngày", "qty": null, "price": 300000, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 2100000.0, 6300000.0, 6300000.0, 6300000.0, 6300000.0, 6300000.0, 6300000.0], "week_val": 2100000.0, "type": "tangphai"}]}, {"row": 106, "area": "Tăng phái", "content": "NV B A Vũ của P. Anh - NV1", "coa": "2412000137", "l_text": "PCK", "is_trip": false, "kind": "tangphai", "kind_label": "Tăng phái", "project_label": "PCK", "project_keys": ["PCK"], "items": [{"row": 106, "name": "Tăng phái dự án", "unit": "Ngày", "qty": null, "price": 300000, "vat": 0.0, "months": [8400000.0, 8400000.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": 2100000.0, "type": "tangphai"}]}, {"row": 107, "area": "Tăng phái", "content": "NV B A Vũ của P. Anh - NV1", "coa": "XDCB01", "l_text": "YM3", "is_trip": false, "kind": "tangphai", "kind_label": "Tăng phái", "project_label": "YM3", "project_keys": ["YM3"], "items": [{"row": 107, "name": "Tăng phái dự án", "unit": "Ngày", "qty": null, "price": 300000, "vat": 0.0, "months": [0.0, 0.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 6300000.0, 8400000.0, 0.0, 0.0, 0.0, 0.0], "week_val": 2100000.0, "type": "tangphai"}]}, {"row": 108, "area": "Tăng phái", "content": "NV B A Vũ của P. Anh - NV1", "coa": "XDCB08", "l_text": "YM2", "is_trip": false, "kind": "tangphai", "kind_label": "Tăng phái", "project_label": "YM2", "project_keys": ["YM2"], "items": [{"row": 108, "name": "Tăng phái dự án", "unit": "Ngày", "qty": null, "price": 300000, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0], "week_val": 2100000.0, "type": "tangphai"}]}, {"row": 109, "area": "Tăng phái", "content": "NVM của P. Anh - NV2", "coa": "2412000042", "l_text": "Thái Nguyên", "is_trip": false, "kind": "tangphai", "kind_label": "Tăng phái", "project_label": "Thái Nguyên", "project_keys": ["Thái Nguyên"], "items": [{"row": 109, "name": "Tăng phái dự án", "unit": "Ngày", "qty": null, "price": 300000, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 8400000.0, 8400000.0, 6300000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0], "week_val": 2100000.0, "type": "tangphai"}]}, {"row": 110, "area": "Tăng phái", "content": "NV Trọng của P. Anh - NV3", "coa": "2412000004", "l_text": "Dầu Giây", "is_trip": false, "kind": "tangphai", "kind_label": "Tăng phái", "project_label": "Dầu Giây", "project_keys": ["Dầu Giây"], "items": [{"row": 110, "name": "Tăng phái dự án", "unit": "Ngày", "qty": null, "price": 300000, "vat": 0.0, "months": [2100000.0, 2100000.0, 2100000.0, 2100000.0, 2100000.0, 2100000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 6300000.0, 8400000.0], "week_val": 2100000.0, "type": "tangphai"}]}, {"row": 111, "area": "Tăng phái", "content": "NV Sul của P. Anh - NV4", "coa": "2412000004", "l_text": "Dầu Giây", "is_trip": false, "kind": "tangphai", "kind_label": "Tăng phái", "project_label": "Dầu Giây", "project_keys": ["Dầu Giây"], "items": [{"row": 111, "name": "Tăng phái dự án", "unit": "Ngày", "qty": null, "price": 300000, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2100000.0, 2100000.0, 2100000.0, 2100000.0, 2100000.0, 2100000.0], "week_val": 2100000.0, "type": "tangphai"}]}, {"row": 112, "area": "Tăng phái", "content": "NV Quyết của P. Anh - NV5", "coa": "XDCB02", "l_text": "SALA Quy nhơn", "is_trip": false, "kind": "tangphai", "kind_label": "Tăng phái", "project_label": "SALA Quy nhơn", "project_keys": ["SALA Quy nhơn", "Sala Quy Nhơn"], "items": [{"row": 112, "name": "Tăng phái dự án", "unit": "Ngày", "qty": null, "price": 300000, "vat": 0.0, "months": [8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0], "week_val": 2100000.0, "type": "tangphai"}]}, {"row": 113, "area": "Tăng phái", "content": "NV Mới của P. Anh - NV6", "coa": "XDCB02", "l_text": "SALA Quy nhơn", "is_trip": false, "kind": "tangphai", "kind_label": "Tăng phái", "project_label": "SALA Quy nhơn", "project_keys": ["SALA Quy nhơn", "Sala Quy Nhơn"], "items": [{"row": 113, "name": "Tăng phái dự án", "unit": "Ngày", "qty": null, "price": 300000, "vat": 0.0, "months": [0.0, 0.0, 0.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0], "week_val": 2100000.0, "type": "tangphai"}]}, {"row": 114, "area": "Chi phí di chuyển", "content": "NVM của P. Anh - NV2", "coa": "2412000042", "l_text": "Thái Nguyên", "is_trip": false, "kind": "fuel", "kind_label": "Xăng xe/Di chuyển", "project_label": "Thái Nguyên", "project_keys": ["Thái Nguyên"], "items": [{"row": 114, "name": "Xăng xe ô tô + bảo trì xe theo định mức (lượt đi về)", "unit": "Lượt", "qty": 1, "price": 525200, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 1050400.0, 1050400.0, 1050400.0, 1050400.0, 1050400.0, 1050400.0, 1050400.0, 1050400.0], "week_val": 525200.0, "type": "fuel"}]}, {"row": 115, "area": "Chi phí di chuyển", "content": "NV B A Vũ của P. Anh - NV1", "coa": "2412000137", "l_text": "PCK", "is_trip": false, "kind": "fuel", "kind_label": "Xăng xe/Di chuyển", "project_label": "PCK", "project_keys": ["PCK"], "items": [{"row": 115, "name": "Xăng xe ô tô + bảo trì xe theo định mức (lượt đi về)", "unit": "Lượt", "qty": 1, "price": 525200, "vat": 0.0, "months": [1575600.0, 1575600.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": 525200.0, "type": "fuel"}]}, {"row": 116, "area": "Chi phí di chuyển", "content": "NV B A Vũ của P. Anh - NV1", "coa": "XDCB01", "l_text": "YM3", "is_trip": false, "kind": "fuel", "kind_label": "Xăng xe/Di chuyển", "project_label": "YM3", "project_keys": ["YM3"], "items": [{"row": 116, "name": "Xăng xe ô tô + bảo trì xe theo định mức (lượt đi về)", "unit": "Lượt", "qty": 1, "price": 525200, "vat": 0.0, "months": [0.0, 0.0, 1575600.0, 1575600.0, 1575600.0, 1575600.0, 1050400.0, 1575600.0, 0.0, 0.0, 0.0, 0.0], "week_val": 525200.0, "type": "fuel"}]}, {"row": 117, "area": "Chi phí di chuyển", "content": "NV B A Vũ của P. Anh - NV1", "coa": "XDCB08", "l_text": "YM2", "is_trip": false, "kind": "fuel", "kind_label": "Xăng xe/Di chuyển", "project_label": "YM2", "project_keys": ["YM2"], "items": [{"row": 117, "name": "Xăng xe ô tô + bảo trì xe theo định mức (lượt đi về)", "unit": "Lượt", "qty": 1, "price": 525200, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1575600.0, 1575600.0, 1575600.0, 1575600.0], "week_val": 525200.0, "type": "fuel"}]}, {"row": 118, "area": "Chi phí di chuyển", "content": "Phan Anh", "coa": "2412000004", "l_text": "Dầu Giây", "is_trip": false, "kind": "fuel", "kind_label": "Xăng xe/Di chuyển", "project_label": "Dầu Giây", "project_keys": ["Dầu Giây"], "items": [{"row": 118, "name": "Xăng xe máy + bảo trì xe theo định mức (lượt đi về)", "unit": "Lượt", "qty": 1, "price": 182000, "vat": 0.0, "months": [0.0, 0.0, 0.0, 0.0, 0.0, 182000.0, 182000.0, 182000.0, 182000.0, 182000.0, 182000.0, 182000.0], "week_val": 182000.0, "type": "fuel"}]}, {"row": 119, "area": "Chi phí di chuyển", "content": "NV Trọng của P. Anh - NV3", "coa": "2412000004", "l_text": "Dầu Giây", "is_trip": false, "kind": "fuel", "kind_label": "Xăng xe/Di chuyển", "project_label": "Dầu Giây", "project_keys": ["Dầu Giây"], "items": [{"row": 119, "name": "Xăng xe máy + bảo trì xe theo định mức (lượt đi về)", "unit": "Lượt", "qty": 1, "price": 182000, "vat": 0.0, "months": [182000.0, 182000.0, 182000.0, 182000.0, 182000.0, 182000.0, 728000.0, 728000.0, 728000.0, 728000.0, 728000.0, 728000.0], "week_val": 182000.0, "type": "fuel"}]}, {"row": 121, "area": "Tăng phái - Dự án C3", "content": "3 nhân sự (Quyết toán dự án)", "coa": "XDCB05", "l_text": "ngày", "is_trip": false, "kind": "tangphai", "kind_label": "Tăng phái", "project_label": "Dự án C3", "project_keys": ["C3 - Hưng Yên", "Dự án C3"], "items": [{"row": 121, "name": "Tăng phái dự án", "unit": "Ngày", "qty": null, "price": 230000, "vat": 0.0, "months": [17940000.0, 16560000.0, 18630000.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "week_val": 4830000.0, "type": "tangphai"}]}, {"row": 122, "area": "Tăng phái - PTCN Chơn Thành", "content": "Triết", "coa": "XDCB04", "l_text": "ngày", "is_trip": false, "kind": "tangphai", "kind_label": "Tăng phái", "project_label": "PTCN Chơn Thành", "project_keys": ["PTCN Chon Thanh", "PTCN Chơn Thành"], "items": [{"row": 122, "name": "Tăng phái dự án", "unit": "Ngày", "qty": null, "price": 230000, "vat": 0.0, "months": [0.0, 0.0, 0.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0], "week_val": 1610000.0, "type": "tangphai"}]}, {"row": 123, "area": "Tăng phái - Long An", "content": "NV Huỳnh Anh của Triết - NV1", "coa": "XDCB03", "l_text": "ngày", "is_trip": false, "kind": "tangphai", "kind_label": "Tăng phái", "project_label": "Long An", "project_keys": ["Long An"], "items": [{"row": 123, "name": "Tăng phái dự án", "unit": "Ngày", "qty": null, "price": 230000, "vat": 0.0, "months": [6440000.0, 5520000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0], "week_val": 1610000.0, "type": "tangphai"}]}, {"row": 124, "area": "Tăng phái - PTCN Chơn Thành", "content": "NV Giang của Triết - NV2", "coa": "XDCB04", "l_text": "ngày", "is_trip": false, "kind": "tangphai", "kind_label": "Tăng phái", "project_label": "PTCN Chơn Thành", "project_keys": ["PTCN Chon Thanh", "PTCN Chơn Thành"], "items": [{"row": 124, "name": "Tăng phái dự án", "unit": "Ngày", "qty": null, "price": 230000, "vat": 0.0, "months": [0.0, 0.0, 0.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0], "week_val": 1610000.0, "type": "tangphai"}]}, {"row": 125, "area": "Tăng phái - MDF Chơn Thành", "content": "NV Sơn của Triết - NV3", "coa": "2412000010", "l_text": "ngày", "is_trip": false, "kind": "tangphai", "kind_label": "Tăng phái", "project_label": "MDF Chơn Thành", "project_keys": ["MDF Chơn Thành"], "items": [{"row": 125, "name": "Tăng phái dự án", "unit": "Ngày", "qty": null, "price": 230000, "vat": 0.0, "months": [0.0, 0.0, 0.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0], "week_val": 1610000.0, "type": "tangphai"}]}, {"row": 126, "area": "Tăng phái - MDF Đồng Phú", "content": "NV Sinh của Triết - NV4", "coa": "XDCB07", "l_text": "ngày", "is_trip": false, "kind": "tangphai", "kind_label": "Tăng phái", "project_label": "MDF Đồng Phú", "project_keys": ["MDF Đồng Phú"], "items": [{"row": 126, "name": "Tăng phái dự án", "unit": "Ngày", "qty": null, "price": 230000, "vat": 0.0, "months": [6440000.0, 5520000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0, 6440000.0], "week_val": 1610000.0, "type": "tangphai"}]}, {"row": 127, "area": "Tăng phái - Dự án D3", "content": "NV tuyển mới của Triết - NV5", "coa": "XDCB06", "l_text": "ngày", "is_trip": false, "kind": "tangphai", "kind_label": "Tăng phái", "project_label": "Dự án D3", "project_keys": ["D3 - Hưng Yên", "Dự án D3"], "items": [{"row": 127, "name": "Tăng phái dự án", "unit": "Ngày", "qty": null, "price": 300000, "vat": 0.0, "months": [8400000.0, 7200000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0, 8400000.0], "week_val": 2100000.0, "type": "tangphai"}]}, {"row": 128, "area": "Di chuyển - PTCN Chơn Thành", "content": "Triết / NVK Tự túc đi lại giữa các dự án", "coa": "XDCB04", "l_text": "Lít/Km", "is_trip": false, "kind": "fuel", "kind_label": "Xăng xe/Di chuyển", "project_label": "PTCN Chơn Thành", "project_keys": ["PTCN Chon Thanh", "PTCN Chơn Thành"], "items": [{"row": 128, "name": "Xăng xe ô tô + bảo trì xe theo định mức (lượt đi về)", "unit": "Lượt", "qty": 1, "price": 700000, "vat": 0.0, "months": [700000.0, 700000.0, 700000.0, 700000.0, 700000.0, 700000.0, 700000.0, 700000.0, 700000.0, 700000.0, 700000.0, 700000.0], "week_val": 700000.0, "type": "fuel"}]}, {"row": 129, "area": "Di chuyển - Long An", "content": "Nhân viên Huỳnh Anh của Triết đi lại giữa các dự án - NV1", "coa": "XDCB03", "l_text": "Lít/Km", "is_trip": false, "kind": "fuel", "kind_label": "Xăng xe/Di chuyển", "project_label": "Long An", "project_keys": ["Long An"], "items": [{"row": 129, "name": "Xăng xe máy + bảo trì xe theo định mức (lượt đi về)", "unit": "Lượt", "qty": 1, "price": 175000, "vat": 0.0, "months": [175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0], "week_val": 175000.0, "type": "fuel"}]}, {"row": 130, "area": "Di chuyển - PTCN Chơn Thành", "content": "Nhân viên Giang của Triết đi lại giữa các dự án - NV2", "coa": "XDCB04", "l_text": "Lít/Km", "is_trip": false, "kind": "fuel", "kind_label": "Xăng xe/Di chuyển", "project_label": "PTCN Chơn Thành", "project_keys": ["PTCN Chon Thanh", "PTCN Chơn Thành"], "items": [{"row": 130, "name": "Xăng xe máy + bảo trì xe theo định mức (lượt đi về)", "unit": "Lượt", "qty": 1, "price": 175000, "vat": 0.0, "months": [175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0], "week_val": 175000.0, "type": "fuel"}]}, {"row": 131, "area": "Di chuyển - MDF Chơn Thành", "content": "Nhân viên Sơn của Triết đi lại giữa các dự án - NV3", "coa": "2412000010", "l_text": "Lít/Km", "is_trip": false, "kind": "fuel", "kind_label": "Xăng xe/Di chuyển", "project_label": "MDF Chơn Thành", "project_keys": ["MDF Chơn Thành"], "items": [{"row": 131, "name": "Xăng xe máy + bảo trì xe theo định mức (lượt đi về)", "unit": "Lượt", "qty": 1, "price": 175000, "vat": 0.0, "months": [175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0], "week_val": 175000.0, "type": "fuel"}]}, {"row": 132, "area": "Di chuyển - MDF Đồng Phú", "content": "Nhân viên  Sinh của Triết đi lại giữa các dự án - NV4", "coa": "XDCB07", "l_text": "Lít/Km", "is_trip": false, "kind": "fuel", "kind_label": "Xăng xe/Di chuyển", "project_label": "MDF Đồng Phú", "project_keys": ["MDF Đồng Phú"], "items": [{"row": 132, "name": "Xăng xe máy + bảo trì xe theo định mức (lượt đi về)", "unit": "Lượt", "qty": 1, "price": 175000, "vat": 0.0, "months": [175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0], "week_val": 175000.0, "type": "fuel"}]}, {"row": 133, "area": "Di chuyển - Dự án D3", "content": "Nhân viên Tuyển mới của Triết đi lại giữa các dự án - NV5", "coa": "XDCB06", "l_text": "Lít/Km", "is_trip": false, "kind": "fuel", "kind_label": "Xăng xe/Di chuyển", "project_label": "Dự án D3", "project_keys": ["D3 - Hưng Yên", "Dự án D3"], "items": [{"row": 133, "name": "Xăng xe máy + bảo trì xe theo định mức (lượt đi về)", "unit": "Lượt", "qty": 1, "price": 175000, "vat": 0.0, "months": [175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0, 175000.0], "week_val": 175000.0, "type": "fuel"}]}], "std": {"ticket": [2700000.0, 0.1, 2.0], "taxi": [200000.0, 0.0, 4.0], "fuel": [175000, 0.0, 1], "hotel": [600000.0, 0.1, 3.0], "meal": [200000.0, 0.0, 4.0], "tangphai": [300000, 0.0, null], "laundry": [30000.0, 0.0, 5.0]}, "projects": ["C3", "C3 - Hưng Yên", "Chi phí công tác phí", "Chi phí vé máy bay", "D3", "D3 - Hưng Yên", "Dầu Giây", "Đi vào miền Nam họp", "Dự án C3", "Dự án D3", "Long An", "MDF Chơn Thành", "MDF Đồng Phú", "PCK", "Phùng Chí Kiên", "PTCN Chon Thanh", "PTCN Chơn Thành", "Sala Da Nang", "SALA Quy nhơn", "Sala quy nhơn", "Sala Quy Nhơn", "Thái Nguyên", "Yên phong", "YM2", "YM3"], "names": ["B A Vũ/NV miến Bắc", "B A Vũ/NV chi phí khách sạn", "NVM /NV miến Bắc", "Anh Hồng", "Anh Tiên", "Anh Phan Anh", "NV4", "NV3 Trọng", "NV5 Quyết", "Anh Triết", "NV2", "NV5", "NV3", "Phan Anh", "NV B A Vũ", "NVM", "NV Trọng", "NV Sul", "NV Quyết", "NV Mới", "3 nhân sự", "Triết", "NV Huỳnh Anh", "NV Giang", "NV Sơn", "NV Sinh", "NV tuyển mới", "Triết / NVK Tự túc", "Nhân viên Huỳnh Anh", "Nhân viên Giang", "Nhân viên Sơn", "Nhân viên  Sinh", "Nhân viên Tuyển mới"], "logo_uri": "data:image/jpeg;base64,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"};
+
+const SECTIONS = [
+  ["1", "Chi phí di chuyển"],
+  ["2", "Chi phí lưu trú (Khách sạn, Nhà nghỉ,… v.v.)"],
+  ["3", "Phụ cấp Công tác phí"],
+  ["4", "Chi phí tiếp khách (nếu có)"],
+  ["5", "Chi phí khác (nếu có)"],
+];
+const TYPE_SECTION = { ticket:"1", taxi:"1", fuel:"1", hotel:"2", meal:"3", tangphai:"3", laundry:"5", daily:"5", other:"5" };
+const TYPE_ORDER = ["ticket","taxi","fuel","hotel","meal","tangphai","laundry","daily","other"];
+const DEFAULT_LABEL = {
+  ticket:"Vé máy bay/ tàu xe", taxi:"Đi lại taxi", fuel:"Xăng xe + bảo trì xe theo định mức",
+  hotel:"Khách sạn", meal:"Ăn uống", tangphai:"Tăng phái dự án", laundry:"Phí giặt ủi"
+};
+const DEFAULT_UNIT = { ticket:"Chuyến", taxi:"Chuyến", fuel:"Lượt", hotel:"Ngày", meal:"Ngày", tangphai:"Ngày", laundry:"Ngày" };
+const STANDARD_TYPES = ["ticket","taxi","hotel","meal","laundry"];
+const SL_MAC_DINH = { ticket:2, taxi:4, fuel:1 };
+const CACH_TINH = { hotel:"dem", meal:"ngay", laundry:"ngay", tangphai:"ngay", daily:"ngay" };
+const HONORIFIC = new Set(["anh","chi","a","c","em","ong","ba","nv","nvm","nhan","vien","mr","ms"]);
+const NON_PROJECT_UNITS = new Set(["ngay","dem","chuyen","luot","lit km","lit","km","thang","lan"]);
+
+const state = {
+  db: EMBEDDED_DB,
+  cands: [],
+  selectedId: "none",
+  priceBlock: null,
+  lines: [],
+  months: [],
+  info: null,
+  msgs: [],
+  members: [],      // danh sách thành viên khi đi công tác nhiều người (2, 3+ người)
+  groupLines: [],   // bảng chi phí tổng hợp của cả đoàn (hiển thị & sửa trực tiếp)
+  viewMode: "single", // "single" | "group"
+  editingMemberIdx: null, // vị trí thành viên đang chọn sửa trong đoàn
+};
+
+// ============================ TIỆN ÍCH ============================
+function norm(s) {
+  if (s == null) return "";
+  return String(s)
+    .replace(/đ/g, "d").replace(/Đ/g, "D")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9]+/g, " ").toLowerCase().trim().replace(/\s+/g, " ");
+}
+function initials(s) { return norm(s).split(" ").filter(Boolean).map(w => w[0]).join(""); }
+function fmt(n) {
+  if (n == null || n === "" || Number.isNaN(Number(n))) return "";
+  const r = Math.round(Number(n));
+  const s = Math.abs(r).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return r < 0 ? "-" + s : s;
+}
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function parseVNDate(s) {
+  const txt = String(s || "").trim();
+  let d, m, y;
+  let match = txt.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/);
+  if (match) {
+    d = Number(match[1]); m = Number(match[2]); y = Number(match[3]);
+    if (y < 100) y += 2000;
+  } else if ((match = txt.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) {
+    y = Number(match[1]); m = Number(match[2]); d = Number(match[3]);
+  } else {
+    throw new Error(`Ngày không hợp lệ: '${txt}' (định dạng dd/mm/yyyy)`);
+  }
+  const dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) {
+    throw new Error(`Ngày không tồn tại: '${txt}'`);
+  }
+  return dt;
+}
+function fmtDateISO(dt) {
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, "0");
+  const d = String(dt.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+function bindDateInput(textId, pickId) {
+  const txt = $(textId), pick = $(pickId);
+  pick.addEventListener("change", () => {
+    if (!pick.value) return;
+    const dt = parseVNDate(pick.value);
+    txt.value = fmtDateVN(dt);
+  });
+  txt.addEventListener("blur", () => {
+    try {
+      const dt = parseVNDate(txt.value);
+      txt.value = fmtDateVN(dt);
+      pick.value = fmtDateISO(dt);
+    } catch {}
+  });
+}
+function fmtDateVN(dt) {
+  const d = String(dt.getDate()).padStart(2, "0");
+  const m = String(dt.getMonth() + 1).padStart(2, "0");
+  return `${d}/${m}/${dt.getFullYear()}`;
+}
+function fmtDateCompact(dt) {
+  return `${String(dt.getDate()).padStart(2,"0")}${String(dt.getMonth()+1).padStart(2,"0")}${dt.getFullYear()}`;
+}
+function dayList(start, end, mode, excludeSunday = true) {
+  const diff = Math.round((end - start) / 86400000);
+  const n = diff + (mode === "ngay" ? 1 : 0);
+  const out = [];
+  for (let i = 0; i < Math.max(n, 0); i++) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    if (!excludeSunday || d.getDay() !== 0) out.push(d); // 0 = Chủ nhật
+  }
+  return out;
+}
+function countSundays(start, end, mode = "ngay") {
+  return dayList(start, end, mode, false).filter(d => d.getDay() === 0).length;
+}
+function splitTrips(q, months) {
+  if (months.length === 1) return { [months[0]]: q };
+  const first = Math.ceil(q / 2);
+  const res = {};
+  months.forEach(m => res[m] = 0);
+  res[months[0]] = first;
+  res[months[months.length - 1]] += q - first;
+  return res;
+}
+function blockItem(b, typ) { return b ? (b.items.find(it => it.type === typ) || null) : null; }
+function blockMonthTotal(b, m) { return b ? b.items.reduce((s, it) => s + (it.months[m - 1] || 0), 0) : 0; }
+
+// ============================ NHẬN DIỆN ============================
+function stripHon(ts) {
+  const a = ts.slice();
+  while (a.length > 1 && (HONORIFIC.has(a[0]) || /^nv\d*$/.test(a[0]))) a.shift();
+  return a;
+}
+function nameScore(fullName, content) {
+  const toks = stripHon(norm(fullName).split(" ").filter(Boolean));
+  if (!toks.length) return [0, ""];
+  const fam = toks[0], given = toks[toks.length - 1], mids = toks.slice(1, -1);
+  const parts = String(content).split(/\bcủa\b/i);
+  const subj = norm(parts[0]).split(" ").filter(Boolean);
+  const owner = parts.length > 1 ? norm(parts[1]).split(" ").filter(Boolean) : [];
+
+  function score(ts) {
+    if (!ts.length) return 0;
+    if (toks.length === 1) return ts[ts.length - 1] === given ? 1.5 : (ts.includes(given) ? 1 : 0);
+    for (let i = 0; i < ts.length; i++) {
+      const t = ts[i];
+      const win = ts.slice(i + 1, i + 1 + mids.length + 2);
+      if (t === fam && win.includes(given)) {
+        return (mids.length && mids.every(m => ts.includes(m))) ? 4 : 3;
+      }
+      if (t === fam[0] && win.includes(given)) {
+        return (mids.length && mids.some(m => win.includes(m[0]))) ? 3 : 2.5;
+      }
+    }
+    return (ts[0] === given || ts[ts.length - 1] === given) ? 1 : 0;
+  }
+  const s = score(stripHon(subj));
+  if (s) return [s, "Khớp tên"];
+  if (owner.length && score(stripHon(owner)) >= 2.5) return [0.5, "Nhân viên của người này"];
+  return [0, ""];
+}
+function projectScore(proj, block) {
+  const p = norm(proj);
+  if (!p) return 0;
+  let best = 0;
+  for (const k of block.project_keys) {
+    const nk = norm(k);
+    if (!nk) continue;
+    if (nk === p || initials(k) === p.replace(/ /g, "") || initials(proj) === nk.replace(/ /g, "")) {
+      best = Math.max(best, 2);
+    } else if ((p.length >= 2 && nk.includes(p)) || (nk.length >= 2 && p.includes(nk))) {
+      best = Math.max(best, 1.5);
+    }
+  }
+  return best;
+}
+function findCandidates(db, fullName, proj, months) {
+  const kindBonus = { trip: 0.2, tangphai: 0.1, fuel: 0.05 };
+  const cands = [];
+  for (const b of db.blocks) {
+    if (!b.items.length) continue;
+    const [ns, why] = nameScore(fullName, b.content);
+    const ps = projectScore(proj, b);
+    if (ns === 0) continue;
+    const hasBudget = months.filter(m => blockMonthTotal(b, m) > 0);
+    const total = ns * 10 + ps * 6 + (hasBudget.length ? 1 : 0) + (kindBonus[b.kind] || 0);
+    cands.push({ block: b, name: ns, proj: ps, score: total, why, months_budget: hasBudget });
+  }
+  cands.sort((a, b) => b.score - a.score);
+  return cands;
+}
+function findCompanionBlock(db, block) {
+  if (!block || (block.kind !== "tangphai" && block.kind !== "fuel")) return null;
+  const wantKind = block.kind === "tangphai" ? "fuel" : "tangphai";
+  const cleanSubj = txt => norm(String(txt).split(/\bcủa\b/i)[0]).split(" ")
+    .filter(t => t && !HONORIFIC.has(t) && !/^nv\d*$/.test(t)).join(" ");
+  const bSubj = cleanSubj(block.content);
+  const bProjs = new Set(block.project_keys.map(norm).filter(Boolean));
+  if (!bProjs.size) return null;
+  for (const other of db.blocks) {
+    if (other === block || other.kind !== wantKind) continue;
+    const hasCommonProj = other.project_keys.some(k => bProjs.has(norm(k)));
+    if (!hasCommonProj) continue;
+    const oSubj = cleanSubj(other.content);
+    if (oSubj === bSubj || (bSubj && oSubj.includes(bSubj)) || (oSubj && bSubj.includes(oSubj))) {
+      return other;
+    }
+  }
+  return null;
+}
+
+// ============================ TÍNH CHI PHÍ ============================
+function recalc(ln) {
+  const mult = ln.days != null ? (ln.days || 0) * ln.qty : ln.qty;
+  ln.amount_vat = Math.round(mult * ln.price);
+  ln.amount_ex = Math.round(ln.amount_vat / (1 + (ln.vat || 0)));
+  ln.price_ex = Math.round(ln.price / (1 + (ln.vat || 0)));
+  ln.diff = ln.amount_vat - Math.round(ln.budget);
+  if (!ln.custom_note) {
+    if (ln.budget > 0) {
+      ln.note = `NS T${String(ln.month).padStart(2,"0")}/${state.db.budget_year}` + (ln.src_row ? ` (dòng ${ln.src_row})` : "");
+    } else {
+      ln.note = `T${String(ln.month).padStart(2,"0")}: không có NS`;
+    }
+  }
+  return ln;
+}
+function totals(lines) {
+  return lines.reduce((acc, l) => {
+    acc.amount_ex += l.amount_ex;
+    acc.amount_vat += l.amount_vat;
+    acc.budget += l.budget;
+    acc.diff += l.diff;
+    return acc;
+  }, { amount_ex: 0, amount_vat: 0, budget: 0, diff: 0 });
+}
+function buildLines(db, block, start, end, persons, priceBlock, capToBudget) {
+  const workDays = dayList(start, end, "ngay");
+  const months = [...new Set((workDays.length ? workDays : [start, end]).map(d => d.getMonth() + 1))].sort((a,b) => a - b);
+  const yearsOk = start.getFullYear() === db.budget_year && end.getFullYear() === db.budget_year;
+  const src = block || priceBlock;
+  const companion = block ? findCompanionBlock(db, block) : null;
+
+  let types = [];
+  if (block && !block.is_trip) {
+    for (const bCur of [block, companion]) {
+      if (!bCur) continue;
+      for (const it of bCur.items) {
+        if (!types.includes(it.type) && TYPE_SECTION[it.type]) types.push(it.type);
+      }
+    }
+  } else {
+    types = STANDARD_TYPES.slice();
+    if (src) {
+      for (const it of src.items) {
+        if (!types.includes(it.type) && TYPE_SECTION[it.type]) types.push(it.type);
+      }
+    }
+  }
+  types.sort((a, b) => TYPE_ORDER.indexOf(a) - TYPE_ORDER.indexOf(b));
+
+  const monthHasBudget = m => yearsOk && ((block ? blockMonthTotal(block, m) : 0) + (companion ? blockMonthTotal(companion, m) : 0)) > 0;
+  const lines = [];
+
+  for (const t of types) {
+    const itBudget = blockItem(block, t) || blockItem(companion, t);
+    const itPrice = blockItem(src, t) || blockItem(companion, t);
+    let price = null, vat = 0, qtyCfg = null;
+    if (itPrice && itPrice.price) {
+      price = itPrice.price; vat = itPrice.vat || 0; qtyCfg = itPrice.qty;
+    } else {
+      if (db.std[t]) [price, vat, qtyCfg] = db.std[t];
+      if (itPrice) { vat = itPrice.vat || vat; qtyCfg = itPrice.qty || qtyCfg; }
+    }
+    if (price == null) continue;
+    const label = (itPrice ? itPrice.name : (DEFAULT_LABEL[t] || t)).trim();
+    const rawUnit = (itPrice && itPrice.unit) ? itPrice.unit : (DEFAULT_UNIT[t] || "");
+    const unit = rawUnit ? rawUnit.charAt(0).toUpperCase() + rawUnit.slice(1).toLowerCase() : "";
+
+    let perMonth = {}, daily = false;
+    if (t === "ticket" || t === "taxi" || t === "fuel") {
+      const baseQ = Math.round(qtyCfg || SL_MAC_DINH[t] || 1);
+      const q = (t === "ticket") ? baseQ * persons : baseQ;
+      perMonth = splitTrips(q, months);
+    } else {
+      const mode = CACH_TINH[t] || "ngay";
+      for (const d of dayList(start, end, mode)) {
+        const mm = d.getMonth() + 1;
+        perMonth[mm] = (perMonth[mm] || 0) + 1;
+      }
+      daily = true;
+    }
+
+    for (const m of months) {
+      let n = perMonth[m] || 0;
+      const budget = (itBudget && yearsOk) ? (itBudget.months[m - 1] || 0) : 0;
+      if (capToBudget && monthHasBudget(m)) {
+        const denom = daily ? (price * persons) : price;
+        if (budget > 0 && denom > 0) {
+          let bMax = Math.round(budget / denom);
+          if (Math.round(bMax * denom) > Math.round(budget)) bMax = Math.floor(budget / denom);
+          if (n > bMax) n = Math.max(bMax, 0);
+        } else {
+          n = 0;
+        }
+      }
+      if (n === 0 && budget === 0) continue;
+      const ln = {
+        type: t, section: TYPE_SECTION[t] || "5", month: m,
+        name: label + (months.length > 1 ? ` (T${String(m).padStart(2,"0")})` : ""),
+        unit, price, vat: vat || 0, budget,
+        days: daily ? n : null, qty: daily ? persons : n,
+        src_row: itBudget ? itBudget.row : null,
+        custom_note: false,
+      };
+      recalc(ln);
+      lines.push(ln);
+    }
+  }
+  return { lines, months, companion };
+}
+
+function transportText(info) {
+  const tr = (info.transport || "Đặt vé máy bay").trim();
+  if (norm(tr) === norm("Đặt vé máy bay")) return `Đặt vé máy bay cho nhân sự ${info.name}`;
+  return tr;
+}
+
+// ============================ RENDER GIAO DIỆN ============================
+const $ = id => document.getElementById(id);
+
+function initDropdowns() {
+  $("dlNames").innerHTML = state.db.names.map(n => `<option value="${esc(n)}">`).join("");
+  $("dlProjs").innerHTML = state.db.projects.map(p => `<option value="${esc(p)}">`).join("");
+  $("fileBadge").textContent = `File NS: ${state.db.excel_name} | ${state.db.blocks.length} dòng kế hoạch`;
+  if (state.db.logo_uri) $("topLogo").src = state.db.logo_uri;
+  else $("topLogo").style.display = "none";
+}
+
+function getInfo() {
+  const start = parseVNDate($("inpFrom").value);
+  const end = parseVNDate($("inpTo").value);
+  if (end < start) throw new Error("Đến ngày phải sau hoặc bằng Từ ngày");
+  const proj = $("inpProj").value.trim();
+  return {
+    name: $("inpName").value.trim(),
+    dept: $("inpDept").value.trim() || state.db.default_dept,
+    start, end, project: proj,
+    persons: Math.max(1, parseInt($("inpPersons").value || "1", 10)),
+    purpose: $("inpPurpose").value.trim() || `Công tác dự án ${proj}`,
+    transport: $("inpTransport").value.trim() || "Đặt vé máy bay",
+    cap_to_budget: $("chkCapBudget").checked,
+  };
+}
+
+function doLookup() {
+  let info;
+  try { info = getInfo(); } catch (e) { alert(e.message); return; }
+  const workDays = dayList(info.start, info.end, "ngay");
+  const months = [...new Set((workDays.length ? workDays : [info.start, info.end]).map(d => d.getMonth() + 1))].sort((a,b) => a - b);
+  const cands = findCandidates(state.db, info.name, info.project, months);
+  const exact = cands.filter(c => c.name >= 1 && c.proj > 0);
+  const named = cands.filter(c => c.name >= 1);
+  const msgs = [];
+  let chosen = null, priceBlock = null;
+  if (exact.length) {
+    chosen = exact[0].block;
+    msgs.push(`Tìm thấy ngân sách: dòng ${chosen.row} – ${chosen.content} [${chosen.project_label}]`);
+  } else {
+    priceBlock = named.length ? named[0].block : null;
+    msgs.push(`KHÔNG có dòng ngân sách cho '${info.name}' + dự án '${info.project}' → NGOÀI KHNS (ngân sách = 0).`);
+    if (priceBlock) msgs.push(`Đơn giá lấy theo dòng ${priceBlock.row}: ${priceBlock.content}`);
+  }
+  state.cands = cands;
+  state.info = info;
+  state.priceBlock = priceBlock;
+  state.msgs = msgs;
+  state.selectedId = chosen ? String(cands.findIndex(c => c.block === chosen)) : "none";
+  state.viewMode = "single";
+  renderCandidates();
+  applySelection();
+}
+
+function renderCandidates() {
+  const tb = $("candBody");
+  const rows = [`<tr data-id="none" class="${state.selectedId === "none" ? "selected" : ""}">
+    <td class="c">—</td><td>(Không dùng ngân sách – NGOÀI KHNS, NS = 0)</td><td></td><td></td><td></td>
+  </tr>`];
+  state.cands.forEach((c, idx) => {
+    const b = c.block;
+    const bCls = b.kind === "trip" ? "badge-trip" : (b.kind === "tangphai" ? "badge-tp" : "badge-fuel");
+    const match = `<span class="badge ${bCls}">${esc(b.kind_label)}</span> ${esc(c.why)}${c.proj ? " + đúng dự án" : " / khác dự án"}`;
+    const mb = c.months_budget.map(m => "T" + String(m).padStart(2,"0")).join(", ") || "không có";
+    rows.push(`<tr data-id="${idx}" class="${state.selectedId === String(idx) ? "selected" : ""}">
+      <td class="c">${b.row}</td>
+      <td>${esc(b.content)}</td>
+      <td>${esc(b.project_label)}</td>
+      <td>${match}</td>
+      <td>${esc(mb)}</td>
+    </tr>`);
+  });
+  tb.innerHTML = rows.join("");
+  tb.querySelectorAll("tr").forEach(tr => {
+    tr.addEventListener("click", () => {
+      state.selectedId = tr.dataset.id;
+      renderCandidates();
+      applySelection();
+    });
+  });
+}
+
+function applySelection() {
+  if (!state.info) return;
+  let info;
+  try { info = getInfo(); } catch { info = state.info; }
+  state.info = info;
+  const block = state.selectedId === "none" ? null : state.cands[Number(state.selectedId)].block;
+  const pb = block ? null : state.priceBlock;
+  const { lines, months, companion } = buildLines(state.db, block, info.start, info.end, info.persons, pb, info.cap_to_budget);
+  state.lines = lines;
+  state.months = months;
+  state.viewMode = "single";
+
+  // Tự gợi ý phương tiện di chuyển
+  const hasTicket = lines.some(l => l.type === "ticket");
+  const fuelNames = lines.filter(l => l.type === "fuel").map(l => norm(l.name));
+  if (hasTicket) $("inpTransport").value = "Đặt vé máy bay";
+  else if (fuelNames.some(n => n.includes("xe may"))) $("inpTransport").value = "Tự túc bằng xe máy cá nhân";
+  else if (fuelNames.some(n => n.includes("o to"))) $("inpTransport").value = "Tự túc bằng xe ô tô cá nhân";
+
+  renderLines();
+  const mb = months.filter(m => lines.some(l => l.month === m && l.budget > 0));
+  const nb = months.filter(m => !mb.includes(m));
+  const nDays = dayList(info.start, info.end, "ngay").length;
+  const nNights = dayList(info.start, info.end, "dem").length;
+  const nSun = countSundays(info.start, info.end, "ngay");
+  const txt = block
+    ? [`Đang dùng dòng ${block.row} [${block.kind_label}]: ${block.content} [${block.project_label}]` + (companion ? `  +  ghép dòng ${companion.row} [${companion.kind_label}]` : "")]
+    : state.msgs.slice();
+  txt.push(
+    `Số ngày công tác (T2–T7): ${nDays} ngày / ${nNights} đêm` +
+    (nSun ? ` (đã trừ ${nSun} ngày Chủ nhật)` : " (không có Chủ nhật)") +
+    (info.cap_to_budget ? "   |   ★ Chế độ: Tính theo số ngày NS (dự phòng ngày đi)" : "") +
+    `   |   Tháng CÓ NS: ${mb.map(m => "T"+String(m).padStart(2,"0")).join(", ") || "không"}` +
+    `   |   Tháng KHÔNG có NS (=0): ${nb.map(m => "T"+String(m).padStart(2,"0")).join(", ") || "không"}`
+  );
+  if (info.start.getFullYear() !== state.db.budget_year || info.end.getFullYear() !== state.db.budget_year) {
+    txt.push(`⚠ Ngày công tác ngoài năm ngân sách ${state.db.budget_year} → ngân sách = 0`);
+  }
+  $("infoMsg").textContent = txt.join("\n");
+}
+
+function activeLines() {
+  return (state.viewMode === "group" && state.members.length > 0) ? state.groupLines : state.lines;
+}
+
+function renderLines() {
+  const isGroupView = state.viewMode === "group" && state.members.length > 0;
+  const list = activeLines();
+  list.sort((a, b) => Number(a.section) - Number(b.section));
+
+  // Cập nhật tiêu đề & tab chuyển đổi khi có đoàn nhiều người
+  const tabs = $("costModeTabs");
+  if (state.members.length > 0) {
+    tabs.style.display = "inline-flex";
+    const totalP = state.members.reduce((s, m) => s + (m.info.persons || 1), 0);
+    $("tabGroupCosts").textContent = `👥 Tổng hợp cả đoàn (${totalP} người)`;
+    $("tabGroupCosts").className = "btn btn-sm" + (isGroupView ? " btn-primary" : "");
+    $("tabSingleCosts").className = "btn btn-sm" + (!isGroupView ? " btn-primary" : "");
+    $("costCardTitle").innerHTML = isGroupView
+      ? `3. CHI PHÍ DỰ KIẾN — TỔNG HỢP CẢ ĐOÀN (${totalP} người) <small>(Sửa trực tiếp trên từng ô)</small>`
+      : `3. CHI PHÍ DỰ KIẾN — NGƯỜI ĐANG TRA CỨU <small>(Bấm '👥 + Thêm người vào đoàn' để gộp vào đoàn)</small>`;
+  } else {
+    tabs.style.display = "none";
+    $("costCardTitle").innerHTML = `3. CHI PHÍ DỰ KIẾN <small>(Sửa trực tiếp trên từng ô • Chỉ tính T2–T7, không tính Chủ nhật)</small>`;
+  }
+
+  const cnt = {};
+  const tb = $("costBody");
+  const rowsHtml = list.map((l, idx) => {
+    cnt[l.section] = (cnt[l.section] || 0) + 1;
+    const cls = l.budget === 0 ? "nobudget" : (l.diff > 0 ? "over" : "");
+    return `<tr class="${cls}" data-idx="${idx}">
+      <td class="c"><b>${l.section}.${cnt[l.section]}</b></td>
+      <td><input class="cell-edit" data-k="name" value="${esc(l.name)}"></td>
+      <td><input class="cell-edit num" data-k="days" type="number" min="0" value="${l.days != null ? l.days : ""}" placeholder="—"></td>
+      <td><input class="cell-edit" data-k="unit" value="${esc(l.unit)}"></td>
+      <td><input class="cell-edit num" data-k="qty" type="number" min="0" value="${l.qty}"></td>
+      <td><input class="cell-edit num" data-k="price" type="number" min="0" step="1000" value="${Math.round(l.price)}"></td>
+      <td><input class="cell-edit num" data-k="vat" type="number" min="0" max="100" value="${Math.round((l.vat || 0) * 100)}"></td>
+      <td class="r">${fmt(l.price_ex)}</td>
+      <td class="r"><b>${fmt(l.amount_vat)}</b></td>
+      <td class="r">${fmt(l.budget)}</td>
+      <td class="r">${fmt(l.diff)}</td>
+      <td><input class="cell-edit" data-k="note" value="${esc(l.note)}"></td>
+      <td class="c"><button class="btn-icon" title="Xóa dòng" data-del="${idx}">🗑</button></td>
+    </tr>`;
+  });
+
+  const t = totals(list);
+  const inPlan = t.budget > 0;
+  const totalPersons = isGroupView
+    ? state.members.reduce((s, m) => s + (m.info.persons || 1), 0)
+    : (state.info ? (state.info.persons || 1) : 1);
+  const totalDays = isGroupView
+    ? state.members.reduce((s, m) => s + m.daysCount, 0)
+    : (state.info ? memberEffectiveDays(state.info, state.lines) : 0);
+
+  // Hàng TỔNG CỘNG ngay cuối bảng chi phí
+  rowsHtml.push(`<tr style="background:#e9f1f9;font-weight:700;color:#163a5c">
+    <td colspan="2" class="c">TỔNG CỘNG (${totalPersons} người)</td>
+    <td class="c">${totalDays} ngày</td>
+    <td colspan="4" class="r" style="font-weight:600;color:#475569">Chưa VAT: ${fmt(t.amount_ex)}</td>
+    <td class="r"></td>
+    <td class="r">${fmt(t.amount_vat)}</td>
+    <td class="r">${fmt(t.budget)}</td>
+    <td class="r">${fmt(t.diff)}</td>
+    <td class="c">${inPlan ? "Trong KHNS" : "Ngoài KHNS"}</td>
+    <td></td>
+  </tr>`);
+  tb.innerHTML = rowsHtml.join("");
+
+  tb.querySelectorAll("input.cell-edit").forEach(inp => {
+    inp.addEventListener("change", () => {
+      const idx = Number(inp.closest("tr").dataset.idx);
+      const ln = list[idx];
+      const k = inp.dataset.k;
+      const v = inp.value.trim();
+      if (k === "name") { if (v) ln.name = v; }
+      else if (k === "unit") ln.unit = v;
+      else if (k === "note") { ln.note = v; ln.custom_note = true; }
+      else if (k === "days") ln.days = v === "" ? null : Math.max(0, parseInt(v, 10) || 0);
+      else if (k === "qty") ln.qty = Math.max(0, parseInt(v, 10) || 0);
+      else if (k === "price") ln.price = Math.max(0, parseFloat(v) || 0);
+      else if (k === "vat") ln.vat = Math.max(0, (parseFloat(v) || 0) / 100);
+      recalc(ln);
+      renderLines();
+      if (isGroupView) renderGroup(false);
+    });
+  });
+  tb.querySelectorAll("button[data-del]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      list.splice(Number(btn.dataset.del), 1);
+      renderLines();
+      if (isGroupView) renderGroup(false);
+    });
+  });
+
+  $("summaryBar").innerHTML = `
+    <span>Ngày công (T2–T7): <strong>${totalDays} ngày</strong></span>
+    <span>Chưa VAT: <strong>${fmt(t.amount_ex)}</strong></span>
+    <span>Gồm VAT: <strong>${fmt(t.amount_vat)}</strong></span>
+    <span>Ngân sách: <strong>${fmt(t.budget)}</strong></span>
+    <span>Chênh lệch: <strong>${fmt(t.diff)}</strong></span>
+    <span class="status-pill ${inPlan ? "status-in" : "status-out"}">
+      ${inPlan ? "✓ TRONG kế hoạch ngân sách" : "✕ NGOÀI kế hoạch ngân sách"}
+    </span>`;
+}
+
+// ============================ ĐOÀN CÔNG TÁC NHIỀU NGƯỜI ============================
+function memberEffectiveDays(info, lines) {
+  // Nếu bật chế độ theo ngày NS, lấy số ngày lớn nhất trong bảng chi phí; ngược lại lấy số ngày T2-T7
+  const rawDays = dayList(info.start, info.end, "ngay").length;
+  if (info.cap_to_budget) {
+    const dailyMax = lines.reduce((mx, l) => l.days != null ? Math.max(mx, l.days) : mx, 0);
+    if (dailyMax > 0) return dailyMax * (info.persons || 1);
+  }
+  return rawDays * (info.persons || 1);
+}
+
+function updateMemberActionButtons() {
+  const btn = $("btnAddMember");
+  const cancelBtn = $("btnCancelEditMember");
+  if (state.editingMemberIdx != null && state.members[state.editingMemberIdx]) {
+    const m = state.members[state.editingMemberIdx];
+    btn.textContent = `💾 Cập nhật người #${state.editingMemberIdx + 1} (${m.info.name})`;
+    btn.className = "btn btn-success";
+    cancelBtn.style.display = "inline-flex";
+  } else {
+    state.editingMemberIdx = null;
+    btn.textContent = "👥 + Thêm người vào đoàn";
+    btn.className = "btn";
+    cancelBtn.style.display = "none";
+  }
+}
+
+function editMember(idx) {
+  const m = state.members[idx];
+  if (!m) return;
+  state.editingMemberIdx = idx;
+  // Nạp lại toàn bộ thông tin của thành viên lên form
+  $("inpName").value = m.info.name;
+  $("inpDept").value = m.info.dept;
+  $("inpFrom").value = fmtDateVN(m.info.start);
+  $("pickFrom").value = fmtDateISO(m.info.start);
+  $("inpTo").value = fmtDateVN(m.info.end);
+  $("pickTo").value = fmtDateISO(m.info.end);
+  $("inpProj").value = m.info.project;
+  $("inpPersons").value = String(m.info.persons || 1);
+  $("inpPurpose").value = m.info.rawPurpose != null ? m.info.rawPurpose : m.info.purpose;
+  $("inpTransport").value = m.info.transport || "Đặt vé máy bay";
+  $("chkCapBudget").checked = !!m.info.cap_to_budget;
+
+  // Tra cứu lại danh sách dòng ngân sách cho người này nhưng giữ nguyên các dòng chi phí đã lưu của họ
+  const workDays = dayList(m.info.start, m.info.end, "ngay");
+  const months = [...new Set((workDays.length ? workDays : [m.info.start, m.info.end]).map(d => d.getMonth() + 1))].sort((a,b) => a - b);
+  const cands = findCandidates(state.db, m.info.name, m.info.project, months);
+  const named = cands.filter(c => c.name >= 1);
+  state.cands = cands;
+  state.info = { ...m.info };
+  state.priceBlock = named.length ? named[0].block : null;
+  state.months = months;
+  const savedRow = m.selectedRow;
+  const foundIdx = savedRow != null ? cands.findIndex(c => c.block.row === savedRow) : -1;
+  state.selectedId = foundIdx >= 0 ? String(foundIdx) : "none";
+  state.lines = m.lines.map(l => ({ ...l }));
+  state.viewMode = "single";
+
+  renderCandidates();
+  updateMemberActionButtons();
+  renderGroup(false);
+  renderLines();
+  $("inpName").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function cancelEditMember() {
+  state.editingMemberIdx = null;
+  updateMemberActionButtons();
+  if (state.members.length > 0) state.viewMode = "group";
+  renderGroup(false);
+  renderLines();
+}
+
+function addCurrentToGroup() {
+  if (!state.lines.length) { alert("Hãy bấm TRUY XUẤT hoặc thêm chi phí cho nhân sự hiện tại trước."); return; }
+  let info;
+  try { info = getInfo(); } catch (e) { alert(e.message); return; }
+  if (!info.name) { alert("Vui lòng nhập Họ tên nhân viên."); return; }
+  info.rawPurpose = $("inpPurpose").value.trim();
+  const clonedLines = state.lines.map(l => ({ ...l, member_name: info.name }));
+  const daysCount = memberEffectiveDays(info, clonedLines);
+  const selectedRow = (state.selectedId !== "none" && state.cands[Number(state.selectedId)])
+    ? state.cands[Number(state.selectedId)].block.row
+    : null;
+  const entry = { info: { ...info }, lines: clonedLines, daysCount, selectedRow };
+
+  if (state.editingMemberIdx != null && state.members[state.editingMemberIdx]) {
+    state.members[state.editingMemberIdx] = entry;
+    state.editingMemberIdx = null;
+  } else {
+    state.members.push(entry);
+    $("inpName").value = "";
+    $("inpName").focus();
+  }
+  state.viewMode = "group";
+  updateMemberActionButtons();
+  renderGroup(true);
+  renderLines();
+}
+
+function mergeGroupLines(members, sharedHotel) {
+  const multi = members.length > 1;
+  if (!multi) return members[0].lines.map(l => ({ ...l }));
+
+  const merged = [];
+  const hotelByMonth = new Map();
+
+  for (const m of members) {
+    for (const l of m.lines) {
+      if (sharedHotel && l.type === "hotel") {
+        const key = String(l.month || 0);
+        if (!hotelByMonth.has(key)) hotelByMonth.set(key, []);
+        hotelByMonth.get(key).push({ line: l, memberName: m.info.name });
+      } else {
+        merged.push({ ...l, name: `${l.name} (${m.info.name})` });
+      }
+    }
+  }
+
+  if (sharedHotel) {
+    for (const [mKey, entries] of hotelByMonth.entries()) {
+      if (entries.length === 1) {
+        const { line, memberName } = entries[0];
+        merged.push({ ...line, name: `${line.name} (${memberName})` });
+        continue;
+      }
+      // Chung 1 phòng: lấy đơn giá MAX, số đêm MAX, số lượng = 1 phòng, cộng tổng ngân sách KS
+      let maxEntry = entries[0];
+      for (const e of entries) {
+        if ((e.line.price || 0) > (maxEntry.line.price || 0)) maxEntry = e;
+      }
+      const maxDays = Math.max(...entries.map(e => e.line.days || 0));
+      const sumBudget = entries.reduce((s, e) => s + (e.line.budget || 0), 0);
+      const who = [...new Set(entries.map(e => e.memberName))].join(", ");
+      const rows = entries.map(e => e.line.src_row).filter(Boolean);
+      const monthNum = Number(mKey) || maxEntry.line.month;
+      const baseName = maxEntry.line.name.replace(/\s*\(T\d+\)\s*$/, "");
+      const mSuffix = hotelByMonth.size > 1 ? ` (T${String(monthNum).padStart(2, "0")})` : "";
+      const noteNs = sumBudget > 0
+        ? `NS T${String(monthNum).padStart(2,"0")}/${state.db.budget_year}` + (rows.length ? ` (dòng ${rows.join(", ")})` : "")
+        : `T${String(monthNum).padStart(2,"0")}: không có NS`;
+      const combined = {
+        ...maxEntry.line,
+        name: `${baseName} – chung 1 phòng (${who})${mSuffix}`,
+        days: maxDays,
+        qty: 1,
+        price: maxEntry.line.price,
+        vat: maxEntry.line.vat,
+        budget: sumBudget,
+        note: `Chung 1 phòng (giá max) | ${noteNs}`,
+        custom_note: true,
+      };
+      recalc(combined);
+      merged.push(combined);
+    }
+  }
+  merged.sort((a, b) => Number(a.section) - Number(b.section));
+  return merged;
+}
+
+function renderGroup(rebuild = true) {
+  const card = $("groupCard");
+  if (!state.members.length) {
+    card.style.display = "none";
+    state.groupLines = [];
+    state.viewMode = "single";
+    return;
+  }
+  card.style.display = "block";
+  const sharedHotel = $("chkSharedHotel").checked;
+  if (rebuild) {
+    state.groupLines = mergeGroupLines(state.members, sharedHotel);
+  }
+  const totalPersons = state.members.reduce((s, m) => s + (m.info.persons || 1), 0);
+  const totalDays = state.members.reduce((s, m) => s + m.daysCount, 0);
+  const totAll = totals(state.groupLines);
+  const hotelTag = (sharedHotel && state.members.length > 1) ? " • Chung 1 phòng KS (giá max)" : "";
+  $("groupTitle").textContent = `👥 ĐOÀN CÔNG TÁC (${totalPersons} người • Tổng ${totalDays} ngày công${hotelTag} • Gồm VAT: ${fmt(totAll.amount_vat)} VNĐ)`;
+
+  const rows = state.members.map((m, idx) => {
+    const t = totals(m.lines);
+    const tu = fmtDateVN(m.info.start), den = fmtDateVN(m.info.end);
+    const pNote = (m.info.persons || 1) > 1 ? ` (${m.info.persons} người)` : "";
+    const isEditing = state.editingMemberIdx === idx;
+    const rowStyle = isEditing ? 'style="background:#fff4cc;cursor:pointer"' : 'style="cursor:pointer"';
+    const editTag = isEditing ? ' <span class="badge badge-fuel">Đang sửa</span>' : "";
+    return `<tr ${rowStyle} data-edit-row="${idx}">
+      <td class="c">${idx + 1}</td>
+      <td><b>${esc(m.info.name)}</b>${esc(pNote)}${editTag}</td>
+      <td class="c">${esc(m.info.dept)}</td>
+      <td class="c">${tu} đến ${den}</td>
+      <td class="c"><b>${m.daysCount} ngày</b></td>
+      <td>${esc(transportText(m.info))}</td>
+      <td class="r">${fmt(t.amount_vat)}</td>
+      <td class="r">${fmt(t.budget)}</td>
+      <td class="r">${fmt(t.diff)}</td>
+      <td class="c" style="white-space:nowrap">
+        <button class="btn-icon" style="color:#1f4e79" title="Chọn người này để sửa lại" data-edit-member="${idx}">✏️</button>
+        <button class="btn-icon" title="Xóa khỏi đoàn" data-rm-member="${idx}">🗑</button>
+      </td>
+    </tr>`;
+  });
+  rows.push(`<tr style="background:#e9f1f9;font-weight:700">
+    <td colspan="4" class="c">TỔNG ĐOÀN CÔNG TÁC (${totalPersons} người)${sharedHotel && state.members.length > 1 ? " — Đã gộp chung 1 phòng KS" : ""}</td>
+    <td class="c">${totalDays} ngày</td>
+    <td>${totAll.budget > 0 ? "Trong KHNS" : "Ngoài KHNS"}</td>
+    <td class="r">${fmt(totAll.amount_vat)}</td>
+    <td class="r">${fmt(totAll.budget)}</td>
+    <td class="r">${fmt(totAll.diff)}</td>
+    <td></td>
+  </tr>`);
+  $("groupBody").innerHTML = rows.join("");
+  $("groupBody").querySelectorAll("tr[data-edit-row]").forEach(tr => {
+    tr.addEventListener("click", ev => {
+      if (ev.target.closest("button[data-rm-member]")) return;
+      editMember(Number(tr.dataset.editRow));
+    });
+  });
+  $("groupBody").querySelectorAll("button[data-rm-member]").forEach(btn => {
+    btn.addEventListener("click", ev => {
+      ev.stopPropagation();
+      const rmIdx = Number(btn.dataset.rmMember);
+      state.members.splice(rmIdx, 1);
+      if (state.editingMemberIdx === rmIdx) state.editingMemberIdx = null;
+      else if (state.editingMemberIdx != null && state.editingMemberIdx > rmIdx) state.editingMemberIdx--;
+      updateMemberActionButtons();
+      renderGroup(true);
+      renderLines();
+    });
+  });
+}
+
+function getOutputPayload() {
+  if (state.members.length > 0) {
+    const first = state.members[0].info;
+    const minStart = new Date(Math.min(...state.members.map(m => m.info.start.getTime())));
+    const maxEnd = new Date(Math.max(...state.members.map(m => m.info.end.getTime())));
+    const multi = state.members.length > 1;
+    const mergedLines = state.groupLines.length ? state.groupLines : mergeGroupLines(state.members, $("chkSharedHotel").checked);
+    return {
+      isGroup: true,
+      members: state.members,
+      info: {
+        ...first,
+        start: minStart,
+        end: maxEnd,
+        name: multi ? `Đoàn ${state.members.reduce((s,m) => s + (m.info.persons || 1), 0)} người (${state.members.map(m => m.info.name).join(", ")})` : first.name,
+      },
+      lines: mergedLines,
+    };
+  }
+  const info = getInfo();
+  const daysCount = memberEffectiveDays(info, state.lines);
+  return {
+    isGroup: false,
+    members: [{ info, lines: state.lines, daysCount }],
+    info,
+    lines: state.lines,
+  };
+}
+
+// ============================ THÊM CHI PHÍ KHÁC ============================
+function updateAddCalc() {
+  const d = $("mDays").value.trim() === "" ? null : Math.max(0, parseInt($("mDays").value, 10) || 0);
+  const q = Math.max(0, parseInt($("mQty").value || "0", 10));
+  const p = Math.max(0, parseFloat($("mPrice").value || "0"));
+  const mult = d != null ? d * q : q;
+  $("mCalc").textContent = `Thành tiền gồm VAT: ${fmt(Math.round(mult * p))} VNĐ`;
+}
+function openAddModal() {
+  if (!state.info) { try { state.info = getInfo(); } catch (e) { alert(e.message); return; } }
+  $("mName").value = ""; $("mUnit").value = "Lần"; $("mDays").value = "";
+  $("mQty").value = "1"; $("mPrice").value = "0"; $("mVat").value = "0";
+  $("mNote").value = "Chi phí phát sinh"; $("mSec").value = "5";
+  updateAddCalc();
+  $("addModal").classList.add("open");
+  $("mName").focus();
+}
+function closeAddModal() { $("addModal").classList.remove("open"); }
+function submitAddCost() {
+  const cname = $("mName").value.trim();
+  if (!cname) { alert("Vui lòng nhập Tên chi phí."); $("mName").focus(); return; }
+  const dRaw = $("mDays").value.trim();
+  const ln = {
+    type: "other",
+    section: $("mSec").value,
+    month: state.months[0] || (state.info.start.getMonth() + 1),
+    name: cname,
+    unit: $("mUnit").value.trim() || "Lần",
+    price: Math.max(0, parseFloat($("mPrice").value || "0")),
+    vat: Math.max(0, (parseFloat($("mVat").value || "0")) / 100),
+    budget: 0,
+    days: dRaw === "" ? null : Math.max(0, parseInt(dRaw, 10) || 0),
+    qty: Math.max(0, parseInt($("mQty").value || "1", 10)),
+    src_row: null,
+    note: $("mNote").value.trim() || "Chi phí phát sinh",
+    custom_note: true,
+  };
+  recalc(ln);
+  activeLines().push(ln);
+  renderLines();
+  if (state.viewMode === "group" && state.members.length > 0) renderGroup(false);
+  closeAddModal();
+}
+
+// ============================ XEM TRƯỚC / IN / XUẤT WORD ============================
+function buildDocHtml(payload) {
+  const { info, lines, members } = payload;
+  const tu = fmtDateVN(info.start), den = fmtDateVN(info.end);
+  const tot = totals(lines);
+  const inPlan = tot.budget > 0;
+  const totalPersons = members.reduce((s, m) => s + (m.info.persons || 1), 0);
+  const totalDays = members.reduce((s, m) => s + m.daysCount, 0);
+  const logoTd = state.db.logo_uri
+    ? `<td rowspan="2" style="width:105px;padding:5px;text-align:center"><img src="${state.db.logo_uri}" alt="KIM TIN" style="max-width:92px;max-height:76px"></td>`
+    : "";
+
+  const staffRowsHtml = members.map((m, idx) => {
+    const mtu = fmtDateVN(m.info.start), mden = fmtDateVN(m.info.end);
+    const nSun = countSundays(m.info.start, m.info.end, "ngay");
+    const note = m.info.cap_to_budget
+      ? `${m.daysCount} ngày (theo NS)`
+      : `${m.daysCount} ngày T2–T7` + (nSun ? ` (trừ ${nSun} CN)` : "");
+    const pSuffix = (m.info.persons || 1) > 1 ? ` (${m.info.persons} người)` : "";
+    return `<tr>
+      <td class="c">${idx + 1}</td>
+      <td>${esc(m.info.name)}${esc(pSuffix)}</td>
+      <td class="c">${esc(m.info.dept)}</td>
+      <td class="c">${mtu} đến ${mden}</td>
+      <td>${esc(m.info.purpose)}</td>
+      <td>${esc(note)}</td>
+    </tr>`;
+  });
+  if (members.length > 1 || totalPersons > 1) {
+    staffRowsHtml.push(`<tr class="tot-row">
+      <td colspan="3" class="c">Tổng cộng: ${totalPersons} người</td>
+      <td class="c">${tu} đến ${den}</td>
+      <td></td>
+      <td><b>Tổng số ngày: ${totalDays} ngày công</b></td>
+    </tr>`);
+  }
+
+  const transportLinesHtml = members.map(m => {
+    const txt = transportText(m.info);
+    const extra = (members.length > 1 && !txt.includes(m.info.name)) ? ` (${m.info.name})` : "";
+    return `<div class="doc-line">– &nbsp; ${esc(txt + extra)}</div>`;
+  }).join("");
+
+  const rowsHtml = [];
+  for (const [secNo, secName] of SECTIONS) {
+    rowsHtml.push(`<tr class="sec-row"><td class="c">${esc(secNo)}</td><td colspan="10">${esc(secName)}</td></tr>`);
+    let k = 0;
+    for (const ln of lines.filter(l => l.section === secNo)) {
+      k++;
+      const cls = ln.budget === 0 ? "nobudget" : (ln.diff > 0 ? "over" : "");
+      const dTxt = ln.days != null ? String(ln.days).padStart(2, "0") : "";
+      rowsHtml.push(`<tr class="${cls}">
+        <td class="c">${secNo}.${k}</td>
+        <td>${esc(ln.name)}</td>
+        <td class="c">${esc(dTxt)}</td>
+        <td class="c">${esc(ln.unit)}</td>
+        <td class="r">${fmt(ln.qty)}</td>
+        <td class="r">${fmt(ln.price_ex)}</td>
+        <td class="r">${fmt(ln.amount_ex)}</td>
+        <td class="r">${fmt(ln.amount_vat)}</td>
+        <td class="r">${fmt(ln.budget)}</td>
+        <td class="r">${fmt(ln.diff)}</td>
+        <td>${esc(ln.note)}</td>
+      </tr>`);
+    }
+  }
+  const signerName = members[0].info.name;
+  return `<div class="doc-page">
+    <table class="doc-hdr">
+      <tr>${logoTd}<td class="doc-comp">TẬP ĐOÀN KIM TÍN<br>CÔNG TY CỔ PHẦN ĐẦU TƯ VÀ PHÁT TRIỂN KIM TÍN</td></tr>
+      <tr><td class="doc-title">KẾ HOẠCH CÔNG TÁC</td></tr>
+    </table>
+
+    <div class="doc-sec">1. MỤC ĐÍCH VÀ LOẠI CÔNG TÁC</div>
+    <div class="doc-sub">1.1. Mục đích</div>
+    <div class="doc-line">– &nbsp; ${esc(info.purpose)}</div>
+    <div class="doc-sub">1.2. Loại công tác</div>
+    <div class="doc-line"><span class="doc-chk">&#9745; Công tác trong nước</span><span class="doc-chk">&#9744; Công tác nước ngoài</span></div>
+    <div class="doc-sub">1.3. Ngân sách công tác</div>
+    <div class="doc-line"><span class="doc-chk">${inPlan ? "&#9745;" : "&#9744;"} Trong kế hoạch ngân sách</span><span class="doc-chk">${inPlan ? "&#9744;" : "&#9745;"} Ngoài kế hoạch ngân sách</span></div>
+
+    <div class="doc-sec">2. NỘI DUNG CÔNG TÁC</div>
+    <table class="doc-tbl">
+      <thead>
+        <tr>
+          <th style="width:42px">Stt</th><th style="width:175px">Họ và tên</th>
+          <th style="width:86px">Phòng ban</th><th style="width:185px">Thời gian</th>
+          <th>Nội dung công tác</th><th style="width:185px">Ghi chú / Số ngày</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${staffRowsHtml.join("")}
+      </tbody>
+    </table>
+
+    <div class="doc-sec">3. CÔNG TÁC CHUẨN BỊ</div>
+    <div class="doc-sub">3.1. Phương tiện di chuyển – P.Hành chính phụ trách</div>
+    ${transportLinesHtml}
+    <div class="doc-sub">3.2. Thị thực nhập cảnh (Visa) – P.Hành chính phụ trách</div>
+    <div class="doc-line">– &nbsp; ……</div>
+    <div class="doc-sub">3.3. Các dịch vụ khác:</div>
+    <div class="doc-line">– &nbsp; ……</div>
+    <div class="doc-sub">3.4. Trang thiết bị:</div>
+    <div class="doc-line">– &nbsp; ……</div>
+
+    <div class="doc-sec">4. HỒ SƠ BÁO CÁO KHI HOÀN THÀNH:</div>
+    <div class="doc-line">– &nbsp; Báo cáo công tác</div>
+
+    <div class="doc-sec">5. CHI PHÍ DỰ KIẾN (VNĐ)</div>
+    <table class="doc-tbl">
+      <thead>
+        <tr>
+          <th style="width:40px">Stt</th><th>Chi phí</th>
+          <th style="width:80px">Thời gian<br>(từ ${tu}<br>đến ${den})</th>
+          <th style="width:66px">Đơn vị tính</th><th style="width:52px">Số lượng</th>
+          <th style="width:88px">Đơn giá<br>(Chưa VAT)</th>
+          <th style="width:94px">Thành tiền<br>(Chưa VAT)</th>
+          <th style="width:96px">Thành tiền<br>(Bao gồm VAT)</th>
+          <th style="width:96px">Ngân sách đã lập<br>(Bao gồm VAT)</th>
+          <th style="width:88px">Chênh lệch<br>(nếu có)</th>
+          <th style="width:130px">Ghi chú</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rowsHtml.join("")}
+        <tr class="tot-row">
+          <td colspan="2" class="c">Tổng (${totalPersons} người)</td>
+          <td class="c">${totalDays} ngày</td>
+          <td colspan="3"></td>
+          <td class="r">${fmt(tot.amount_ex)}</td>
+          <td class="r">${fmt(tot.amount_vat)}</td>
+          <td class="r">${fmt(tot.budget)}</td>
+          <td class="r">${fmt(tot.diff)}</td>
+          <td class="c">${inPlan ? "Trong KHNS" : "Ngoài KHNS"}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="doc-sec">6. CÁC CẤP PHÊ DUYỆT:</div>
+    <div style="height:24px"></div>
+    <div class="doc-footer">
+      <span>HO.HTQT.QT02-BM01 - 01</span>
+      <span>Ngày hiệu lực: 31/07/2025</span>
+    </div>
+  </div>`;
+}
+
+function openPreview(forSave = false) {
+  if (!state.members.length && !state.lines.length) {
+    alert("Hãy bấm TRUY XUẤT hoặc thêm chi phí trước."); return;
+  }
+  let payload;
+  try { payload = getOutputPayload(); } catch (e) { alert(e.message); return; }
+  state.previewDocType = "plan";
+  $("printPageStyle").textContent = "@page { size: A4 landscape; margin: 10mm 12mm; }";
+  const html = buildDocHtml(payload);
+  $("previewTitle").textContent = (forSave ? "XEM TRƯỚC TRƯỚC KHI LƯU WORD (BM01)" : "XEM TRƯỚC KẾ HOẠCH CÔNG TÁC (BM01)")
+    + ` — ${payload.info.name} (${fmtDateVN(payload.info.start)} – ${fmtDateVN(payload.info.end)})`;
+  $("previewCanvas").innerHTML = html;
+  $("printArea").innerHTML = html;
+  $("previewModal").classList.add("open");
+}
+
+function downloadWordDoc() {
+  if (state.previewDocType === "report") {
+    downloadReportWordDoc();
+    return;
+  }
+  const payload = getOutputPayload();
+  const info = payload.info;
+  const bodyHtml = buildDocHtml(payload);
+  const wordHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office"
+xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>Ke hoach cong tac</title>
+<style>
+  @page Section1 { size: 29.7cm 21.0cm; mso-page-orientation: landscape; margin: 1.0cm 1.2cm; }
+  div.Section1 { page: Section1; }
+  body { font-family: "Times New Roman", serif; font-size: 11pt; color: #111; }
+  table { width: 100%; border-collapse: collapse; }
+  .doc-hdr td, .doc-tbl th, .doc-tbl td { border: 1px solid #222; padding: 4px 6px; }
+  .doc-hdr td { text-align: center; }
+  .doc-comp { font-weight: bold; font-size: 11.5pt; }
+  .doc-title { font-weight: bold; font-size: 15pt; }
+  .doc-sec { font-weight: bold; text-decoration: underline; margin: 10pt 0 4pt 0; }
+  .doc-sub { font-weight: bold; margin: 3pt 0 2pt 12pt; }
+  .doc-line { margin: 2pt 0 2pt 24pt; }
+  .doc-chk { margin-right: 40pt; }
+  .doc-tbl th { background: #eef2f7; text-align: center; font-weight: bold; font-size: 10pt; }
+  .doc-tbl td { font-size: 10pt; }
+  .sec-row td { background: #f4f6fa; font-weight: bold; }
+  .tot-row td { background: #eef2f7; font-weight: bold; }
+  .nobudget td { color: #c00000; }
+  .over td { background: #fff4cc; }
+  .c { text-align: center; } .r { text-align: right; }
+  .doc-sign td { border: none; text-align: center; width: 25%; padding-top: 12pt; }
+  .doc-sign .sp { height: 48pt; }
+  .doc-footer { margin-top: 12pt; border-top: 1px solid #444; font-size: 9pt; font-style: italic; }
+</style></head><body><div class="Section1">${bodyHtml}</div></body></html>`;
+  const blob = new Blob(["\ufeff", wordHtml], { type: "application/msword;charset=utf-8" });
+  const safe = norm(info.name).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "KHCT";
+  const fname = `KHCT_${safe}_${fmtDateCompact(info.start)}-${fmtDateCompact(info.end)}.doc`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = fname;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ============================ NẠP FILE EXCEL MỚI TRÊN TRÌNH DUYỆT ============================
+function loadScriptOnce(src) {
+  return new Promise((res, rej) => {
+    if (window.XLSX) return res();
+    const s = document.createElement("script");
+    s.src = src; s.onload = res; s.onerror = () => rej(new Error("Cần kết nối mạng để tải thư viện đọc Excel (.xlsx)"));
+    document.head.appendChild(s);
+  });
+}
+function classifyCost(costName) {
+  const k = norm(costName);
+  if (k.includes("khach san") || k.includes("nha nghi") || k.includes("luu tru")) return "hotel";
+  if (k.includes("an uong")) return "meal";
+  if (k.includes("giat ui") || k.includes("sinh hoat")) return "laundry";
+  if (k.includes("ve may bay") || k.includes("tau xe") || k.includes("may bay")) return "ticket";
+  if (k.includes("taxi") || k.startsWith("di lai")) return "taxi";
+  if (k.includes("xang")) return "fuel";
+  if (k.includes("tang phai")) return "tangphai";
+  return "other";
+}
+function cleanProj(g) {
+  return String(g || "").trim()
+    .replace(/^(Đi\s*DA\s*:?|Dự\s*Án|Tăng\s*phái\s*-?|Chi\s*phí\s*di\s*chuyển\s*-?|Di\s*chuyển\s*-?)\s*/i, "")
+    .replace(/^[\s:-]+|[\s:-]+$/g, "");
+}
+function parseExcelBuffer(buf, fileName) {
+  const wb = XLSX.read(buf, { type: "array" });
+  const ws = wb.Sheets["3.KH.CTP"];
+  if (!ws) throw new Error("Không tìm thấy sheet '3.KH.CTP' trong file Excel");
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+  const C_C=2, C_D=3, C_F=5, C_G=6, C_I=8, C_K=10, C_L=11, C_M=12, C_N=13, C_P=15, C_Q=16, C_BL=63, C_BN=65;
+  const hdr = rows.findIndex(r => String(r[C_BN] || "").trim().toUpperCase() === "T01");
+  if (hdr < 0) throw new Error("Không tìm thấy dòng tiêu đề 'T01' tại cột BN");
+  const coaProj = {};
+  for (let i = 0; i < hdr; i++) {
+    const r = rows[i];
+    if (r[0] != null && r[C_F] != null && r[C_G] != null) coaProj[String(r[C_F]).trim()] = String(r[C_G]).trim();
+  }
+  const blocks = [];
+  let cur = null;
+  const toNum = x => (x === null || x === "" || Number.isNaN(Number(x))) ? null : Number(x);
+  for (let i = hdr + 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (String(r[C_C] || "").trim().toLowerCase() === "x") break;
+    if (r[C_K] == null || String(r[C_K]).trim() === "") continue;
+    if (r[C_I] != null && String(r[C_I]).trim() !== "") {
+      cur = { row: i + 1, area: r[C_G] || "", content: String(r[C_I]).trim(), coa: r[C_D] != null ? String(r[C_D]).trim() : "", l_text: r[C_L] != null ? String(r[C_L]).trim() : "", items: [] };
+      blocks.push(cur);
+    }
+    if (!cur) continue;
+    const months = Array.from({ length: 12 }, (_, m) => toNum(r[C_BN + m]) || 0);
+    let weekVal = null;
+    for (let c = C_Q; c <= C_BL; c++) { const v = toNum(r[c]); if (v && v > 0) { weekVal = v; break; } }
+    const it = {
+      row: i + 1, name: String(r[C_K]).trim(), unit: r[C_L] != null ? String(r[C_L]).trim() : "",
+      qty: toNum(r[C_M]), price: toNum(r[C_N]), vat: toNum(r[C_P]) || 0, months, week_val: weekVal,
+      type: classifyCost(r[C_K]),
+    };
+    if (it.type === "tangphai" && !it.price && weekVal) {
+      const mc = cur.content.match(/(\d+)\s*nhân\s*sự/i);
+      it.price = Math.round(weekVal / (7 * (mc ? Number(mc[1]) : 1)));
+      it.unit = "Ngày";
+    } else if (it.type === "fuel" && weekVal) {
+      it.price = Math.round(weekVal); it.qty = 1; it.unit = "Lượt";
+    }
+    cur.items.push(it);
+  }
+  const projSet = new Set(Object.values(coaProj));
+  const names = [];
+  for (const b of blocks) {
+    b.is_trip = b.items.some(it => ["hotel","meal","ticket","taxi","laundry"].includes(it.type));
+    b.kind = b.is_trip ? "trip" : (b.items.some(it => it.type === "tangphai") ? "tangphai" : (b.items.some(it => it.type === "fuel") ? "fuel" : "other"));
+    b.kind_label = { trip:"Công tác", tangphai:"Tăng phái", fuel:"Xăng xe/Di chuyển" }[b.kind] || "Khác";
+    const cp = cleanProj(b.area);
+    b.project_label = cp || (b.l_text && !NON_PROJECT_UNITS.has(norm(b.l_text)) ? b.l_text : "");
+    const keys = new Set();
+    if (cp) keys.add(cp);
+    if (b.l_text && !b.is_trip && !NON_PROJECT_UNITS.has(norm(b.l_text))) keys.add(b.l_text);
+    if (b.coa && coaProj[b.coa]) keys.add(coaProj[b.coa]);
+    b.project_keys = [...keys];
+    b.project_keys.forEach(k => projSet.add(k));
+    const subj = b.content.split(/\bcủa\b/i)[0].split(/\b(Đi|đi)\b|\(/)[0].replace(/^[\s/-]+|[\s/-]+$/g, "");
+    if (subj && !names.includes(subj)) names.push(subj);
+  }
+  const std = {};
+  const mostCommon = arr => {
+    const m = new Map();
+    arr.forEach(v => m.set(v, (m.get(v) || 0) + 1));
+    return [...m.entries()].sort((a,b) => b[1] - a[1])[0][0];
+  };
+  for (const t of TYPE_ORDER) {
+    const its = blocks.flatMap(b => b.items).filter(it => it.type === t && it.price);
+    if (its.length) {
+      const qs = its.map(it => it.qty).filter(Boolean);
+      std[t] = [mostCommon(its.map(it => it.price)), mostCommon(its.map(it => it.vat)), qs.length ? mostCommon(qs) : null];
+    }
+  }
+  return {
+    excel_name: fileName, budget_year: state.db.budget_year, default_dept: state.db.default_dept,
+    blocks, std, projects: [...projSet].sort((a,b) => norm(a).localeCompare(norm(b))),
+    names, logo_uri: state.db.logo_uri,
+  };
+}
+
+// ============================ LƯU KẾ HOẠCH & BÁO CÁO CÔNG TÁC (BM02) ============================
+const STORAGE_KEY_PLANS = "ctp_saved_plans_v1";
+const reportState = {
+  planId: null,
+  lastSavedPlan: null,
+  savedPlansMem: null,
+  staff: [],    // [{ name, role }]
+  tasks: [],    // [{ time, work, staff }]
+  items: [],    // [{ group, kind, title, q1, u1, q2, u2, price, uPrice, amount, manualAmount, note }]
+};
+
+const hostBridge = {
+  active: false,
+  user: null,
+  ownerFilter: "ALL",
+  _namePrefilled: false,
+};
+
+function getSavedPlans() {
+  if (hostBridge.active) {
+    return Array.isArray(reportState.savedPlansMem) ? reportState.savedPlansMem : [];
+  }
+  if (Array.isArray(reportState.savedPlansMem)) return reportState.savedPlansMem;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_PLANS);
+    reportState.savedPlansMem = raw ? JSON.parse(raw) : [];
+  } catch {
+    reportState.savedPlansMem = [];
+  }
+  return reportState.savedPlansMem;
+}
+function setSavedPlans(list) {
+  reportState.savedPlansMem = Array.isArray(list) ? list : [];
+  if (!hostBridge.active) {
+    try { localStorage.setItem(STORAGE_KEY_PLANS, JSON.stringify(reportState.savedPlansMem)); } catch {}
+  }
+  refreshSavedPlansDropdown();
+}
+function refreshSavedPlansDropdown() {
+  const allList = getSavedPlans();
+  const isAdmin = Boolean(hostBridge.active && hostBridge.user && hostBridge.user.isAdmin);
+  const filterBar = $("adminOwnerFilterBar");
+  const filterSel = $("selCtpOwnerFilter");
+  if (filterBar && filterSel) {
+    if (isAdmin) {
+      filterBar.style.display = "flex";
+      const ownerMap = new Map();
+      allList.forEach(p => {
+        const key = String(p.ownerUsername || "unknown").toLowerCase();
+        const label = p.ownerDisplayName ? `${p.ownerDisplayName} (${p.ownerUsername || key})` : (p.ownerUsername || "Chưa rõ");
+        ownerMap.set(key, (ownerMap.get(key) || { label, count: 0 }));
+        ownerMap.get(key).count += 1;
+      });
+      const prevVal = hostBridge.ownerFilter || "ALL";
+      filterSel.innerHTML = `<option value="ALL">👥 Tất cả nhân viên (${allList.length} kế hoạch)</option>` +
+        [...ownerMap.entries()].map(([k, v]) => `<option value="${esc(k)}">${esc(v.label)} — ${v.count} KH</option>`).join("");
+      hostBridge.ownerFilter = (prevVal === "ALL" || ownerMap.has(prevVal)) ? prevVal : "ALL";
+      filterSel.value = hostBridge.ownerFilter;
+    } else {
+      filterBar.style.display = "none";
+      hostBridge.ownerFilter = "ALL";
+    }
+  }
+  const list = (isAdmin && hostBridge.ownerFilter !== "ALL")
+    ? allList.filter(p => String(p.ownerUsername || "unknown").toLowerCase() === hostBridge.ownerFilter)
+    : allList;
+  $("savedPlansBadge").textContent = String(allList.length);
+  const sel = $("selSavedPlan");
+  if (!list.length) {
+    sel.innerHTML = `<option value="">(Chưa có kế hoạch nào được lưu — bấm '💾 Lưu kế hoạch làm Báo cáo' ở Tab 1)</option>`;
+    return;
+  }
+  sel.innerHTML = list.map(p => {
+    const ownerTag = (isAdmin && (p.ownerDisplayName || p.ownerUsername))
+      ? `[${p.ownerDisplayName || p.ownerUsername}] `
+      : "";
+    return `<option value="${esc(p.id)}">${esc(ownerTag + (p.label || p.id))}</option>`;
+  }).join("");
+  if (reportState.planId && list.some(p => p.id === reportState.planId)) sel.value = reportState.planId;
+}
+
+function updateHostPrivacyUi() {
+  const badge = $("ownerpmPrivacyBadge");
+  const info = $("ctpPrivacyInfo");
+  if (!hostBridge.active || !hostBridge.user) {
+    if (badge) badge.style.display = "none";
+    if (info) info.style.display = "none";
+    return;
+  }
+  const u = hostBridge.user;
+  const disp = u.displayName || u.username || "Nhân viên";
+  if (u.isAdmin) {
+    if (badge) {
+      badge.style.display = "inline-flex";
+      badge.style.background = "#78350f";
+      badge.style.borderColor = "#fbbf24";
+      badge.style.color = "#fef3c7";
+      badge.textContent = `👑 Admin (${disp}) • Xem tất cả NV`;
+    }
+    if (info) {
+      info.style.display = "block";
+      info.style.background = "#fffbeb";
+      info.style.borderColor = "#fcd34d";
+      info.style.color = "#92400e";
+      info.innerHTML = `👑 <b>Chế độ Quản trị (Admin):</b> Bạn đang xem toàn bộ kế hoạch công tác đã lưu của tất cả nhân viên trên hệ thống. Dùng bộ lọc bên dưới để xem riêng từng nhân viên.`;
+    }
+  } else {
+    if (badge) {
+      badge.style.display = "inline-flex";
+      badge.style.background = "#064e3b";
+      badge.style.borderColor = "#34d399";
+      badge.style.color = "#d1fae5";
+      badge.textContent = `🔒 Lưu riêng: ${disp}`;
+    }
+    if (info) {
+      info.style.display = "block";
+      info.style.background = "#ecfdf5";
+      info.style.borderColor = "#6ee7b7";
+      info.style.color = "#065f46";
+      info.innerHTML = `🔒 <b>Chế độ lưu riêng tư (${esc(disp)}):</b> Các kế hoạch bạn lưu được đồng bộ Cloud riêng theo tài khoản của bạn — nhân viên khác không thấy, chỉ bạn và Admin mới xem được.`;
+    }
+  }
+}
+
+function serializePlanPayload(payload) {
+  return {
+    id: "plan_" + Date.now(),
+    savedAt: new Date().toISOString(),
+    label: `${payload.info.name} — ${payload.info.project || "Công tác"} (${fmtDateVN(payload.info.start)} – ${fmtDateVN(payload.info.end)})`,
+    info: {
+      ...payload.info,
+      start: fmtDateISO(payload.info.start),
+      end: fmtDateISO(payload.info.end),
+    },
+    members: payload.members.map(m => ({
+      info: { ...m.info, start: fmtDateISO(m.info.start), end: fmtDateISO(m.info.end) },
+      daysCount: m.daysCount,
+      lines: m.lines,
+    })),
+    lines: payload.lines,
+  };
+}
+
+function downloadPlanJsonFile(plan) {
+  if (!plan) return;
+  const blob = new Blob([JSON.stringify(plan, null, 2)], { type: "application/json;charset=utf-8" });
+  const safe = norm(plan.info.name).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "KHCT";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `KHCT_${safe}_${plan.info.start}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function saveCurrentPlanForReport() {
+  if (!state.members.length && !state.lines.length) {
+    alert("Hãy bấm TRUY XUẤT hoặc thêm chi phí trước khi lưu kế hoạch."); return;
+  }
+  let payload;
+  try { payload = getOutputPayload(); } catch (e) { alert(e.message); return; }
+  const saved = serializePlanPayload(payload);
+  if (hostBridge.active && hostBridge.user) {
+    saved.ownerUsername = hostBridge.user.username || "";
+    saved.ownerDisplayName = hostBridge.user.displayName || hostBridge.user.username || "";
+  }
+  const list = getSavedPlans().slice();
+  list.unshift(saved);
+  setSavedPlans(list.slice(0, 100));
+  if (hostBridge.active && window.parent && window.parent !== window) {
+    try { window.parent.postMessage({ type: "CTP_SAVE_PLAN", plan: saved }, "*"); } catch {}
+  }
+  reportState.planId = saved.id;
+  reportState.lastSavedPlan = saved;
+  refreshSavedPlansDropdown();
+  const privNote = hostBridge.active
+    ? `<div style="margin-top:6px;font-size:12px;color:#065f46">🔒 Đã đồng bộ Cloud riêng cho tài khoản <b>${esc(saved.ownerDisplayName || saved.ownerUsername || "")}</b> (chỉ bạn &amp; Admin thấy).</div>`
+    : "";
+  $("savedPlanMsg").innerHTML = `Đã lưu kế hoạch:<br><b>${esc(saved.label)}</b>${privNote}`;
+  $("savedPlanModal").classList.add("open");
+}
+
+function switchMainTab(tab) {
+  const isPlan = tab === "plan";
+  $("viewPlan").style.display = isPlan ? "flex" : "none";
+  $("viewReport").style.display = isPlan ? "none" : "flex";
+  $("navTabPlan").classList.toggle("active", isPlan);
+  $("navTabReport").classList.toggle("active", !isPlan);
+  if (!isPlan && !reportState.items.length) {
+    const list = getSavedPlans();
+    if (list.length) loadPlanIntoReport(list[0]);
+    else if (state.members.length || state.lines.length) {
+      try { loadPlanIntoReport(serializePlanPayload(getOutputPayload())); } catch {}
+    }
+  }
+}
+
+function loadPlanIntoReport(plan) {
+  if (!plan) return;
+  reportState.planId = plan.id || null;
+  const start = parseVNDate(plan.info.start);
+  const end = parseVNDate(plan.info.end);
+  const tu = fmtDateVN(start), den = fmtDateVN(end);
+  $("rpFrom").value = tu; $("rpPickFrom").value = fmtDateISO(start);
+  $("rpTo").value = den; $("rpPickTo").value = fmtDateISO(end);
+  $("rpLocation").value = plan.info.project ? `Dự án ${plan.info.project}` : "";
+  const trSet = [...new Set(plan.members.map(m => m.info.transport || "Đặt vé máy bay"))];
+  $("rpTransport").value = trSet.join("; ");
+
+  // II. Nhân sự tham gia
+  reportState.staff = plan.members.map(m => ({
+    name: m.info.name,
+    role: m.info.dept || "PTHT",
+  }));
+
+  // III. Xác nhận thời gian công tác
+  const allNames = reportState.staff.map(s => s.name).join(", ");
+  reportState.tasks = [{
+    time: `Từ ngày ${tu} đến ngày ${den}`,
+    work: plan.info.purpose || `Công tác dự án ${plan.info.project || ""}`,
+    staff: allNames,
+  }];
+
+  // IV. Bảng kê chi phí thực tế:
+  // - KHÔNG tính Vé máy bay (ticket)
+  // - Ăn uống (meal), Giặt ủi / sinh hoạt (laundry), Tăng phái (tangphai): tự tính theo ngày thực tế T2-T7
+  // - Khách sạn (hotel), Di chuyển (taxi, fuel): tự khai tiền thực tế (mặc định 0, ghi chú định mức)
+  const actualDays = dayList(start, end, "ngay").length;
+  const actualNights = dayList(start, end, "dem").length;
+  const totalPersons = plan.members.reduce((s, m) => s + (m.info.persons || 1), 0);
+  const items = [];
+
+  // Gộp theo loại chi phí từ plan.lines
+  const byType = new Map();
+  for (const l of plan.lines) {
+    if (l.type === "ticket") continue; // BỎ VÉ MÁY BAY
+    if (!byType.has(l.type)) byType.set(l.type, []);
+    byType.get(l.type).push(l);
+  }
+
+  // 1. Tiền ăn (auto theo ngày thực tế)
+  if (byType.has("meal")) {
+    const arr = byType.get("meal");
+    const price = arr[0].price || 200000;
+    items.push({
+      group: 1, kind: "auto_meal", title: "Tiền ăn",
+      q1: totalPersons, u1: "người x", q2: actualDays, u2: "ngày x",
+      price, uPrice: "VND/ngày", amount: Math.round(totalPersons * actualDays * price),
+      manualAmount: false, note: `Định mức ${fmt(price)}đ/ngày`,
+    });
+  }
+  // 2. Tiền khách sạn (người dùng tự khai thực tế)
+  if (byType.has("hotel")) {
+    const arr = byType.get("hotel");
+    const maxPrice = Math.max(...arr.map(x => x.price || 0));
+    items.push({
+      group: 2, kind: "manual_hotel", title: "Tiền khách sạn",
+      q1: 1, u1: "Phòng", q2: actualNights, u2: "Đêm x",
+      price: 0, uPrice: "VND/đêm", amount: 0,
+      manualAmount: false, note: `Tự khai theo hóa đơn thực tế (Định mức ${fmt(maxPrice)}đ/đêm)`,
+    });
+  }
+  // 3. Tiền tăng phái (auto theo ngày thực tế nếu có)
+  if (byType.has("tangphai")) {
+    const arr = byType.get("tangphai");
+    const price = arr[0].price || 300000;
+    items.push({
+      group: 3, kind: "auto_tangphai", title: "Tiền tăng phái",
+      q1: totalPersons, u1: "người x", q2: actualDays, u2: "ngày x",
+      price, uPrice: "VND/ngày", amount: Math.round(totalPersons * actualDays * price),
+      manualAmount: false, note: `Định mức ${fmt(price)}đ/ngày`,
+    });
+  }
+  // 4. Chi phí di chuyển (taxi / grab / xăng xe — tự khai thực tế)
+  const moveLines = [...(byType.get("taxi") || []), ...(byType.get("fuel") || [])];
+  if (moveLines.length) {
+    const isFuel = byType.has("fuel") && !byType.has("taxi");
+    const title = isFuel ? "Chi phí xăng xe + bảo trì xe di chuyển thực tế" : "Chi phí di chuyển grab / taxi thực tế";
+    const refNote = moveLines.map(x => `${x.name}: ${fmt(x.price)}đ`).slice(0, 2).join("; ");
+    items.push({
+      group: 4, kind: "manual_move", title,
+      q1: isFuel ? 1 : 2, u1: isFuel ? "Lượt x" : "Chuyến x", q2: 1, u2: "Lần x",
+      price: 0, uPrice: "VND", amount: 0,
+      manualAmount: false, note: `Tự khai theo tiền thực tế (${refNote})`,
+    });
+  }
+  // 5. Chi phí sinh hoạt cơ bản / giặt ủi (auto theo ngày thực tế)
+  if (byType.has("laundry")) {
+    const arr = byType.get("laundry");
+    const price = arr[0].price || 30000;
+    items.push({
+      group: 5, kind: "auto_laundry", title: "Chi phí sinh hoạt cơ bản (giặt ủi)",
+      q1: totalPersons, u1: "người x", q2: actualDays, u2: "ngày x",
+      price, uPrice: "VND/ngày", amount: Math.round(totalPersons * actualDays * price),
+      manualAmount: false, note: `Định mức ${fmt(price)}đ/ngày`,
+    });
+  }
+  // Các chi phí khác (nếu có trong kế hoạch)
+  for (const [tp, arr] of byType.entries()) {
+    if (["meal","hotel","tangphai","taxi","fuel","laundry"].includes(tp)) continue;
+    for (const l of arr) {
+      items.push({
+        group: 6, kind: "manual_other", title: l.name,
+        q1: l.qty || 1, u1: (l.unit || "Lần") + " x", q2: l.days != null ? l.days : 1, u2: l.days != null ? "ngày x" : "",
+        price: l.price || 0, uPrice: "VND", amount: l.amount_vat || 0,
+        manualAmount: false, note: l.note || "",
+      });
+    }
+  }
+  reportState.items = items;
+  renderReportAll();
+}
+
+function recalcReportByActualDates() {
+  let start, end;
+  try {
+    start = parseVNDate($("rpFrom").value);
+    end = parseVNDate($("rpTo").value);
+    if (end < start) throw new Error("Đến ngày thực tế phải sau hoặc bằng Từ ngày thực tế");
+  } catch (e) { alert(e.message); return; }
+  const actualDays = dayList(start, end, "ngay").length;
+  const actualNights = dayList(start, end, "dem").length;
+  const tu = fmtDateVN(start), den = fmtDateVN(end);
+  if (reportState.tasks.length === 1) {
+    reportState.tasks[0].time = `Từ ngày ${tu} đến ngày ${den}`;
+  }
+  const nStaff = Math.max(1, reportState.staff.length);
+  for (const it of reportState.items) {
+    if (it.kind === "auto_meal" || it.kind === "auto_laundry" || it.kind === "auto_tangphai") {
+      it.q1 = nStaff;
+      it.q2 = actualDays;
+      it.manualAmount = false;
+      it.amount = Math.round((it.q1 || 0) * (it.q2 || 0) * (it.price || 0));
+    } else if (it.kind === "manual_hotel") {
+      it.q2 = actualNights;
+      if (!it.manualAmount && it.price > 0) it.amount = Math.round((it.q1 || 1) * (it.q2 || 0) * it.price);
+    }
+  }
+  renderReportAll();
+}
+
+function renderReportAll() {
+  try {
+    const s = parseVNDate($("rpFrom").value), e = parseVNDate($("rpTo").value);
+    const d = dayList(s, e, "ngay").length, n = dayList(s, e, "dem").length, sun = countSundays(s, e, "ngay");
+    $("rpDaysInfo").textContent = `Thực tế (T2–T7): ${d} ngày / ${n} đêm` + (sun ? ` (đã trừ ${sun} CN)` : "");
+  } catch { $("rpDaysInfo").textContent = ""; }
+
+  // II. Nhân sự
+  $("rpStaffBody").innerHTML = reportState.staff.map((st, i) => `<tr>
+    <td class="c">${i + 1}</td>
+    <td><input class="cell-edit" data-rs="name" data-i="${i}" value="${esc(st.name)}"></td>
+    <td><input class="cell-edit" data-rs="role" data-i="${i}" value="${esc(st.role)}"></td>
+    <td class="c"><button class="btn-icon" data-del-rs="${i}">🗑</button></td>
+  </tr>`).join("");
+  $("rpStaffBody").querySelectorAll("input").forEach(inp => {
+    inp.addEventListener("change", () => { reportState.staff[Number(inp.dataset.i)][inp.dataset.rs] = inp.value.trim(); });
+  });
+  $("rpStaffBody").querySelectorAll("button[data-del-rs]").forEach(btn => {
+    btn.addEventListener("click", () => { reportState.staff.splice(Number(btn.dataset.delRs), 1); renderReportAll(); });
+  });
+
+  // III. Công việc
+  $("rpTaskBody").innerHTML = reportState.tasks.map((tk, i) => `<tr>
+    <td class="c">${i + 1}</td>
+    <td><input class="cell-edit" data-rt="time" data-i="${i}" value="${esc(tk.time)}"></td>
+    <td><input class="cell-edit" data-rt="work" data-i="${i}" value="${esc(tk.work)}"></td>
+    <td><input class="cell-edit" data-rt="staff" data-i="${i}" value="${esc(tk.staff)}"></td>
+    <td class="c"><button class="btn-icon" data-del-rt="${i}">🗑</button></td>
+  </tr>`).join("");
+  $("rpTaskBody").querySelectorAll("input").forEach(inp => {
+    inp.addEventListener("change", () => { reportState.tasks[Number(inp.dataset.i)][inp.dataset.rt] = inp.value.trim(); });
+  });
+  $("rpTaskBody").querySelectorAll("button[data-del-rt]").forEach(btn => {
+    btn.addEventListener("click", () => { reportState.tasks.splice(Number(btn.dataset.delRt), 1); renderReportAll(); });
+  });
+
+  // IV. Bảng kê chi phí thực tế
+  const totalAmt = reportState.items.reduce((s, it) => s + Math.round(it.amount || 0), 0);
+  const rows = reportState.items.map((it, i) => {
+    const isAuto = it.kind && it.kind.startsWith("auto_");
+    const badge = isAuto ? '<span class="tag-auto">Theo ngày TT</span>' : '<span class="tag-manual">Tự khai TT</span>';
+    return `<tr data-ri="${i}">
+      <td class="c"><b>${i + 1}</b></td>
+      <td><div style="display:flex;align-items:center;gap:4px"><input class="cell-edit" data-rk="title" value="${esc(it.title)}">${badge}</div></td>
+      <td><input class="cell-edit num" data-rk="q1" type="number" min="0" step="any" value="${it.q1 ?? ""}"></td>
+      <td><input class="cell-edit" data-rk="u1" value="${esc(it.u1 || "")}"></td>
+      <td><input class="cell-edit num" data-rk="q2" type="number" min="0" step="any" value="${it.q2 ?? ""}"></td>
+      <td><input class="cell-edit" data-rk="u2" value="${esc(it.u2 || "")}"></td>
+      <td><input class="cell-edit num" data-rk="price" type="number" min="0" step="1000" value="${Math.round(it.price || 0)}"></td>
+      <td><input class="cell-edit" data-rk="uPrice" value="${esc(it.uPrice || "")}"></td>
+      <td><input class="cell-edit num" style="font-weight:700;color:#163a5c" data-rk="amount" type="number" min="0" step="1000" value="${Math.round(it.amount || 0)}"></td>
+      <td><input class="cell-edit" data-rk="note" value="${esc(it.note || "")}"></td>
+      <td class="c"><button class="btn-icon" title="Xóa hàng" data-del-ri="${i}">🗑</button></td>
+    </tr>`;
+  });
+  rows.push(`<tr style="background:#e9f1f9;font-weight:700;color:#163a5c">
+    <td colspan="8" class="c">TỔNG CỘNG CHI PHÍ THỰC TẾ</td>
+    <td class="r" style="font-size:14px">${fmt(totalAmt)}</td>
+    <td colspan="2">VNĐ</td>
+  </tr>`);
+  $("rpCostBody").innerHTML = rows.join("");
+
+  $("rpCostBody").querySelectorAll("input.cell-edit").forEach(inp => {
+    inp.addEventListener("change", () => {
+      const idx = Number(inp.closest("tr").dataset.ri);
+      const it = reportState.items[idx];
+      const k = inp.dataset.rk;
+      if (k === "title" || k === "u1" || k === "u2" || k === "uPrice" || k === "note") {
+        it[k] = inp.value;
+      } else if (k === "amount") {
+        it.amount = Math.max(0, Math.round(parseFloat(inp.value || "0")));
+        it.manualAmount = true;
+      } else {
+        const val = inp.value.trim() === "" ? 0 : Math.max(0, parseFloat(inp.value) || 0);
+        it[k] = val;
+        it.manualAmount = false;
+        const m1 = it.q1 || 1;
+        const m2 = (it.q2 !== "" && it.q2 != null && it.q2 !== 0) ? it.q2 : 1;
+        it.amount = Math.round(m1 * m2 * (it.price || 0));
+      }
+      renderReportAll();
+    });
+  });
+  $("rpCostBody").querySelectorAll("button[data-del-ri]").forEach(btn => {
+    btn.addEventListener("click", () => { reportState.items.splice(Number(btn.dataset.delRi), 1); renderReportAll(); });
+  });
+}
+
+function buildReportHtml() {
+  const tu = $("rpFrom").value.trim(), den = $("rpTo").value.trim();
+  const loc = $("rpLocation").value.trim();
+  const tr = $("rpTransport").value.trim();
+  const logoTd = state.db.logo_uri
+    ? `<td rowspan="2" style="width:95px;padding:5px;text-align:center"><img src="${state.db.logo_uri}" alt="KIM TIN" style="max-width:84px;max-height:70px"></td>`
+    : "";
+  const staffHtml = reportState.staff.map(s =>
+    `<div class="doc-line" style="display:flex;gap:28px"><span style="min-width:220px">– &nbsp; ${esc(s.name)}</span><span>${esc(s.role)}</span></div>`
+  ).join("");
+  const taskHtml = reportState.tasks.map((tk, i) => `<tr>
+    <td class="c">${i + 1}</td>
+    <td>${esc(tk.time)}</td>
+    <td><i>${esc(tk.work)}</i></td>
+    <td>– &nbsp; ${esc(tk.staff)}</td>
+  </tr>`).join("");
+
+  const totalAmt = reportState.items.reduce((s, it) => s + Math.round(it.amount || 0), 0);
+  const costRows = reportState.items.map((it, i) => {
+    const q1 = it.q1 ? fmt(it.q1) : "";
+    const q2 = it.q2 ? fmt(it.q2) : "";
+    const pr = it.price ? fmt(it.price) : "";
+    return `<tr>
+      <td rowspan="2" class="c"><b>${i + 1}</b></td>
+      <td colspan="6"><b>${esc(it.title)}</b></td>
+      <td rowspan="2" class="r"><b>${fmt(it.amount)}</b></td>
+      <td rowspan="2"><b>${esc(it.note || "")}</b></td>
+    </tr>
+    <tr>
+      <td class="sub-cell">${esc(q1)}</td>
+      <td class="sub-cell">${esc(it.u1 || "")}</td>
+      <td class="sub-cell">${esc(q2)}</td>
+      <td class="sub-cell">${esc(it.u2 || "")}</td>
+      <td class="sub-cell num-b">${esc(pr)}</td>
+      <td class="sub-cell" style="border-right:none">${esc(it.uPrice || "")}</td>
+    </tr>`;
+  }).join("");
+
+  return `<div class="doc-page portrait">
+    <table class="doc-hdr">
+      <tr>${logoTd}<td class="doc-comp">TẬP ĐOÀN KIM TÍN<br>CÔNG TY CỔ PHẦN ĐẦU TƯ VÀ PHÁT TRIỂN KIM TÍN</td></tr>
+      <tr><td class="doc-title">BÁO CÁO CÔNG TÁC</td></tr>
+    </table>
+
+    <div class="doc-sec-plain">I. &nbsp; Thời gian, địa điểm và phương tiện công tác:</div>
+    <div class="doc-line">– &nbsp; Thời gian: Từ ${esc(tu)} đến ${esc(den)}</div>
+    <div class="doc-line">– &nbsp; Địa điểm: ${esc(loc)}</div>
+    <div class="doc-line">– &nbsp; Phương tiện công tác: ${esc(tr)}</div>
+
+    <div class="doc-sec-plain">II. &nbsp; Nhân sự tham gia:</div>
+    ${staffHtml}
+
+    <div class="doc-sec-plain">III. &nbsp; Xác nhận thời gian công tác:</div>
+    <table class="bm02-tbl">
+      <thead>
+        <tr><th style="width:40px">Stt</th><th style="width:155px">Thời gian</th><th>Công việc</th><th style="width:170px">Nhân sự</th></tr>
+      </thead>
+      <tbody>${taskHtml}</tbody>
+    </table>
+
+    <div class="doc-sec-plain">IV. &nbsp; Bảng kê chi phí công tác (VNĐ):</div>
+    <table class="bm02-tbl">
+      <thead>
+        <tr>
+          <th style="width:36px">Stt</th>
+          <th colspan="6">Nội dung</th>
+          <th style="width:95px">Thành tiền</th>
+          <th style="width:175px">Ghi chú</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td colspan="7"><b>Từ ngày ${esc(tu)} đến ngày ${esc(den)}</b></td><td></td><td></td></tr>
+        ${costRows}
+        <tr>
+          <td colspan="7"><b>Tổng cộng</b></td>
+          <td class="r"><b>${fmt(totalAmt)}</b></td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="doc-sec" style="margin-top:14px">CÁC CẤP PHÊ DUYỆT:</div>
+    <div style="height:28px"></div>
+    <div class="doc-footer">
+      <span>HO.HTQT.QT02-BM02 - 01</span>
+      <span>Ngày hiệu lực: 31/07/2025</span>
+    </div>
+  </div>`;
+}
+
+function openReportPreview(forSave = false) {
+  if (!reportState.items.length) { alert("Bảng kê báo cáo đang trống. Hãy nạp kế hoạch hoặc thêm hàng chi phí."); return; }
+  state.previewDocType = "report";
+  $("printPageStyle").textContent = "@page { size: A4 portrait; margin: 10mm 12mm; }";
+  const html = buildReportHtml();
+  const who = reportState.staff.map(s => s.name).join(", ") || "Công tác";
+  $("previewTitle").textContent = (forSave ? "XEM TRƯỚC TRƯỚC KHI LƯU BÁO CÁO (BM02)" : "XEM TRƯỚC BÁO CÁO CÔNG TÁC (BM02)")
+    + ` — ${who} (${$("rpFrom").value} – ${$("rpTo").value})`;
+  $("previewCanvas").innerHTML = html;
+  $("printArea").innerHTML = html;
+  $("previewModal").classList.add("open");
+}
+
+function downloadReportWordDoc() {
+  const bodyHtml = buildReportHtml();
+  const wordHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office"
+xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>Bao cao cong tac</title>
+<style>
+  @page Section1 { size: 21.0cm 29.7cm; mso-page-orientation: portrait; margin: 1.2cm 1.4cm; }
+  div.Section1 { page: Section1; }
+  body { font-family: "Times New Roman", serif; font-size: 11pt; color: #111; }
+  table { width: 100%; border-collapse: collapse; }
+  .doc-hdr td, .bm02-tbl th, .bm02-tbl td { border: 1px solid #222; padding: 4px 6px; }
+  .doc-hdr td { text-align: center; }
+  .doc-comp { font-weight: bold; font-size: 11.5pt; }
+  .doc-title { font-weight: bold; font-size: 15pt; }
+  .doc-sec { font-weight: bold; text-decoration: underline; margin: 10pt 0 4pt 0; }
+  .doc-sec-plain { font-weight: bold; margin: 10pt 0 4pt 0; }
+  .doc-line { margin: 2pt 0 2pt 18pt; }
+  .bm02-tbl th { background: #d9d9d9; text-align: center; font-weight: bold; font-size: 10pt; }
+  .bm02-tbl td { font-size: 10pt; }
+  .sub-cell { border-top: 1px dotted #666; border-right: 1px dotted #666; text-align: center; font-style: italic; color: #333; }
+  .num-b { font-style: normal; color: #111; }
+  .c { text-align: center; } .r { text-align: right; }
+  .doc-footer { margin-top: 14pt; border-top: 1px solid #444; font-size: 9pt; font-style: italic; }
+</style></head><body><div class="Section1">${bodyHtml}</div></body></html>`;
+  const blob = new Blob(["\ufeff", wordHtml], { type: "application/msword;charset=utf-8" });
+  const firstName = reportState.staff[0] ? reportState.staff[0].name : "BCCT";
+  const safe = norm(firstName).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "BCCT";
+  let tuC = "tu", denC = "den";
+  try { tuC = fmtDateCompact(parseVNDate($("rpFrom").value)); denC = fmtDateCompact(parseVNDate($("rpTo").value)); } catch {}
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `BCCT_${safe}_${tuC}-${denC}.doc`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ============================ SỰ KIỆN & KHỞI CHẠY ============================
+$("navTabPlan").addEventListener("click", () => switchMainTab("plan"));
+$("navTabReport").addEventListener("click", () => switchMainTab("report"));
+$("btnSavePlanForReport").addEventListener("click", saveCurrentPlanForReport);
+$("btnCloseSavedModal").addEventListener("click", () => $("savedPlanModal").classList.remove("open"));
+$("btnStayOnPlan").addEventListener("click", () => $("savedPlanModal").classList.remove("open"));
+$("btnDownloadPlanJson").addEventListener("click", () => downloadPlanJsonFile(reportState.lastSavedPlan));
+$("btnGoToReportNow").addEventListener("click", () => {
+  $("savedPlanModal").classList.remove("open");
+  if (reportState.lastSavedPlan) loadPlanIntoReport(reportState.lastSavedPlan);
+  switchMainTab("report");
+});
+$("inpPlanJson").addEventListener("change", async ev => {
+  const f = ev.target.files[0];
+  if (!f) return;
+  try {
+    const plan = JSON.parse(await f.text());
+    if (!plan || !plan.info || !plan.lines) throw new Error("File JSON không đúng định dạng kế hoạch công tác.");
+    const list = getSavedPlans().slice();
+    if (hostBridge.active && hostBridge.user) {
+      plan.ownerUsername = hostBridge.user.username || "";
+      plan.ownerDisplayName = hostBridge.user.displayName || hostBridge.user.username || "";
+    }
+    if (!list.some(p => p.id === plan.id)) {
+      list.unshift(plan);
+      setSavedPlans(list.slice(0, 100));
+      if (hostBridge.active && window.parent && window.parent !== window) {
+        try { window.parent.postMessage({ type: "CTP_SAVE_PLAN", plan }, "*"); } catch {}
+      }
+    }
+    loadPlanIntoReport(plan);
+    refreshSavedPlansDropdown();
+  } catch (e) {
+    alert("Lỗi đọc file kế hoạch: " + e.message);
+  }
+  ev.target.value = "";
+});
+$("btnLoadSavedPlan").addEventListener("click", () => {
+  const id = $("selSavedPlan").value;
+  const found = getSavedPlans().find(p => p.id === id);
+  if (!found) { alert("Chưa có kế hoạch nào được chọn."); return; }
+  loadPlanIntoReport(found);
+});
+$("btnFromCurrentPlan").addEventListener("click", () => {
+  if (!state.members.length && !state.lines.length) { alert("Tab Kế hoạch chưa có dữ liệu."); return; }
+  try { loadPlanIntoReport(serializePlanPayload(getOutputPayload())); } catch (e) { alert(e.message); }
+});
+$("btnDeleteSavedPlan").addEventListener("click", () => {
+  const id = $("selSavedPlan").value;
+  if (!id) return;
+  if (!confirm("Xóa kế hoạch đã lưu này?")) return;
+  setSavedPlans(getSavedPlans().filter(p => p.id !== id));
+  if (hostBridge.active && window.parent && window.parent !== window) {
+    try { window.parent.postMessage({ type: "CTP_DELETE_PLAN", planId: id }, "*"); } catch {}
+  }
+});
+if ($("selCtpOwnerFilter")) {
+  $("selCtpOwnerFilter").addEventListener("change", () => {
+    hostBridge.ownerFilter = $("selCtpOwnerFilter").value || "ALL";
+    refreshSavedPlansDropdown();
+  });
+}
+$("btnRecalcReportDays").addEventListener("click", recalcReportByActualDates);
+$("btnPreviewReport").addEventListener("click", () => openReportPreview(false));
+$("btnExportReport").addEventListener("click", () => openReportPreview(true));
+$("btnAddRpPerson").addEventListener("click", () => { reportState.staff.push({ name: "", role: "PTHT" }); renderReportAll(); });
+$("btnAddRpTask").addEventListener("click", () => {
+  reportState.tasks.push({ time: `Từ ngày ${$("rpFrom").value} đến ngày ${$("rpTo").value}`, work: "", staff: reportState.staff.map(s => s.name).join(", ") });
+  renderReportAll();
+});
+function rpGroupPreset(groupNum) {
+  let d = 1, n = 1;
+  try {
+    const s = parseVNDate($("rpFrom").value), e = parseVNDate($("rpTo").value);
+    d = Math.max(1, dayList(s, e, "ngay").length);
+    n = Math.max(1, dayList(s, e, "dem").length);
+  } catch {}
+  const p = Math.max(1, reportState.staff.length);
+  const presets = {
+    1: { kind:"auto_meal",     title:"Tiền ăn",                                  q1:p, u1:"người x",  q2:d, u2:"ngày x", price:200000, uPrice:"VND/ngày", note:"Định mức 200.000đ/ngày" },
+    2: { kind:"manual_hotel",  title:"Tiền khách sạn",                           q1:1, u1:"Phòng",    q2:n, u2:"Đêm x",  price:0,      uPrice:"VND/đêm",  note:"Tự khai theo hóa đơn thực tế" },
+    3: { kind:"auto_tangphai", title:"Tiền tăng phái",                           q1:p, u1:"người x",  q2:d, u2:"ngày x", price:300000, uPrice:"VND/ngày", note:"Định mức 300.000đ/ngày" },
+    4: { kind:"manual_move",   title:"Chi phí di chuyển grab / taxi thực tế",    q1:1, u1:"Chuyến x", q2:1, u2:"Lần x",  price:0,      uPrice:"VND",      note:"Tự khai theo tiền thực tế" },
+    5: { kind:"auto_laundry",  title:"Chi phí sinh hoạt cơ bản (giặt ủi)",       q1:p, u1:"người x",  q2:d, u2:"ngày x", price:30000,  uPrice:"VND/ngày", note:"Định mức 30.000đ/ngày" },
+    6: { kind:"manual_other",  title:"Chi phí khác",                             q1:1, u1:"Lần x",    q2:1, u2:"",       price:0,      uPrice:"VND",      note:"Chi phí thực tế phát sinh" },
+  };
+  return presets[groupNum] || presets[6];
+}
+function applyRpModalPreset() {
+  const g = Number($("rmGroup").value);
+  const pr = rpGroupPreset(g);
+  $("rmTitle").value = pr.title;
+  $("rmQ1").value = pr.q1; $("rmU1").value = pr.u1;
+  $("rmQ2").value = pr.q2; $("rmU2").value = pr.u2;
+  $("rmPrice").value = pr.price; $("rmUPrice").value = pr.uPrice;
+  $("rmNote").value = pr.note;
+  updateRpAddCalc();
+}
+function updateRpAddCalc() {
+  const q1 = parseFloat($("rmQ1").value || "1") || 1;
+  const q2 = parseFloat($("rmQ2").value || "1") || 1;
+  const p = Math.max(0, parseFloat($("rmPrice").value || "0"));
+  $("rmCalc").textContent = `Thành tiền thực tế: ${fmt(Math.round(q1 * q2 * p))} VNĐ`;
+}
+function openRpAddModal() {
+  $("rmGroup").value = "4";
+  applyRpModalPreset();
+  $("rpAddModal").classList.add("open");
+  $("rmTitle").focus();
+}
+function closeRpAddModal() { $("rpAddModal").classList.remove("open"); }
+function submitRpAddCost() {
+  const title = $("rmTitle").value.trim();
+  if (!title) { alert("Vui lòng nhập Nội dung chi phí."); $("rmTitle").focus(); return; }
+  const g = Number($("rmGroup").value);
+  const pr = rpGroupPreset(g);
+  const q1 = $("rmQ1").value.trim() === "" ? 0 : Math.max(0, parseFloat($("rmQ1").value) || 0);
+  const q2 = $("rmQ2").value.trim() === "" ? 0 : Math.max(0, parseFloat($("rmQ2").value) || 0);
+  const price = Math.max(0, parseFloat($("rmPrice").value || "0"));
+  const m1 = q1 || 1, m2 = q2 || 1;
+  const newItem = {
+    group: g, kind: pr.kind, title,
+    q1, u1: $("rmU1").value.trim(),
+    q2, u2: $("rmU2").value.trim(),
+    price, uPrice: $("rmUPrice").value.trim(),
+    amount: Math.round(m1 * m2 * price),
+    manualAmount: false,
+    note: $("rmNote").value.trim(),
+  };
+  // Chèn vào đúng vị trí cuối cùng của nhóm g (trước nhóm > g)
+  let insertAt = reportState.items.length;
+  for (let i = 0; i < reportState.items.length; i++) {
+    if ((reportState.items[i].group || 6) > g) { insertAt = i; break; }
+  }
+  reportState.items.splice(insertAt, 0, newItem);
+  renderReportAll();
+  closeRpAddModal();
+}
+
+$("btnAddRpCost").addEventListener("click", openRpAddModal);
+$("btnCloseRpAdd").addEventListener("click", closeRpAddModal);
+$("btnCancelRpAdd").addEventListener("click", closeRpAddModal);
+$("btnSubmitRpAdd").addEventListener("click", submitRpAddCost);
+$("rmGroup").addEventListener("change", applyRpModalPreset);
+["rmQ1","rmQ2","rmPrice"].forEach(id => $(id).addEventListener("input", updateRpAddCalc));
+bindDateInput("rpFrom", "rpPickFrom");
+bindDateInput("rpTo", "rpPickTo");
+["rpFrom","rpTo","rpPickFrom","rpPickTo"].forEach(id => $(id).addEventListener("change", () => {
+  try { recalcReportByActualDates(); } catch {}
+}));
+
+$("btnLookup").addEventListener("click", doLookup);
+$("btnAddMember").addEventListener("click", addCurrentToGroup);
+$("btnCancelEditMember").addEventListener("click", cancelEditMember);
+$("chkSharedHotel").addEventListener("change", () => { renderGroup(true); renderLines(); });
+$("btnClearGroup").addEventListener("click", () => { state.members = []; state.editingMemberIdx = null; updateMemberActionButtons(); renderGroup(true); renderLines(); });
+$("tabGroupCosts").addEventListener("click", () => { state.viewMode = "group"; renderLines(); });
+$("tabSingleCosts").addEventListener("click", () => { state.viewMode = "single"; renderLines(); });
+$("btnPreview").addEventListener("click", () => openPreview(false));
+$("btnExport").addEventListener("click", () => openPreview(true));
+$("chkCapBudget").addEventListener("change", () => applySelection());
+$("btnAddCost").addEventListener("click", openAddModal);
+$("btnCloseAdd").addEventListener("click", closeAddModal);
+$("btnCancelAdd").addEventListener("click", closeAddModal);
+$("btnSubmitAdd").addEventListener("click", submitAddCost);
+["mDays","mQty","mPrice"].forEach(id => $(id).addEventListener("input", updateAddCalc));
+$("btnClosePreview").addEventListener("click", () => $("previewModal").classList.remove("open"));
+$("btnPrintDoc").addEventListener("click", () => window.print());
+$("btnDownloadWord").addEventListener("click", downloadWordDoc);
+$("inpExcel").addEventListener("change", async ev => {
+  const f = ev.target.files[0];
+  if (!f) return;
+  try {
+    await loadScriptOnce("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
+    const buf = await f.arrayBuffer();
+    state.db = parseExcelBuffer(buf, f.name);
+    initDropdowns();
+    doLookup();
+    alert(`Đã nạp thành công file ngân sách mới: ${f.name} (${state.db.blocks.length} dòng kế hoạch)`);
+  } catch (e) {
+    alert("Lỗi nạp file Excel: " + e.message);
+  }
+  ev.target.value = "";
+});
+
+// Nhận tham số truyền từ PM QLDA qua URL (?ten=...&du_an=...&phong_ban=...&tu=dd/mm/yyyy&den=dd/mm/yyyy&muc_dich=...)
+bindDateInput("inpFrom", "pickFrom");
+bindDateInput("inpTo", "pickTo");
+const qs = new URLSearchParams(location.search);
+if (qs.get("ten")) $("inpName").value = qs.get("ten");
+if (qs.get("du_an")) $("inpProj").value = qs.get("du_an");
+if (qs.get("phong_ban")) $("inpDept").value = qs.get("phong_ban");
+if (qs.get("tu")) { try { const d = parseVNDate(qs.get("tu")); $("inpFrom").value = fmtDateVN(d); $("pickFrom").value = fmtDateISO(d); } catch {} }
+if (qs.get("den")) { try { const d = parseVNDate(qs.get("den")); $("inpTo").value = fmtDateVN(d); $("pickTo").value = fmtDateISO(d); } catch {} }
+if (qs.get("muc_dich")) $("inpPurpose").value = qs.get("muc_dich");
+
+window.addEventListener("message", ev => {
+  const msg = ev && ev.data;
+  if (!msg || typeof msg !== "object") return;
+  if (msg.type === "CTP_INIT") {
+    const prevUser = hostBridge.user && hostBridge.user.username;
+    hostBridge.active = true;
+    hostBridge.user = msg.user || { username: "guest", displayName: "Nhân viên", isAdmin: false };
+    reportState.savedPlansMem = Array.isArray(msg.plans) ? msg.plans : [];
+    if (prevUser && prevUser !== hostBridge.user.username) {
+      reportState.planId = null;
+      hostBridge.ownerFilter = "ALL";
+      hostBridge._namePrefilled = false;
+    }
+    updateHostPrivacyUi();
+    refreshSavedPlansDropdown();
+    if (!qs.get("ten") && !hostBridge._namePrefilled && hostBridge.user.displayName) {
+      hostBridge._namePrefilled = true;
+      const cleanName = String(hostBridge.user.displayName).replace(/\s*\([^)]*\)\s*$/, "").trim();
+      if (cleanName && state.db && Array.isArray(state.db.employees)) {
+        const matched = state.db.employees.find(e => norm(e) === norm(cleanName) || norm(cleanName).includes(norm(e)));
+        if (matched) {
+          $("inpName").value = matched;
+          doLookup();
+        }
+      }
+    }
+  }
+});
+
+initDropdowns();
+refreshSavedPlansDropdown();
+doLookup();
+if (window.parent && window.parent !== window) {
+  try { window.parent.postMessage({ type: "CTP_READY" }, "*"); } catch {}
+}
+</script>
+</body>
+</html>

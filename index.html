@@ -414,6 +414,13 @@
           </span>
           <span id="badge-shared-payments" class="text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30 px-1.5 py-0.5 rounded-full">BMKT</span>
         </button>
+        <button type="button" data-tab="congtacphi" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+          <span class="flex items-center gap-3">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+            <span>Công tác phí (BM01/02)</span>
+          </span>
+          <span id="badge-congtacphi" class="text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30 px-1.5 py-0.5 rounded-full">CTP</span>
+        </button>
 
       </nav>
 
@@ -448,7 +455,7 @@
         <button id="btn-reset-demo" type="button" class="w-full text-xs text-slate-400 hover:text-rose-300 py-1 px-3 rounded-lg transition text-center">
           Khôi phục dữ liệu mẫu
         </button>
-        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.13.0 • Đồng bộ Đợt TT Ngân sách → BOQ &amp; Tab Quản lý Tên Dự án tập trung trong Danh bạ Công ty</div>
+        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.13.1 • Tích hợp Công tác phí (BM01/02) dùng chung — mỗi NV lưu riêng, chỉ Admin thấy tất cả</div>
       </div>
     </aside>
 
@@ -2727,6 +2734,21 @@
         </div>
       </section>
 
+      <!-- TAB: CÔNG CỤ DÙNG CHUNG — CÔNG TÁC PHÍ (KẾ HOẠCH BM01 & BÁO CÁO BM02) -->
+      <section id="tab-congtacphi" class="tab-panel hidden -m-4 sm:-m-6 flex flex-col" style="height: calc(100vh - 64px);">
+        <div class="bg-slate-900 text-white px-4 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 shrink-0">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+            <span class="inline-flex items-center px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">Công tác phí</span>
+            <span>Truy xuất Công tác phí • Kế hoạch Công tác (BM01) &amp; Báo cáo Công tác (BM02)</span>
+            <span id="ctp-privacy-status-bar" class="inline-flex items-center px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[11px]">🔒 Lưu riêng theo từng nhân viên • Chỉ Admin thấy tất cả</span>
+          </div>
+          <a href="./congtacphi.html" target="_blank" rel="noopener" class="text-xs font-semibold text-sky-300 hover:text-white inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 transition">
+            Mở toàn màn hình ↗
+          </a>
+        </div>
+        <iframe id="congtacphi-studio-frame" data-src="./congtacphi.html" src="about:blank" class="w-full flex-1 border-0 bg-slate-50" title="Công tác phí (BM01 & BM02)"></iframe>
+      </section>
+
     </main>
   </div>
 
@@ -3653,6 +3675,7 @@
         material_codes: 'Tra cứu Mã vật tư Dự án',
         shared_proposals: 'Tạo Đề xuất dùng chung (BM07)',
         shared_payments: 'Đề nghị TT & Tạm ứng dùng chung',
+        congtacphi: 'Công tác phí (BM01 & BM02)',
       };
       function pushAdminNotif(detail, actionType, locationStr) {
         if (!Array.isArray(state.adminNotifications)) state.adminNotifications = [];
@@ -4852,8 +4875,8 @@
       sidebarOverlay.addEventListener('click', () => toggleSidebar(false));
 
       const PROJECT_DETAIL_TABS = new Set(['overview', 'schedule', 'finance', 'contractboq', 'approvals', 'risks', 'weekly']);
-      const COMPANY_LEVEL_TABS = new Set(['company_overview', 'projects', 'mytasks', 'companies', 'docs', 'paytracker', 'warranty', 'tmdt', 'dongia', 'material_codes', 'shared_proposals', 'shared_payments']);
-      const HIDE_PROJECT_HEADER_TABS = new Set(['company_overview', 'projects', 'mytasks', 'companies', 'docs', 'paytracker', 'warranty', 'tmdt', 'dongia', 'material_codes', 'shared_proposals', 'shared_payments']);
+      const COMPANY_LEVEL_TABS = new Set(['company_overview', 'projects', 'mytasks', 'companies', 'docs', 'paytracker', 'warranty', 'tmdt', 'dongia', 'material_codes', 'shared_proposals', 'shared_payments', 'congtacphi']);
+      const HIDE_PROJECT_HEADER_TABS = new Set(['company_overview', 'projects', 'mytasks', 'companies', 'docs', 'paytracker', 'warranty', 'tmdt', 'dongia', 'material_codes', 'shared_proposals', 'shared_payments', 'congtacphi']);
 
       function enterProjectMode(projId, targetTab) {
         const allowed = typeof getAllowedProjects === 'function' ? getAllowedProjects() : (state.projects || []).filter(p => !p.hidden);
@@ -4943,6 +4966,11 @@
         if (tabId === 'baocaongay') {
           const bf = document.getElementById('baocaongay-studio-frame');
           if (bf && bf.getAttribute('src') === 'about:blank') bf.src = bf.dataset.src || './baocaongay.html';
+        }
+        if (tabId === 'congtacphi') {
+          const cf = document.getElementById('congtacphi-studio-frame');
+          if (cf && cf.getAttribute('src') === 'about:blank') cf.src = cf.dataset.src || './congtacphi.html';
+          if (typeof syncCtpIframeState === 'function') syncCtpIframeState();
         }
         if (tabId === 'material_codes' && typeof renderMaterialCodesTab === 'function') {
           renderMaterialCodesTab();
@@ -5047,13 +5075,13 @@
         { key: 'paytracker', label: 'Theo dõi Thanh toán Đợt', children: [] },
         { key: 'warranty', label: 'Theo dõi Bảo hành HĐ', children: [] }
       ];
-      const DEFAULT_MAINTENANCE_MODULES = ['overview', 'schedule', 'finance', 'contractboq', 'tmdt', 'dongia', 'material_codes', 'shared_proposals', 'shared_payments', 'weekly', 'mytasks', 'companies', 'docs', 'paytracker', 'warranty'];
+      const DEFAULT_MAINTENANCE_MODULES = ['overview', 'schedule', 'finance', 'contractboq', 'tmdt', 'dongia', 'material_codes', 'shared_proposals', 'shared_payments', 'congtacphi', 'weekly', 'mytasks', 'companies', 'docs', 'paytracker', 'warranty'];
       const DEFAULT_MAINTENANCE_SUBMODULES = ['ov_kpis', 'ov_alerts', 'ov_approvals', 'sch_plan', 'sch_contractors', 'fin_budget', 'fin_contracts', 'fin_rounds', 'fin_approvals', 'wk_info', 'wk_tasks', 'wk_photos'];
       const ALL_PROJECT_MODULES = PROJECT_OPTIONAL_MODULES.map(m => m.key);
       const ALL_PROJECT_SUBMODULES = PROJECT_OPTIONAL_MODULES.flatMap(m => (m.children || []).map(c => c.key));
 
       function isModuleEnabledForProject(proj, modKey) {
-        if (state.viewAllProjects || modKey === 'projects' || modKey === 'companies' || modKey === 'paytracker' || modKey === 'warranty' || modKey === 'tmdt' || modKey === 'dongia' || modKey === 'material_codes' || modKey === 'shared_proposals' || modKey === 'shared_payments' || !proj) return true;
+        if (state.viewAllProjects || modKey === 'projects' || modKey === 'companies' || modKey === 'paytracker' || modKey === 'warranty' || modKey === 'tmdt' || modKey === 'dongia' || modKey === 'material_codes' || modKey === 'shared_proposals' || modKey === 'shared_payments' || modKey === 'congtacphi' || !proj) return true;
         if (proj.projectType !== 'maintenance') return true;
         const vis = Array.isArray(proj.visibleModules) && proj.visibleModules.length ? proj.visibleModules : DEFAULT_MAINTENANCE_MODULES;
         if (modKey === 'contractboq' && !proj._boqModuleConfigured && vis.includes('finance')) return true;
@@ -5290,6 +5318,7 @@
         try { if (typeof renderCompaniesTab === 'function') renderCompaniesTab(); } catch (e) { console.error(e); }
         try { if (typeof renderSharedProposalsTab === 'function') renderSharedProposalsTab(); } catch (e) { console.error(e); }
         try { if (typeof renderSharedPaymentsTab === 'function') renderSharedPaymentsTab(); } catch (e) { console.error(e); }
+        try { if (typeof syncCtpIframeState === 'function') syncCtpIframeState(); } catch (e) { console.error(e); }
         try { if (activeTab === 'overview') renderCharts(); } catch (e) { console.error(e); }
         applyUserPermissions();
         setTimeout(attachTopScrollbars, 40);
@@ -25045,6 +25074,7 @@ function setupDailyBackupTrigger() {
         { key: 'material_codes', label: 'Tra cứu Mã vật tư Dự án' },
         { key: 'shared_proposals', label: 'Tạo Đề xuất dùng chung (BM07)' },
         { key: 'shared_payments', label: 'Đề nghị Thanh toán & Tạm ứng dùng chung' },
+        { key: 'congtacphi', label: 'Công tác phí (Kế hoạch BM01 & Báo cáo BM02 — lưu riêng theo NV)' },
       ];
       function isAdminAccount(u) {
         if (!u) return false;
@@ -25058,7 +25088,7 @@ function setupDailyBackupTrigger() {
         PERM_MODULES.forEach(m => {
           if (r === 'admin') mods[m.key] = { view: true, edit: true };
           else if (m.key === 'boq_portal') mods[m.key] = { view: false, edit: false };
-          else if (r === 'engineer') mods[m.key] = { view: true, edit: ['schedule', 'tmdt', 'dongia', 'material_codes', 'shared_proposals', 'shared_payments', 'approvals', 'weekly', 'mytasks', 'companies', 'docs', 'paytracker', 'warranty'].includes(m.key) };
+          else if (r === 'engineer') mods[m.key] = { view: true, edit: ['schedule', 'tmdt', 'dongia', 'material_codes', 'shared_proposals', 'shared_payments', 'congtacphi', 'approvals', 'weekly', 'mytasks', 'companies', 'docs', 'paytracker', 'warranty'].includes(m.key) };
           else mods[m.key] = { view: true, edit: false };
         });
         return {
@@ -25255,7 +25285,7 @@ function setupDailyBackupTrigger() {
         }
         const sharedHdr = document.getElementById('nav-shared-tools-header');
         if (sharedHdr) {
-          const anySharedVisible = !inProjMode && ['tmdt', 'dongia', 'material_codes', 'shared_proposals', 'shared_payments'].some(k => canViewModule(k) && isModuleEnabledForProject(activeProjObj, k));
+          const anySharedVisible = !inProjMode && ['tmdt', 'dongia', 'material_codes', 'shared_proposals', 'shared_payments', 'congtacphi'].some(k => canViewModule(k) && isModuleEnabledForProject(activeProjObj, k));
           sharedHdr.classList.toggle('hidden', !anySharedVisible);
           sharedHdr.style.display = anySharedVisible ? '' : 'none';
         }
@@ -39379,6 +39409,132 @@ function setupDailyBackupTrigger() {
       document.getElementById('btn-comp-new-project')?.addEventListener('click', () => {
         document.getElementById('btn-new-project')?.click();
       });
+
+      // =========================================================================
+      // CÔNG TÁC PHÍ (BM01 & BM02) — LƯU RIÊNG TỪNG NHÂN VIÊN, CHỈ ADMIN THẤY TẤT CẢ
+      // =========================================================================
+      function ensureCtpPlansState() {
+        if (state.ctpPlans && !Array.isArray(state.ctpPlans) && typeof state.ctpPlans === 'object') {
+          state.ctpPlans = Object.values(state.ctpPlans);
+        }
+        if (!Array.isArray(state.ctpPlans)) state.ctpPlans = [];
+        state.ctpPlans = state.ctpPlans.filter(p => p && typeof p === 'object' && p.id);
+        return state.ctpPlans;
+      }
+
+      function resolveCtpActor(userObj) {
+        const u = userObj || (typeof getCurrentUser === 'function' ? getCurrentUser() : null);
+        if (u) {
+          const isAdm = (typeof isAdminAccount === 'function' ? isAdminAccount(u) : (String(u.role || '').toLowerCase() === 'admin' || String(u.username || '').toLowerCase() === 'admin')) && state.role !== 'viewer';
+          return {
+            username: String(u.username || '').trim().toLowerCase() || 'guest',
+            displayName: String(u.fullName || u.displayName || u.username || 'Nhân viên').trim(),
+            isAdmin: Boolean(isAdm)
+          };
+        }
+        const fallbackAdmin = !state.authEnabled && (state.role || 'admin') === 'admin';
+        return {
+          username: fallbackAdmin ? 'admin' : 'guest',
+          displayName: fallbackAdmin ? 'Quản trị (Admin)' : 'Nhân viên',
+          isAdmin: fallbackAdmin
+        };
+      }
+
+      function getVisibleCtpPlansForUser(userObj) {
+        const list = ensureCtpPlansState();
+        const actor = resolveCtpActor(userObj);
+        const filtered = actor.isAdmin
+          ? list.slice()
+          : list.filter(p => String(p.ownerUsername || '').trim().toLowerCase() === actor.username);
+        return filtered.sort((a, b) => String(b.savedAt || '').localeCompare(String(a.savedAt || '')));
+      }
+
+      function saveCtpPlanForUser(planObj, userObj) {
+        if (!planObj || typeof planObj !== 'object') return null;
+        const list = ensureCtpPlansState();
+        const actor = resolveCtpActor(userObj);
+        const id = String(planObj.id || ('plan_' + Date.now())).trim();
+        const existingIdx = list.findIndex(p => String(p.id) === id);
+        const existing = existingIdx >= 0 ? list[existingIdx] : null;
+        // Bảo mật: nhân viên thường không được ghi đè kế hoạch của người khác
+        if (existing && !actor.isAdmin && String(existing.ownerUsername || '').trim().toLowerCase() !== actor.username) {
+          return null;
+        }
+        const cleanPlan = JSON.parse(JSON.stringify(planObj));
+        cleanPlan.id = id;
+        cleanPlan.savedAt = cleanPlan.savedAt || new Date().toISOString();
+        cleanPlan.ownerUsername = (existing && actor.isAdmin && existing.ownerUsername) ? existing.ownerUsername : actor.username;
+        cleanPlan.ownerDisplayName = (existing && actor.isAdmin && existing.ownerDisplayName) ? existing.ownerDisplayName : actor.displayName;
+        if (existingIdx >= 0) list[existingIdx] = cleanPlan;
+        else list.unshift(cleanPlan);
+        if (list.length > 300) state.ctpPlans = list.slice(0, 300);
+        if (typeof saveState === 'function') saveState();
+        if (typeof pushAdminNotif === 'function') {
+          pushAdminNotif(`Lưu kế hoạch công tác phí: ${cleanPlan.label || id}`, 'Lưu CTP', 'Công tác phí (BM01 & BM02)');
+        }
+        syncCtpIframeState();
+        return cleanPlan;
+      }
+
+      function deleteCtpPlanForUser(planId, userObj) {
+        const list = ensureCtpPlansState();
+        const actor = resolveCtpActor(userObj);
+        const idx = list.findIndex(p => String(p.id) === String(planId));
+        if (idx < 0) return false;
+        const target = list[idx];
+        if (!actor.isAdmin && String(target.ownerUsername || '').trim().toLowerCase() !== actor.username) {
+          return false;
+        }
+        list.splice(idx, 1);
+        if (typeof saveState === 'function') saveState();
+        syncCtpIframeState();
+        return true;
+      }
+
+      function syncCtpIframeState() {
+        const actor = resolveCtpActor();
+        const visible = getVisibleCtpPlansForUser();
+        const badge = document.getElementById('badge-congtacphi');
+        if (badge) badge.textContent = visible.length > 0 ? String(visible.length) : 'CTP';
+        const statusEl = document.getElementById('ctp-privacy-status-bar');
+        if (statusEl) {
+          if (actor.isAdmin) {
+            statusEl.className = 'inline-flex items-center px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30 text-[11px]';
+            statusEl.textContent = `👑 Admin (${actor.displayName}) • Đang xem tất cả (${visible.length} KH của toàn bộ NV)`;
+          } else {
+            statusEl.className = 'inline-flex items-center px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[11px]';
+            statusEl.textContent = `🔒 Lưu riêng: ${actor.displayName} (${visible.length} KH • Chỉ bạn & Admin thấy)`;
+          }
+        }
+        const frame = document.getElementById('congtacphi-studio-frame');
+        if (frame && frame.contentWindow && frame.getAttribute('src') !== 'about:blank') {
+          try {
+            frame.contentWindow.postMessage({ type: 'CTP_INIT', user: actor, plans: visible }, '*');
+          } catch (e) {}
+        }
+      }
+
+      window.addEventListener('message', ev => {
+        const msg = ev && ev.data;
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type !== 'CTP_READY' && msg.type !== 'CTP_SAVE_PLAN' && msg.type !== 'CTP_DELETE_PLAN') return;
+        const frame = document.getElementById('congtacphi-studio-frame');
+        if (frame && frame.contentWindow && ev.source && ev.source !== frame.contentWindow) return;
+        if (msg.type === 'CTP_READY') {
+          syncCtpIframeState();
+        } else if (msg.type === 'CTP_SAVE_PLAN' && msg.plan) {
+          const saved = saveCtpPlanForUser(msg.plan);
+          if (saved && typeof showToast === 'function') showToast(`Đã lưu kế hoạch công tác phí riêng tư (${saved.ownerDisplayName})`, 'success');
+        } else if (msg.type === 'CTP_DELETE_PLAN' && msg.planId) {
+          const ok = deleteCtpPlanForUser(msg.planId);
+          if (ok && typeof showToast === 'function') showToast('Đã xóa kế hoạch công tác phí đã lưu', 'info');
+        }
+      });
+
+      window.__OWNERPM_CTP_API__ = {
+        ensureCtpPlansState, resolveCtpActor, getVisibleCtpPlansForUser,
+        saveCtpPlanForUser, deleteCtpPlanForUser, syncCtpIframeState
+      };
 
       window.__OWNERPM_COMPANIES_API__ = {
         normalizeCompanyKey, normalizeCompanyRecord, hasFormalCompanyName, isQualifiedCompanyCandidate,
