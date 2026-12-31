@@ -574,6 +574,7 @@
         </label>
         <button class="btn" id="btnResetExcelDb" style="display:none;color:#92400e;border-color:#fcd34d;background:#fffbeb" title="Khôi phục về file ngân sách mặc định ban đầu">↺ File NS gốc</button>
       </div>
+      <div id="ctpCloudDbBanner" style="display:none;margin-top:8px;padding:7px 11px;border-radius:6px;font-size:12px;font-weight:600"></div>
     </section>
 
     <!-- ĐOÀN CÔNG TÁC NHIỀU NGƯỜI (hiện khi thêm từ 1 người trở lên) -->
@@ -1287,7 +1288,8 @@ const $ = id => document.getElementById(id);
 function initDropdowns() {
   $("dlNames").innerHTML = state.db.names.map(n => `<option value="${esc(n)}">`).join("");
   $("dlProjs").innerHTML = state.db.projects.map(p => `<option value="${esc(p)}">`).join("");
-  $("fileBadge").textContent = `File NS: ${state.db.excel_name} | ${state.db.blocks.length} dòng kế hoạch`;
+  const cloudTag = (typeof hostBridge !== "undefined" && hostBridge._budgetDbStamp) ? " • ☁ Cloud" : "";
+  $("fileBadge").textContent = `File NS: ${state.db.excel_name} | ${state.db.blocks.length} dòng kế hoạch${cloudTag}`;
   if (state.db.logo_uri) $("topLogo").src = state.db.logo_uri;
   else $("topLogo").style.display = "none";
 }
@@ -2873,6 +2875,21 @@ $("btnSubmitAdd").addEventListener("click", submitAddCost);
 $("btnClosePreview").addEventListener("click", () => $("previewModal").classList.remove("open"));
 $("btnPrintDoc").addEventListener("click", () => window.print());
 $("btnDownloadWord").addEventListener("click", downloadWordDoc);
+function showCloudDbBanner(text, kind) {
+  const el = $("ctpCloudDbBanner");
+  if (!el) return;
+  if (!text) { el.style.display = "none"; return; }
+  el.style.display = "block";
+  if (kind === "ok") {
+    el.style.background = "#ecfdf5"; el.style.border = "1px solid #6ee7b7"; el.style.color = "#065f46";
+  } else if (kind === "err") {
+    el.style.background = "#fef2f2"; el.style.border = "1px solid #fca5a5"; el.style.color = "#991b1b";
+  } else {
+    el.style.background = "#eff6ff"; el.style.border = "1px solid #93c5fd"; el.style.color = "#1e40af";
+  }
+  el.textContent = text;
+}
+
 $("inpExcel").addEventListener("change", async ev => {
   const f = ev.target.files[0];
   if (!f) return;
@@ -2887,17 +2904,19 @@ $("inpExcel").addEventListener("change", async ev => {
     state.db = parseExcelBuffer(buf, f.name);
     initDropdowns();
     doLookup();
-    if (hostBridge.active && window.parent && window.parent !== window) {
+    if (window.parent && window.parent !== window) {
       const { logo_uri, ...dbWithoutLogo } = state.db;
       const stamp = new Date().toISOString();
       hostBridge._budgetDbStamp = stamp;
-      window.parent.postMessage({ type: "CTP_SAVE_DB", db: dbWithoutLogo, updatedAt: stamp }, "*");
+      initDropdowns();
       updateHostPrivacyUi();
-      alert(`Đã nạp & đồng bộ Cloud file ngân sách mới cho toàn bộ nhân viên:\n${f.name} (${state.db.blocks.length} dòng kế hoạch)`);
+      showCloudDbBanner(`⏳ Đang lưu & đồng bộ Cloud file "${f.name}" (${state.db.blocks.length} dòng kế hoạch) cho toàn bộ nhân viên…`, "info");
+      window.parent.postMessage({ type: "CTP_SAVE_DB", db: dbWithoutLogo, updatedAt: stamp }, "*");
     } else {
       alert(`Đã nạp thành công file ngân sách mới: ${f.name} (${state.db.blocks.length} dòng kế hoạch)`);
     }
   } catch (e) {
+    showCloudDbBanner("❌ Lỗi nạp file Excel: " + e.message, "err");
     alert("Lỗi nạp file Excel: " + e.message);
   }
   ev.target.value = "";
@@ -2911,7 +2930,8 @@ if ($("btnResetExcelDb")) {
     initDropdowns();
     doLookup();
     updateHostPrivacyUi();
-    if (hostBridge.active && window.parent && window.parent !== window) {
+    if (window.parent && window.parent !== window) {
+      showCloudDbBanner("⏳ Đang khôi phục file ngân sách gốc trên Cloud…", "info");
       try { window.parent.postMessage({ type: "CTP_RESET_DB" }, "*"); } catch {}
     }
   });
@@ -2931,6 +2951,19 @@ if (qs.get("muc_dich")) $("inpPurpose").value = qs.get("muc_dich");
 window.addEventListener("message", ev => {
   const msg = ev && ev.data;
   if (!msg || typeof msg !== "object") return;
+  if (msg.type === "CTP_DB_SAVED") {
+    if (msg.ok) {
+      showCloudDbBanner(`✅ Đã lưu Cloud thành công: ${msg.excel_name || state.db.excel_name} (${msg.blockCount || state.db.blocks.length} dòng) — toàn bộ nhân viên sẽ tự động nhận file mới này.`, "ok");
+    } else {
+      showCloudDbBanner(`❌ Lưu Cloud thất bại: ${msg.error || "Không có quyền hoặc lỗi mạng"}`, "err");
+    }
+    return;
+  }
+  if (msg.type === "CTP_DB_RESET") {
+    if (msg.ok) showCloudDbBanner("✅ Đã khôi phục file ngân sách gốc trên Cloud cho toàn bộ nhân viên.", "ok");
+    else showCloudDbBanner(`❌ Khôi phục Cloud thất bại: ${msg.error || "Lỗi mạng"}`, "err");
+    return;
+  }
   if (msg.type === "CTP_INIT") {
     const prevUser = hostBridge.user && hostBridge.user.username;
     hostBridge.active = true;

@@ -455,7 +455,7 @@
         <button id="btn-reset-demo" type="button" class="w-full text-xs text-slate-400 hover:text-rose-300 py-1 px-3 rounded-lg transition text-center">
           Khôi phục dữ liệu mẫu
         </button>
-        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.13.1 • Tích hợp Công tác phí (BM01/02) dùng chung — mỗi NV lưu riêng, chỉ Admin thấy tất cả</div>
+        <div class="text-[10px] text-slate-500 text-center pt-0.5 select-none">OwnerPM v2.13.2 • Đồng bộ Cloud trực tiếp file Excel ngân sách Công tác phí (Admin → toàn bộ NV)</div>
       </div>
     </aside>
 
@@ -2742,11 +2742,11 @@
             <span>Truy xuất Công tác phí • Kế hoạch Công tác (BM01) &amp; Báo cáo Công tác (BM02)</span>
             <span id="ctp-privacy-status-bar" class="inline-flex items-center px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[11px]">🔒 Lưu riêng theo từng nhân viên • Chỉ Admin thấy tất cả</span>
           </div>
-          <a href="./congtacphi.html" target="_blank" rel="noopener" class="text-xs font-semibold text-sky-300 hover:text-white inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 transition">
+          <a href="./congtacphi.html?v=2.13.2" target="_blank" rel="noopener" class="text-xs font-semibold text-sky-300 hover:text-white inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 transition">
             Mở toàn màn hình ↗
           </a>
         </div>
-        <iframe id="congtacphi-studio-frame" data-src="./congtacphi.html" src="about:blank" class="w-full flex-1 border-0 bg-slate-50" title="Công tác phí (BM01 & BM02)"></iframe>
+        <iframe id="congtacphi-studio-frame" data-src="./congtacphi.html?v=2.13.2" src="about:blank" class="w-full flex-1 border-0 bg-slate-50" title="Công tác phí (BM01 & BM02)"></iframe>
       </section>
 
     </main>
@@ -4969,8 +4969,9 @@
         }
         if (tabId === 'congtacphi') {
           const cf = document.getElementById('congtacphi-studio-frame');
-          if (cf && cf.getAttribute('src') === 'about:blank') cf.src = cf.dataset.src || './congtacphi.html';
+          if (cf && cf.getAttribute('src') === 'about:blank') cf.src = cf.dataset.src || './congtacphi.html?v=2.13.2';
           if (typeof syncCtpIframeState === 'function') syncCtpIframeState();
+          if (typeof pullCtpBudgetDbFromCloud === 'function') pullCtpBudgetDbFromCloud();
         }
         if (tabId === 'material_codes' && typeof renderMaterialCodesTab === 'function') {
           renderMaterialCodesTab();
@@ -39492,6 +39493,58 @@ function setupDailyBackupTrigger() {
         return true;
       }
 
+      function getCtpBudgetDbCloudEndpoint() {
+        const url = String((state && state.cloudUrl) || (typeof DEFAULT_FIREBASE_URL !== 'undefined' ? DEFAULT_FIREBASE_URL : '') || '').trim();
+        if (!url || (typeof isFirebaseUrl === 'function' && !isFirebaseUrl(url))) return '';
+        return url.replace(/\/+$/, '') + '/ownerpm_ctp_budget_db.json';
+      }
+
+      async function pushCtpBudgetDbToCloud(pkg) {
+        const ep = getCtpBudgetDbCloudEndpoint();
+        if (!ep) return { ok: false, error: 'Chưa cấu hình Firebase Cloud URL' };
+        try {
+          const res = await fetch(ep, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(pkg || null)
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: err && err.message ? err.message : String(err) };
+        }
+      }
+
+      let _ctpCloudDbPullInFlight = false;
+      async function pullCtpBudgetDbFromCloud() {
+        if (_ctpCloudDbPullInFlight) return null;
+        const ep = getCtpBudgetDbCloudEndpoint();
+        if (!ep) return null;
+        _ctpCloudDbPullInFlight = true;
+        try {
+          const res = await fetch(ep + '?_=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) return null;
+          const remotePkg = await res.json();
+          if (remotePkg && typeof remotePkg === 'object' && remotePkg.dbJson) {
+            const curStamp = state.ctpBudgetDb && state.ctpBudgetDb.updatedAt;
+            if (curStamp !== remotePkg.updatedAt) {
+              state.ctpBudgetDb = remotePkg;
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+              syncCtpIframeState();
+            }
+            return remotePkg;
+          } else if (remotePkg === null && state.ctpBudgetDb) {
+            state.ctpBudgetDb = null;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            syncCtpIframeState();
+          }
+        } catch (e) {
+        } finally {
+          _ctpCloudDbPullInFlight = false;
+        }
+        return null;
+      }
+
       function getCtpBudgetDbPayload() {
         const pkg = state.ctpBudgetDb;
         if (!pkg || typeof pkg !== 'object' || !pkg.dbJson) return null;
@@ -39560,6 +39613,16 @@ function setupDailyBackupTrigger() {
         }
       }
 
+      const _ctpFrameEl = document.getElementById('congtacphi-studio-frame');
+      if (_ctpFrameEl) {
+        _ctpFrameEl.addEventListener('load', () => {
+          if (_ctpFrameEl.getAttribute('src') !== 'about:blank') {
+            syncCtpIframeState();
+            pullCtpBudgetDbFromCloud();
+          }
+        });
+      }
+
       window.addEventListener('message', ev => {
         const msg = ev && ev.data;
         if (!msg || typeof msg !== 'object') return;
@@ -39568,6 +39631,7 @@ function setupDailyBackupTrigger() {
         if (frame && frame.contentWindow && ev.source && ev.source !== frame.contentWindow) return;
         if (msg.type === 'CTP_READY') {
           syncCtpIframeState();
+          pullCtpBudgetDbFromCloud();
         } else if (msg.type === 'CTP_SAVE_PLAN' && msg.plan) {
           const saved = saveCtpPlanForUser(msg.plan);
           if (saved && typeof showToast === 'function') showToast(`Đã lưu kế hoạch công tác phí riêng tư (${saved.ownerDisplayName})`, 'success');
@@ -39576,11 +39640,34 @@ function setupDailyBackupTrigger() {
           if (ok && typeof showToast === 'function') showToast('Đã xóa kế hoạch công tác phí đã lưu', 'info');
         } else if (msg.type === 'CTP_SAVE_DB' && msg.db) {
           const pkg = saveCtpBudgetDbForAdmin(msg.db, null, msg.updatedAt);
-          if (pkg && typeof showToast === 'function') showToast(`Đã lưu & đồng bộ Cloud file ngân sách: ${pkg.excel_name} (${pkg.blockCount} dòng)`, 'success');
-          else if (!pkg && typeof showToast === 'function') showToast('Chỉ Admin mới có quyền cập nhật file Excel ngân sách dùng chung', 'error');
+          if (!pkg) {
+            if (typeof showToast === 'function') showToast('Chỉ Admin mới có quyền cập nhật file Excel ngân sách dùng chung', 'error');
+            if (frame && frame.contentWindow) {
+              try { frame.contentWindow.postMessage({ type: 'CTP_DB_SAVED', ok: false, error: 'Chỉ Admin mới có quyền cập nhật file Excel dùng chung' }, '*'); } catch (e) {}
+            }
+            return;
+          }
+          pushCtpBudgetDbToCloud(pkg).then(res => {
+            if (res.ok) {
+              if (typeof pushToCloud === 'function') pushToCloud(true);
+              if (typeof showToast === 'function') showToast(`✅ Đã lưu & đồng bộ Cloud file ngân sách: ${pkg.excel_name} (${pkg.blockCount} dòng)`, 'success');
+            } else {
+              if (typeof showToast === 'function') showToast(`⚠ Lưu Cloud thất bại: ${res.error}`, 'error');
+            }
+            if (frame && frame.contentWindow) {
+              try { frame.contentWindow.postMessage({ type: 'CTP_DB_SAVED', ok: res.ok, error: res.error, excel_name: pkg.excel_name, blockCount: pkg.blockCount }, '*'); } catch (e) {}
+            }
+          });
         } else if (msg.type === 'CTP_RESET_DB') {
           const ok = resetCtpBudgetDbForAdmin();
-          if (ok && typeof showToast === 'function') showToast('Đã khôi phục file ngân sách Công tác phí về bản mặc định', 'info');
+          if (!ok) return;
+          pushCtpBudgetDbToCloud(null).then(res => {
+            if (res.ok && typeof pushToCloud === 'function') pushToCloud(true);
+            if (typeof showToast === 'function') showToast(res.ok ? 'Đã khôi phục file ngân sách Công tác phí về bản mặc định' : ('Lỗi khôi phục Cloud: ' + res.error), res.ok ? 'info' : 'error');
+            if (frame && frame.contentWindow) {
+              try { frame.contentWindow.postMessage({ type: 'CTP_DB_RESET', ok: res.ok, error: res.error }, '*'); } catch (e) {}
+            }
+          });
         }
       });
 
